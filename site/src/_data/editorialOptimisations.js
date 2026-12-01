@@ -10,7 +10,7 @@ export const editorialOptimisations =
       longDescription:
         'Reduces CSS (Cascading Style Sheets) `calc` expressions wherever possible, ensuring both browser compatibility and compression.',
       inputExample: '.box {\n    width: calc(2 * 100px);\n}\n',
-      outputExample: '.box {\n    width: 200px;\n}\n',
+      outputExample: '.box {\n    width: calc(200px);\n}\n',
     },
     {
       plugin: 'postcss-colormin',
@@ -18,8 +18,8 @@ export const editorialOptimisations =
       shortDescription: 'Minify colors in your CSS files with PostCSS.',
       longDescription:
         'Converts between hexadecimal (hex), hue-saturation-lightness (hsl), red-green-blue (rgb) and CSS (Cascading Style Sheets) keywords, in order to produce the\nsmallest equivalent color value.\n',
-      inputExample: '.box {\n    background: hsl(134, 50%, 50%);\n}\n',
-      outputExample: '.box {\n    background: #40bf5e;\n}\n',
+      inputExample: '.box {\n    background: hsl(30, 100%, 50%);\n}\n',
+      outputExample: '.box {\n    background: #ff8000;\n}\n',
     },
     {
       plugin: 'postcss-convert-values',
@@ -125,7 +125,7 @@ export const editorialOptimisations =
       inputExample:
         '.box {\n    font-family: "Helvetica Neue", Arial, Arial, sans-serif;\n    font-weight: normal;\n}\n',
       outputExample:
-        '.box {\n    font-family: Helvetica Neue, Arial, sans-serif;\n    font-weight: 400;\n}\n',
+        '.box {\n    font-family: Helvetica Neue,Arial,sans-serif;\n    font-weight: 400;\n}\n',
     },
     {
       plugin: 'postcss-minify-gradients',
@@ -152,11 +152,11 @@ export const editorialOptimisations =
       shortName: 'minifySelectors',
       shortDescription: 'Minify selectors with PostCSS.',
       longDescription:
-        'Removes unnecessary qualified universal selectors, unquotes attribute selectors,\ntrims & normalizes selector strings.\n',
+        'Removes unnecessary qualified universal selectors, unquotes attribute selectors,\ntrims & normalizes selector strings, and sorts selector lists.\n',
       inputExample:
-        '*.box\n.box::before\n.box       .box\n[class*="box"]\n.box ~ [class] {\n    color: red;\n}\n',
+        '*.box,\n.box::before,\n.box       .box,\n[class*="box"],\n.box ~ [class] {\n    color: red;\n}\n',
       outputExample:
-        '.box\n.box:before\n.box .box\n[class*=box]\n.box~[class] {\n    color: red;\n}\n',
+        '.box,\n.box .box,\n.box:before,\n.box~[class],\n[class*=box] {\n    color: red;\n}\n',
     },
     {
       plugin: 'postcss-normalize-charset',
@@ -281,7 +281,7 @@ export const editorialOptimisations =
       longDescription:
         'Replaces the CSS (Cascading Style Sheets) `initial` keyword with the *actual* value, when the\nresulting output is smaller\n',
       inputExample: '.box {\n    min-width: initial;\n}\n',
-      outputExample: '.box {\n    min-width: 0;\n}\n',
+      outputExample: '.box {\n    min-width: auto;\n}\n',
     },
     {
       plugin: 'postcss-reduce-transforms',
