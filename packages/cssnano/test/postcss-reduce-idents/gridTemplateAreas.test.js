@@ -63,8 +63,8 @@ describe('Grid template areas', () => {
   test(
     'should escape decoded characters when serializing grid strings',
     processCSS(
-      'body{grid-template-areas:"foo\\\"bar"}',
-      'body{grid-template-areas:"foo\\\"bar"}'
+      'body{grid-template-areas:"foo\\"bar"}',
+      'body{grid-template-areas:"foo\\"bar"}'
     )
   );
 
