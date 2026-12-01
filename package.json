@@ -16,8 +16,8 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.7",
-    "knip": "^6.48.0",
+    "@types/node": "^26.6.11",
+    "knip": "^6.49.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "postcss": "catalog:",
