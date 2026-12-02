@@ -84,7 +84,7 @@ describe('preset names never resolve from node_modules', () => {
     assert.strictEqual(css, undefined);
     assert.match(
       error ?? '',
-      /^Option "preset" must be a preset imported from cssnano/v
+      /^Option "preset" no longer takes a name; import lite/v
     );
   });
 });
