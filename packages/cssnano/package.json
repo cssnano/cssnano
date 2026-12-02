@@ -210,7 +210,7 @@
     "postcss-svgo": "workspace:^"
   },
   "peerDependencies": {
-    "postcss": "^8.5.29"
+    "postcss": "^8.5.34"
   },
   "scripts": {
     "acquire": "node ./script/acquire.js"

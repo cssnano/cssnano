@@ -8,9 +8,9 @@ hoistWorkspacePackages: false
 catalog:
   autoprefixer: ^10.7.1
   browserslist: ^4.29.6
-  caniuse-lite: ^1.0.30001828
+  caniuse-lite: ^1.0.30001829
   '@csstools/css-tokenizer': ^4.0.3
-  postcss: ^8.5.33
+  postcss: ^8.5.34
   '@webref/css': 8.7.10
   mdn-data: 2.38.1
   '@colordx/core': ^7.5.0
