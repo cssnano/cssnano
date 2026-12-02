@@ -39,10 +39,10 @@ cssnano now takes four options, `preset`, `disable`, `options` and `browserslist
 
 ### Preset strings such as default now throw an error
 
-A preset is now a function that you import from cssnano, not a name. Passing a name, such as `preset: 'default'` as the cssnano 9 documentation showed, throws:
+A preset is now a function that you import from cssnano, not a name. Passing a name throws an error that says what to write instead. For `preset: 'default'`, as the cssnano 9 documentation showed, it is:
 
 ```
-Option "preset" must be a preset imported from cssnano, such as import lite from 'cssnano/presets/lite'.
+Option "preset" no longer takes a name; delete preset: 'default', because cssnano runs the default preset without it.
 ```
 
 If you used `preset: 'default'`, delete the option: cssnano runs the default preset when no preset is given.

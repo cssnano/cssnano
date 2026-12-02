@@ -232,7 +232,7 @@ describe('cssnano config loading', () => {
     );
     assert.throws(() => cssnano(), {
       message:
-        /^cssnano\.config\.js: Option "preset" must be a preset imported from cssnano/v,
+        /^cssnano\.config\.js: Option "preset" no longer takes a name; import lite/v,
     });
   });
 
@@ -243,7 +243,7 @@ describe('cssnano config loading', () => {
     );
     assert.throws(() => cssnano(), {
       message:
-        /^cssnano\.config\.js: Option "preset" must be a preset imported from cssnano/v,
+        /^cssnano\.config\.js: Option "preset" no longer takes an array/v,
     });
   });
 

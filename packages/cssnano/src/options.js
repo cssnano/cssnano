@@ -144,6 +144,39 @@ function isBuiltInPreset(value) {
   return isPreset;
 }
 
+/** The built-in presets, by the names and package names cssnano 9 accepted. */
+const presetNames = new Map(
+  ['default', 'lite', 'advanced'].flatMap((name) => [
+    [name, name],
+    [`cssnano-preset-${name}`, name],
+  ])
+);
+
+/**
+ * The fix for a cssnano 9 preset, which was a name or a [name, settings] array,
+ * so an upgrading user reads one line that says what to write instead.
+ *
+ * @param {unknown} value the preset as the user wrote it
+ * @returns {string | undefined} the message after the option name, or
+ *   undefined when the value is not a cssnano 9 preset
+ */
+function presetHint(value) {
+  // A cssnano 9 array starts with a preset name or function; the plugin array
+  // that calling a preset returns starts with a plugin object.
+  if (
+    Array.isArray(value) &&
+    (typeof value[0] === 'string' || typeof value[0] === 'function')
+  ) {
+    return 'no longer takes an array; import the preset and move its plugin settings to disable and options.';
+  }
+  const name = typeof value === 'string' ? presetNames.get(value) : undefined;
+  if (name === undefined) return undefined;
+  if (name === 'default') {
+    return `no longer takes a name; delete preset: '${value}', because cssnano runs the default preset without it.`;
+  }
+  return `no longer takes a name; import ${name} from 'cssnano/presets/${name}' and set preset: ${name}.`;
+}
+
 /**
  * Checks the preset before the other options, because the preset decides which
  * plugins they are checked against. A preset is a function imported from
@@ -154,6 +187,8 @@ function isBuiltInPreset(value) {
  */
 export function presetOf(value) {
   if (isAbsent(value)) return undefined;
+  const hint = presetHint(value);
+  if (hint !== undefined) throw new TypeError(`Option "preset" ${hint}`);
   assertValid(optionTable.preset, value, 'preset');
   return /** @type {BuiltInPreset} */ (value);
 }

@@ -206,7 +206,7 @@ describe('published package', () => {
     assert.notEqual(result.status, 0);
     assert.match(
       result.stderr,
-      /Option "preset" must be a preset imported from cssnano/v
+      /Option "preset" no longer takes a name; import lite from 'cssnano\/presets\/lite'/v
     );
   });
 
@@ -218,7 +218,7 @@ describe('published package', () => {
     assert.notEqual(result.status, 0);
     assert.match(
       result.stderr,
-      /Option "preset" must be a preset imported from cssnano/v
+      /Option "preset" no longer takes a name; delete preset: 'cssnano-preset-default'/v
     );
   });
 
@@ -230,7 +230,7 @@ describe('published package', () => {
     assert.notEqual(result.status, 0);
     assert.match(
       result.stderr,
-      /Option "preset" must be a preset imported from cssnano/v
+      /Option "preset" no longer takes a name; import advanced from 'cssnano\/presets\/advanced'/v
     );
   });
 

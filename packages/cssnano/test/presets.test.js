@@ -67,21 +67,72 @@ describe('preset errors', () => {
     );
   });
 
-  test('throws for a preset array, which is not a preset function', () => {
+  test('throws for a preset array, and says where its plugin settings go', () => {
     assert.throws(
       () =>
         cssnano({ browserslist: { query: testTargets }, preset: ['lite', {}] }),
       {
-        message: /^Option "preset" must be a preset imported from cssnano/v,
+        message:
+          'Option "preset" no longer takes an array; import the preset and move its plugin settings to disable and options.',
       }
     );
   });
 
-  test('throws for a preset name string, because a preset is imported, not named', () => {
+  test('throws for a preset function in an array with its settings, and says where the settings go', () => {
+    assert.throws(
+      () =>
+        cssnano({
+          browserslist: { query: testTargets },
+          preset: [litePreset, { discardComments: { removeAll: true } }],
+        }),
+      {
+        message:
+          'Option "preset" no longer takes an array; import the preset and move its plugin settings to disable and options.',
+      }
+    );
+  });
+
+  test('throws for a preset name, and shows the import that replaces it', () => {
     assert.throws(
       () => cssnano({ browserslist: { query: testTargets }, preset: 'lite' }),
       {
-        message: /^Option "preset" must be a preset imported from cssnano/v,
+        message:
+          'Option "preset" no longer takes a name; import lite from \'cssnano/presets/lite\' and set preset: lite.',
+      }
+    );
+  });
+
+  test('throws for a cssnano 9 package name, and shows the import that replaces it', () => {
+    assert.throws(
+      () =>
+        cssnano({
+          browserslist: { query: testTargets },
+          preset: 'cssnano-preset-advanced',
+        }),
+      {
+        message:
+          'Option "preset" no longer takes a name; import advanced from \'cssnano/presets/advanced\' and set preset: advanced.',
+      }
+    );
+  });
+
+  test('throws for the default preset name, and says to delete it, because the default preset runs without it', () => {
+    assert.throws(
+      () =>
+        cssnano({ browserslist: { query: testTargets }, preset: 'default' }),
+      {
+        message:
+          'Option "preset" no longer takes a name; delete preset: \'default\', because cssnano runs the default preset without it.',
+      }
+    );
+  });
+
+  test('throws the generic preset message for a name that is not a cssnano preset', () => {
+    assert.throws(
+      () => cssnano({ browserslist: { query: testTargets }, preset: 'fast' }),
+      {
+        message:
+          'Option "preset" must be a preset imported from cssnano, such as import lite from \'cssnano/presets/lite\'.',
       }
     );
   });
