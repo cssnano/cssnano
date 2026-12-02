@@ -82,4 +82,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Stage packages
-        run: pnpm stage publish -r --tag next
+        run: pnpm stage publish -r
