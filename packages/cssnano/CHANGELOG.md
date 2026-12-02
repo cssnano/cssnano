@@ -1,5 +1,13 @@
 # Change Log
 
+## 10.0.1
+
+### Patch Changes
+
+- Improve error messages to facilitate migration
+
+- fix: update browser support data
+
 ## 10.0.0
 
 ### Major Changes

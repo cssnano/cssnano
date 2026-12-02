@@ -628,6 +628,11 @@ cssnano@10.0.0:
     - value-stages-host-plugin
     - wise-knives-invite
     - zindex-multiple-components
+cssnano@10.0.1:
+  dir: packages/cssnano
+  intents:
+    - happy-jeans-live
+    - young-frogs-repair
 cssnano@8.0.10:
   dir: packages/cssnano
   intents:
