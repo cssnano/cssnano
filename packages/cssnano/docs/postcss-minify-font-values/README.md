@@ -66,7 +66,7 @@ Pass a function to determine whether a css variable is one of `font`, `font-fami
 ```js
 import cssnano from 'cssnano';
 
-postcss([cssnano({ preset: 'default' })]);
+postcss([cssnano()]);
 ```
 
 See [PostCSS] docs for examples for your environment.
