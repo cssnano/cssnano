@@ -23,7 +23,7 @@
 ```js
 import cssnano from 'cssnano';
 
-postcss([cssnano({ preset: 'default' })]);
+postcss([cssnano()]);
 ```
 
 See [PostCSS] docs for examples for your environment.
