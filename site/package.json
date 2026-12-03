@@ -14,14 +14,14 @@
   },
   "devDependencies": {
     "@astrojs/sitemap": "^3.7.6",
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "cssnano": "link:../packages/cssnano",
     "typescript": "~7.0.2"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.25.1"
+      "version": "12.26.0"
     }
   },
   "browserslist": [
