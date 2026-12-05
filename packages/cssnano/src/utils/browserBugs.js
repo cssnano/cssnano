@@ -1,7 +1,15 @@
-import bugs from './data/bugs.json' with { type: 'json' };
+import bugData from './data/bugs.json' with { type: 'json' };
 import { targetsAreUnknown } from './browserSupport.js';
 
-/** @typedef {keyof typeof bugs} BugKey */
+/**
+ * Spelled out rather than derived from bugs.json, because the published
+ * declarations cannot import the JSON file. The annotation on `bugs` fails
+ * the type check when a key here has no entry in bugs.json.
+ * @typedef {'media-all-ie11' | 'ie-zero-unit-retention' | 'unicode-range-lowercase-u'} BugKey
+ */
+
+/** @type {Readonly<Record<BugKey, {browsers: string[]}>>} */
+const bugs = bugData;
 
 /** @type {Map<string, Set<string>>} */
 const affectedByBug = new Map(
