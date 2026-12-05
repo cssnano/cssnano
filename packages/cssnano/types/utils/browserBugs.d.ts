@@ -1,5 +1,4 @@
-import bugs from './data/bugs.json';
-export type BugKey = keyof typeof bugs;
+export type BugKey = 'media-all-ie11' | 'ie-zero-unit-retention' | 'unicode-range-lowercase-u';
 /**
  * Whether at least one target has the bug. The browsers come from bugs.json,
  * which lists each bug's affected browser entries. An empty list means the
