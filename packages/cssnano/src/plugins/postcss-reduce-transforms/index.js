@@ -24,8 +24,8 @@ const transformProperties = new Set([
 /** @typedef {{number: number, unit: string} | string | undefined} ParsedArgument */
 
 /**
- * The first and last token an argument keeps: its first significant token,
- * through the end of that token's block when it opens one.
+ * The inclusive range of significant tokens, including the closing token
+ * if the last significant token opens a block.
  *
  * @param {number[]} significant
  * @param {BalancedTokens} structure
@@ -35,7 +35,7 @@ function argumentSpan(significant, structure) {
   if (significant.length === 0) return undefined;
   const first = significant[0];
   const last = significant[significant.length - 1];
-  return [first, structure.endForOpening(first) ?? last];
+  return [first, structure.endForOpening(last) ?? last];
 }
 
 /**

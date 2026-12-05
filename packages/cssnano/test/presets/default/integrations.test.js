@@ -24,6 +24,14 @@ const browserslistFrom = { from: join(testDir, 'browserslist/example.css') };
 
 describe('CSS processing', () => {
   test(
+    'keeps a translation when its leading custom property uses the empty fallback',
+    withDefaults.processCSS(
+      'a{transform:translate(var(--optional,) 8px,0)}',
+      'a{transform:translate(var(--optional,) 8px)}'
+    )
+  );
+
+  test(
     'should convert metric lengths to a shorter exact unit although px/in/pt/pc stay unconverted',
     withDefaults.processCSS(
       'a{margin:100mm -100mm;width:96px}',
