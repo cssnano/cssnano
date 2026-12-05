@@ -153,6 +153,22 @@ describe('Handles nested syntax and source spelling', () => {
   );
 
   test(
+    'keeps the length after an empty variable fallback in a translation',
+    processCSS(
+      'h1{transform:translate(var(--optional,) 8px, 0)}',
+      'h1{transform:translate(var(--optional,) 8px)}'
+    )
+  );
+
+  test(
+    'keeps the closing parenthesis of a trailing length function',
+    processCSS(
+      'h1{transform:translate(var(--optional,) calc(4px + 4px), 0)}',
+      'h1{transform:translate(var(--optional,) calc(4px + 4px))}'
+    )
+  );
+
+  test(
     'keeps square and curly blocks intact when selecting an argument',
     processCSS(
       'h1{transform:scale([1, 2], 1) scale({x:1}, 1)}',
