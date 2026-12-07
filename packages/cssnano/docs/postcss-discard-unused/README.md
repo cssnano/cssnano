@@ -74,6 +74,50 @@ identifiers. For more examples, see the
 [tests](../../test/postcss-discard-unused/).
 
 
+## Options
+
+Set options under `discardUnused` in the cssnano configuration:
+
+```js
+// cssnano.config.js
+import advancedPreset from 'cssnano/presets/advanced';
+
+export default {
+  preset: advancedPreset,
+  options: {
+    discardUnused: { fontFace: false },
+  },
+};
+```
+
+### fontFace
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep unused `@font-face` rules.
+
+### counterStyle
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep unused `@counter-style` rules.
+
+### keyframes
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep unused `@keyframes` rules.
+
+### namespace
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep unused `@namespace` rules.
+
 ## Contributors
 
 See [CONTRIBUTORS.md](https://github.com/cssnano/cssnano/blob/main/CONTRIBUTORS.md).

@@ -28,6 +28,73 @@ See the [PostCSS documentation](https://github.com/postcss/postcss#usage) for
 examples for your environment.
 
 
+## Options
+
+Set options under `colormin` in the cssnano configuration:
+
+```js
+// cssnano.config.js
+import defaultPreset from 'cssnano/presets/default';
+
+export default {
+  preset: defaultPreset,
+  options: {
+    colormin: { transformCustomProperties: false },
+  },
+};
+```
+
+The `hex`, `alphaHex`, `rgb`, `hsl`, `name` and `transparent` options select which forms cssnano prefers. A color whose allowed forms are all longer keeps its form, lowercased. If no allowed form fits the color, cssnano still writes hex.
+
+### hex
+
+Type: `boolean`  
+Default: `true`
+
+Allows hexadecimal output, such as `#f00`.
+
+### alphaHex
+
+Type: `boolean`  
+Default: whether all browser targets support it
+
+Allows 4 and 8 digit hexadecimal output for translucent colors.
+
+### rgb
+
+Type: `boolean`  
+Default: `true`
+
+Allows `rgb()` and `rgba()` output.
+
+### hsl
+
+Type: `boolean`  
+Default: `true`
+
+Allows `hsl()` and `hsla()` output.
+
+### name
+
+Type: `boolean`  
+Default: `true`
+
+Allows named colors, such as `red`.
+
+### transparent
+
+Type: `boolean`  
+Default: `true`, or `false` when the browser targets are unknown
+
+Allows the `transparent` keyword for fully transparent black.
+
+### transformCustomProperties
+
+Type: `boolean`  
+Default: `true`
+
+Minifies colors in custom property (`--*`) values. Pass `false` to leave them unchanged.
+
 ## Contributors
 
 See [CONTRIBUTORS.md](https://github.com/cssnano/cssnano/blob/main/CONTRIBUTORS.md).

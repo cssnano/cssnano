@@ -101,7 +101,7 @@ export const editorialOptimisations =
       shortDescription:
         'Merge longhand properties into shorthand with PostCSS.',
       longDescription:
-        'Collapses longhand properties into the shorthand representation, and where\npossible will also collapse top/right/bottom/left values. Supports `margin`,\n`padding` & `border` longhands.\n',
+        'Collapses longhand properties into the shorthand representation, and where\npossible will also collapse top/right/bottom/left values. Supports `margin`,\n`padding`, `inset`, `scroll-margin`, `scroll-padding`, `border`, `columns`,\n`column-rule`, `gap`, `flex-flow`, `overflow`, `overscroll-behavior` and the box\nalignment `place-*` shorthands.\n',
       inputExample:
         '.box {\n    margin-top: 10px;\n    margin-right: 20px;\n    margin-bottom: 10px;\n    margin-left: 20px;\n}\n',
       outputExample: '.box {\n    margin: 10px 20px;\n}\n',
