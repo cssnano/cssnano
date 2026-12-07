@@ -75,6 +75,57 @@ It works for `@keyframes`, `@counter-style`, custom `counter` values and grid ar
 examples.
 
 
+## Options
+
+Set options under `reduceIdents` in the cssnano configuration:
+
+```js
+// cssnano.config.js
+import advancedPreset from 'cssnano/presets/advanced';
+
+export default {
+  preset: advancedPreset,
+  options: {
+    reduceIdents: { encoder: (name, index) => `x${index}` },
+  },
+};
+```
+
+### counter
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep the counter names in `content`, `counter-reset` and `counter-increment`.
+
+### counterStyle
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep `@counter-style` names and their references.
+
+### keyframes
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep `@keyframes` names and their references.
+
+### gridTemplate
+
+Type: `boolean`  
+Default: `true`
+
+Pass `false` to keep grid area names.
+
+### encoder
+
+Type: `(name: string, index: number) => string`  
+Default: short identifiers (`a`, `b`, …)
+
+Returns the new name for `name`. cssnano does not escape the result, so it must be a valid CSS identifier. `index` counts the names of the same kind already renamed, across every stylesheet that the same processor minifies.
+
 ## Contributors
 
 See [CONTRIBUTORS.md](https://github.com/cssnano/cssnano/blob/main/CONTRIBUTORS.md).

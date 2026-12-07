@@ -11,6 +11,9 @@ Internal utility modules in `packages/cssnano/src/utils`, imported inside the pa
 | `rawCache` | PostCSS plugin that sets default formatting for generated AST nodes on `result.root.rawCache`. |
 | `isAnonymousLayer` | Whether an `@layer` at-rule has no layer name, so each block is a distinct layer. |
 | `isImportantComment` | Whether comment text (without delimiters) starts with `!`, the convention for licenses and notices that minifiers keep. |
+| `isImportantCommentToken` | Whether a comment token starts with `/*!`. |
+| `sourceValue` | Return a declaration's value as written, including the comments that PostCSS strips from `decl.value`. |
+| `vendorUnprefixed` | Remove the leading vendor prefix of a property or function name. Custom properties stay unchanged. |
 
 ### CSS Tokenizer and Value Utilities
 
@@ -26,10 +29,20 @@ Internal utility modules in `packages/cssnano/src/utils`, imported inside the pa
 | `asciiLowerCase` | ASCII-lowercase a string, as CSS keyword matching requires, without Unicode case folding. |
 | `endsWithEscapingBackslash` | Whether a string ends in an odd run of backslashes, so the last one escapes whatever follows. |
 | `isHexDigitCode` | Whether a UTF-16 code unit is an ASCII hex digit (`0-9`, `a-f`, `A-F`). |
+| `isAsciiDigit` | Whether a code point is an ASCII digit. |
+| `isCSSWhitespace` | Whether a code point is CSS whitespace: space, tab, line feed, carriage return or form feed. |
+| `isCSSNewline` | Whether a code point is a CSS newline: line feed, carriage return or form feed. |
+| `isHexColorDigits` | Whether the text after a `#` is 3, 4, 6 or 8 hex digits. |
+| `isTrivia` | Whether a token is whitespace or a comment. |
+| `skipTrivia` | Return the index of the first token from `index` that is not trivia, or `end`. |
+| `substitutionFunctions` | `Set` of the substitution function names `var`, `env`, `constant`, `attr` and `if`. |
+| `isSubstitutionFunction` | Whether a lowercase function name is in `substitutionFunctions`, is `inherit`, or starts with `--`. Plugins leave a value that contains such a function unchanged. |
+| `isSubstitutionToken` | Whether a function token names such a function, ignoring ASCII case and escapes. |
 | `mathFunctions` | Read-only `Map` from each CSS Values 4 math function name to its `[min, max]` inclusive argument count (`max` may be `Infinity`). Iterating yields `[name, range]` pairs; use `.keys()` for names. |
 | `calcSumFunctions` | `Set` of CSS Values 5 functions beyond the math functions whose arguments are `<calc-sum>`s (`calc-mix()`, `calc-size()`, `progress()`, `random()`, ...). |
 | `lengthUnits` | `Set` of CSS Values 4 length units, lowercase. |
 | `balancedTokens` | Parse CSS into a `BalancedTokens` index of matching delimiters (`()`, `[]`, `{}`), or `undefined` if unbalanced. |
+| `balancedStructure` | Build a `BalancedTokens` index from an existing `CSSToken[]` array without tokenizing again, or return `undefined` if unbalanced. |
 | `applyEdits` | Apply validated, non-overlapping string edits. Invalid bounds or overlaps fail closed by returning the complete original source. |
 
 ### Browser Targets
@@ -46,7 +59,7 @@ themselves.
 | `#utils/browser-targets` `resolveTargets` | Resolves a plugin's browserslist targets once per file. |
 | `#utils/browser-targets` `defaultTargetsQuery` | The query used when the user states no preference: Baseline widely available on the release date, with downstream browsers. The date is fixed per release, so a release resolves the same oldest versions whenever it runs. |
 | `#utils/browser-support` `supportsAll(targets, feature)` | Whether every target supports a caniuse feature. |
-| `#utils/browser-bugs` `anyAffected(targets, bug)` | Whether at least one target has a browser bug listed in `bugs.json`. |
+| `#utils/browser-bugs` `anyAffected(targets, bug)` | Whether at least one target has a browser bug listed in `src/utils/data/bugs.js`. |
 | `#utils/versions` `compareVersions(left, right)` | Orders dotted release numbers numerically per component, so `10.1` follows `9.3`. |
 | `#utils/versions` `isDottedVersion(version)` | Whether a string is a dotted numeric release, rejecting words such as `TP` and ranges. |
 
@@ -65,7 +78,7 @@ Unknown engines follow one policy in each check:
 - **Feature checks:** an entry that caniuse-lite does not list counts as
   unsupported, so newer syntax is not emitted for it. An empty list is
   unsupported too.
-- **Bug checks:** an entry is affected only when `bugs.json` lists it, so an
+- **Bug checks:** an entry is affected only when `bugs.js` lists it, so an
   unknown engine counts as unaffected. An empty list counts as affected by
   every bug, because its targets are unknown.
 
@@ -93,7 +106,7 @@ when the site was built, whatever the options.
 
 ### `BalancedTokens` Methods
 
-Instances returned by `balancedTokens(source)` provide:
+Instances returned by `balancedTokens(source)` and `balancedStructure(tokens)` provide:
 
 - `endForOpening(index)`: Returns the closing token index for an opening delimiter token at `index`.
 - `topLevelSegments(startIndex?, endIndex?, delimiter?)`: Splits a balanced token range by a top-level delimiter (defaults to comma).
