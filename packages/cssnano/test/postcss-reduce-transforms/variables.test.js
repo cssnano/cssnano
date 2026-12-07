@@ -128,20 +128,17 @@ describe('Variables reduction', () => {
     passthroughCSS('h1{transform:rotateZ(var(--foo))}')
   );
 
+  // translate() and scale() accept one or two arguments, so a comma that a
+  // substitution adds could make the shorter form valid where the source was
+  // invalid.
   test(
-    'should work with variables #5',
-    processCSS(
-      'h1{transform:scale(var(--foo), var(--foo))}',
-      'h1{transform:scale(var(--foo))}'
-    )
+    'keeps scale() with equal var() references, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:scale(var(--foo), var(--foo))}')
   );
 
   test(
-    'should work with variables #6',
-    processCSS(
-      'h1{transform:scale(var(--foo), var(   --foo   ))}',
-      'h1{transform:scale(var(--foo))}'
-    )
+    'keeps scale() with equal spaced var() references, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:scale(var(--foo), var(   --foo   ))}')
   );
 
   test(
@@ -179,10 +176,25 @@ describe('Variables reduction', () => {
   );
 
   test(
-    'should work with variables #12',
+    'keeps translate() with a var() x argument, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:translate(var(--foo), 0)}')
+  );
+
+  test(
+    'keeps translate() with an attr() x argument, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:translate(attr(data-x type(<length>)), 0)}')
+  );
+
+  test(
+    'keeps translate() with a custom function x argument, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:translate(--offset(), 0)}')
+  );
+
+  test(
+    'reduces translate() whose x argument has a var() inside calc(), where a comma stays inside calc()',
     processCSS(
-      'h1{transform:translate(var(--foo), 0)}',
-      'h1{transform:translate(var(--foo))}'
+      'h1{transform:translate(calc(var(--foo) + 1px), 0)}',
+      'h1{transform:translate(calc(var(--foo) + 1px))}'
     )
   );
 
@@ -203,11 +215,8 @@ describe('Variables reduction', () => {
   );
 
   test(
-    'should work with same env',
-    processCSS(
-      'h1{transform:scale(env(--foo), env(--foo))}',
-      'h1{transform:scale(env(--foo))}'
-    )
+    'keeps scale() with equal env() references, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:scale(env(--foo), env(--foo))}')
   );
 
   test(
@@ -226,15 +235,30 @@ describe('Variables reduction', () => {
   );
 
   test(
-    'reduces equal var() references with mixed-case custom-property names',
-    processCSS(
-      'h1{transform:scale(var(--Foo), var(--Foo))}',
-      'h1{transform:scale(var(--Foo))}'
-    )
+    'keeps scale() with equal mixed-case var() references, which a comma could make valid when shortened',
+    passthroughCSS('h1{transform:scale(var(--Foo), var(--Foo))}')
   );
 });
 
 describe('Variable fallbacks', () => {
+  // A substitution beside other component values may add a comma, so the
+  // argument count of the source is unknown and the reduction could make an
+  // invalid declaration valid.
+  test(
+    'keeps translate() whose kept x argument has a var() beside a length',
+    passthroughCSS('h1{transform:translate(var(--optional,) 8px, 0)}')
+  );
+
+  test(
+    'keeps translate() whose kept y argument has a var() beside a length',
+    passthroughCSS('h1{transform:translate(0, var(--optional,) 8px)}')
+  );
+
+  test(
+    'keeps scale() whose kept argument has an env() beside a number',
+    passthroughCSS('h1{transform:scale(env(--factor) 2, 1)}')
+  );
+
   test(
     'should pass through with variables and difference fallback values',
     passthroughCSS('h1{transform:scale(var(--foo, 1), var(--foo, 2))}')

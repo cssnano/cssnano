@@ -2,7 +2,8 @@ import cssnanoUtils from '#utils';
 import { func } from '../../values/tokenConstructors.js';
 import { closeParen } from '../../values/punctuationTokens.js';
 
-const { TokenType, asciiLowerCase, decoded, numeric } = cssnanoUtils;
+const { TokenType, asciiLowerCase, decoded, isSubstitutionToken, numeric } =
+  cssnanoUtils;
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {Reducer} from '../../run/host.js' */
@@ -21,51 +22,28 @@ const transformProperties = new Set([
 /**
  * @typedef {{open: number, close: number, name: string, args: {significant: number[]}[], reduction?: [string, number]}} FunctionFrame
  */
-/** @typedef {{number: number, unit: string} | string | undefined} ParsedArgument */
+/** @typedef {{number: number, unit: string} | undefined} ParsedArgument */
+
+/** Target functions that accept a second argument. */
+const multiArgumentTargets = new Set(['translate', 'scale']);
 
 /**
- * The inclusive range of significant tokens, including the closing token
- * if the last significant token opens a block.
+ * Whether dropping an argument keeps the declaration's validity. The kept
+ * argument must be one component value, with no comment to lose or move. A
+ * substitution such as `var()` may add a comma, so the source's argument count
+ * is unknown: it is kept only for a target that takes one argument.
  *
- * @param {number[]} significant
- * @param {BalancedTokens} structure
- * @return {[number, number] | undefined} undefined for an empty argument
- */
-function argumentSpan(significant, structure) {
-  if (significant.length === 0) return undefined;
-  const first = significant[0];
-  const last = significant[significant.length - 1];
-  return [first, structure.endForOpening(last) ?? last];
-}
-
-/**
- * The tokens an argument keeps, as they are in the source.
- *
+ * @param {string} target
  * @param {number[]} significant
  * @param {readonly CSSToken[]} tokens
- * @param {BalancedTokens} structure
- * @return {CSSToken[]}
+ * @return {boolean}
  */
-function argumentTokens(significant, tokens, structure) {
-  const span = argumentSpan(significant, structure);
-  return span ? tokens.slice(span[0], span[1] + 1) : [];
-}
-
-/**
- * The source text of the tokens from `first` through `last`. Each token's text
- * is its source, so the join is the slice of the source.
- *
- * @param {readonly CSSToken[]} tokens
- * @param {number} first
- * @param {number} last
- * @return {string}
- */
-function tokenSource(tokens, first, last) {
-  let text = '';
-  for (let index = first; index <= last; index++) {
-    text += tokens[index][1];
-  }
-  return text;
+function keepsValidity(target, significant, tokens) {
+  if (significant.length !== 1) return false;
+  return (
+    !multiArgumentTargets.has(target) ||
+    !isSubstitutionToken(tokens[significant[0]])
+  );
 }
 
 /**
@@ -149,8 +127,8 @@ function isZeroLengthPercentage(value) {
 
 /**
  * Reductions keyed by lower-cased function name. Each entry receives the
- * parsed arguments — `{number, unit}` for a numeric token, the source text of
- * a single-argument `var()`/`env()`, or `undefined` for anything else — and
+ * parsed arguments — `{number, unit}` for a numeric token or `undefined` for
+ * anything else — and
  * returns the equivalent single-axis function with the argument index whose
  * source it keeps, or `undefined` when the value must stay as written.
  *
@@ -187,8 +165,6 @@ const reductions = new Map([
         if (sy.number === 1) return ['scaleX', 0];
       }
       if (isUnitlessNumber(sx) && sx.number === 1) return ['scaleY', 1];
-      // Identical var()/env() references compute to the same value.
-      if (typeof sx === 'string' && sx === sy) return ['scale', 0];
       return undefined;
     },
   ],
@@ -231,8 +207,6 @@ const reductions = new Map([
 function transformEdits(tokens, structure) {
   /** @type {FunctionFrame[]} */
   const functions = [];
-  /** @type {Map<number, FunctionFrame>} */
-  const functionsByOpen = new Map();
 
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -246,11 +220,10 @@ function transformEdits(tokens, structure) {
         args: [],
       };
       functions.push(frame);
-      functionsByOpen.set(i, frame);
     }
   }
 
-  for (const frame of functions.toReversed()) {
+  for (const frame of functions) {
     frame.args = structure
       .topLevelSegments(frame.open + 1, frame.close)
       .map(({ startIndex, endIndex }) => {
@@ -276,22 +249,6 @@ function transformEdits(tokens, structure) {
     const parseArgument = (argument) => {
       if (argument.significant.length !== 1) return undefined;
       const index = argument.significant[0];
-      const child = functionsByOpen.get(index);
-      if (
-        child &&
-        (child.name === 'var' || child.name === 'env') &&
-        child.args.length === 1 &&
-        child.args[0].significant.length === 1
-      ) {
-        // Custom-property and environment variables are distinct namespaces,
-        // so the resolving function is part of a reference's identity; names
-        // themselves are case-sensitive.
-        // The argument has one significant token, so its span is never empty.
-        const [first, last] = /** @type {[number, number]} */ (
-          argumentSpan(child.args[0].significant, structure)
-        );
-        return `${child.name}(${tokenSource(tokens, first, last)})`;
-      }
       const token = tokens[index];
       if (
         token[0] === TokenType.Function ||
@@ -300,9 +257,15 @@ function transformEdits(tokens, structure) {
         return undefined;
       return numeric(token) || undefined;
     };
-    frame.reduction = reductions.get(asciiLowerCase(frame.name))?.(
+    const reduction = reductions.get(asciiLowerCase(frame.name))?.(
       frame.args.map(parseArgument)
     );
+    if (
+      reduction &&
+      keepsValidity(reduction[0], frame.args[reduction[1]].significant, tokens)
+    ) {
+      frame.reduction = reduction;
+    }
   }
 
   /** @type {{start: number, end: number, tokens: CSSToken[]}[]} */
@@ -313,12 +276,15 @@ function transformEdits(tokens, structure) {
   for (const frame of functions) {
     if (!frame.reduction || frame.open < reducedUntil) continue;
     const [targetFunction, index] = frame.reduction;
+    // keepsValidity admits only a one-component argument, so it starts here
+    // and ends at its closing token if it opens a block.
+    const kept = frame.args[index].significant[0];
     edits.push({
       start: frame.open,
       end: frame.close + 1,
       tokens: [
         func(targetFunction),
-        ...argumentTokens(frame.args[index].significant, tokens, structure),
+        ...tokens.slice(kept, (structure.endForOpening(kept) ?? kept) + 1),
         closeParen(),
       ],
     });

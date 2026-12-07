@@ -24,10 +24,9 @@ const browserslistFrom = { from: join(testDir, 'browserslist/example.css') };
 
 describe('CSS processing', () => {
   test(
-    'keeps a translation when its leading custom property uses the empty fallback',
-    withDefaults.processCSS(
-      'a{transform:translate(var(--optional,) 8px,0)}',
-      'a{transform:translate(var(--optional,) 8px)}'
+    'keeps translate() whose argument has a var() beside a length, since the var() may add a comma',
+    withDefaults.passthroughCSS(
+      'a{transform:translate(var(--optional,) 8px,0)}'
     )
   );
 
