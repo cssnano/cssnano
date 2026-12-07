@@ -93,4 +93,10 @@ export const mutations = [
     find: '    this.#links.unlink(index);\n    this.#touchDeclaration(block, index);\n',
     replace: '    this.#links.unlink(index);\n',
   },
+  {
+    name: 'a comment that joins or leaves a chain stamps its container',
+    target: irSource('blockRecords.js'),
+    find: '    if (container !== -1 && this.#entries[index]?.kind === DECLARATION) {\n',
+    replace: '    if (container !== -1) {\n',
+  },
 ];
