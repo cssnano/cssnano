@@ -101,6 +101,16 @@ const result = await postcss(litePreset()).process(css, { from: undefined });
 process.stdout.write(result.css);
 `;
 
+// Every declaration file the entry points reach is checked, as in a consumer
+// that does not skip library checks.
+const typesConsumerSource = `
+import cssnano from 'cssnano';
+import advancedPreset from 'cssnano/presets/advanced';
+import defaultPreset from 'cssnano/presets/default';
+import litePreset from 'cssnano/presets/lite';
+void [cssnano({ preset: advancedPreset }), defaultPreset, litePreset];
+`;
+
 const liteInput = `.example {
     display: grid;
     transition: all .5s;
@@ -246,6 +256,29 @@ describe('published package', () => {
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, liteOutput);
+  });
+
+  test('the published declarations type-check with skipLibCheck off', () => {
+    writeFileSync(path.join(installDir, 'consumer.mts'), typesConsumerSource);
+    writeFileSync(
+      path.join(installDir, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          module: 'nodenext',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: false,
+          types: [],
+        },
+        files: ['consumer.mts'],
+      })
+    );
+    // The workspace compiler, so the check needs nothing installed beside cssnano.
+    const result = spawnSync('pnpm', ['exec', 'tsc', '-p', installDir], {
+      cwd: cssnanoDir,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
   });
 });
 

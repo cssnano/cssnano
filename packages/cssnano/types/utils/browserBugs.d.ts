@@ -1,7 +1,7 @@
-import bugs from './data/bugs.json';
+import bugs from './data/bugs.js';
 export type BugKey = keyof typeof bugs;
 /**
- * Whether at least one target has the bug. The browsers come from bugs.json,
+ * Whether at least one target has the bug. The browsers come from data/bugs.js,
  * which lists each bug's affected browser entries. An empty list means the
  * targets are unknown, so they may have any bug.
  * @param {readonly string[]} targets browserslist entries such as "ie 11"

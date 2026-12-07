@@ -1,4 +1,4 @@
-import bugs from './data/bugs.json' with { type: 'json' };
+import bugs from './data/bugs.js';
 import { targetsAreUnknown } from './browserSupport.js';
 
 /** @typedef {keyof typeof bugs} BugKey */
@@ -23,7 +23,7 @@ function entryFor(entries, bug) {
 }
 
 /**
- * Whether at least one target has the bug. The browsers come from bugs.json,
+ * Whether at least one target has the bug. The browsers come from data/bugs.js,
  * which lists each bug's affected browser entries. An empty list means the
  * targets are unknown, so they may have any bug.
  * @param {readonly string[]} targets browserslist entries such as "ie 11"

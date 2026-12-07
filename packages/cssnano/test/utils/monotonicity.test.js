@@ -4,7 +4,7 @@ import { knownBrowsers } from '../../script/utils/knownBrowsers.js';
 import { featureKeys } from './_featureKeys.js';
 import { supportsAll } from '../../src/utils/browserSupport.js';
 import { anyAffected } from '../../src/utils/browserBugs.js';
-import bugs from '../../src/utils/data/bugs.json' with { type: 'json' };
+import bugs from '../../src/utils/data/bugs.js';
 
 const known = knownBrowsers();
 
