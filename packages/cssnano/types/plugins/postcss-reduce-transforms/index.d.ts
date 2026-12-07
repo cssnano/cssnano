@@ -12,7 +12,7 @@ export type FunctionFrame = {
 export type ParsedArgument = {
     number: number;
     unit: string;
-} | string | undefined;
+} | undefined;
 /** @satisfies {import('../../run/host.js').StageEntry} */
 declare const reduceTransforms: {
     create: () => import("../../run/host.js").Stage;

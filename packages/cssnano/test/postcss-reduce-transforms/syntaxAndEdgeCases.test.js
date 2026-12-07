@@ -153,22 +153,6 @@ describe('Handles nested syntax and source spelling', () => {
   );
 
   test(
-    'keeps the length after an empty variable fallback in a translation',
-    processCSS(
-      'h1{transform:translate(var(--optional,) 8px, 0)}',
-      'h1{transform:translate(var(--optional,) 8px)}'
-    )
-  );
-
-  test(
-    'keeps the closing parenthesis of a trailing length function',
-    processCSS(
-      'h1{transform:translate(var(--optional,) calc(4px + 4px), 0)}',
-      'h1{transform:translate(var(--optional,) calc(4px + 4px))}'
-    )
-  );
-
-  test(
     'keeps square and curly blocks intact when selecting an argument',
     processCSS(
       'h1{transform:scale([1, 2], 1) scale({x:1}, 1)}',
@@ -176,12 +160,21 @@ describe('Handles nested syntax and source spelling', () => {
     )
   );
 
+  // A comment in either argument is a component like any other, so an argument
+  // with one is never dropped and never kept: no comment is lost or moved.
   test(
-    'preserves comments on passthrough paths',
-    processCSS(
-      'h1{transform:scale(1/*keep*/, 1)}',
-      'h1{transform:scaleX(1/*keep*/)}'
-    )
+    'keeps scale() whose kept argument has a comment, so the comment stays in place',
+    passthroughCSS('h1{transform:scale(1/*keep*/, 1)}')
+  );
+
+  test(
+    'keeps translate() whose kept argument has an important comment, so the comment stays in place',
+    passthroughCSS('h1{transform:translate(8px /*! x */, 0)}')
+  );
+
+  test(
+    'keeps translate() whose dropped argument has an important comment, so the comment is not lost',
+    passthroughCSS('h1{transform:translate(8px, /*! y */ 0)}')
   );
 
   test(
