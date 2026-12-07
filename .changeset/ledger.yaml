@@ -633,6 +633,11 @@ cssnano@10.0.1:
   intents:
     - happy-jeans-live
     - young-frogs-repair
+cssnano@10.0.2:
+  dir: packages/cssnano
+  intents:
+    - bug-data-js-module
+    - keep-transform-argument
 cssnano@8.0.10:
   dir: packages/cssnano
   intents:
