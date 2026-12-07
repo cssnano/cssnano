@@ -13,7 +13,7 @@
     "postcss": "^8.5.34"
   },
   "devDependencies": {
-    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/sitemap": "^3.7.7",
     "astro": "^7.4.14",
     "cssnano": "link:../packages/cssnano",
     "typescript": "~7.0.2"
