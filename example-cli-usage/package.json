@@ -2,8 +2,8 @@
   "name": "example-cli-usage",
   "private": true,
   "dependencies": {
-    "cssnano": "^9.0.0",
-    "postcss": "^8.4.4",
+    "cssnano": "^10.0.0",
+    "postcss": "^8.5.34",
     "postcss-cli": "^12.0.0"
   },
   "scripts": {
