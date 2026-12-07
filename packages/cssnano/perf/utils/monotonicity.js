@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { knownBrowsers } from '../../script/utils/knownBrowsers.js';
 import { random } from '../../../../util/fuzzRng.js';
 import { featureKeys } from '../../test/utils/_featureKeys.js';
 import { supportsAll } from '../../src/utils/browserSupport.js';
 import { anyAffected } from '../../src/utils/browserBugs.js';
+import bugs from '../../src/utils/data/bugs.js';
 
 const known = knownBrowsers();
-const bugs = JSON.parse(
-  readFileSync(
-    new URL('../../src/utils/data/bugs.json', import.meta.url),
-    'utf8'
-  )
-);
 const bugKeys = Object.keys(bugs);
 
 /**

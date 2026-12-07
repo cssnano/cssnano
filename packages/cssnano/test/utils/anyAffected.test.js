@@ -1,15 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { knownBrowsers } from '../../script/utils/knownBrowsers.js';
 import { anyAffected } from '../../src/utils/browserBugs.js';
-
-const bugs = JSON.parse(
-  readFileSync(
-    new URL('../../src/utils/data/bugs.json', import.meta.url),
-    'utf8'
-  )
-);
+import bugs from '../../src/utils/data/bugs.js';
 
 describe('anyAffected', () => {
   test('is true when a target has the media all keyword bug', () => {
