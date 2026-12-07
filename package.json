@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "knip": "^6.49.0",
+    "knip": "^6.52.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "postcss": "catalog:",
