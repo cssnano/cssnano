@@ -1,5 +1,15 @@
 # Change Log
 
+## 10.0.2
+
+### Patch Changes
+
+- fix(cssnano): published declarations no longer import bugs.json
+
+  `types/utils/browserBugs.d.ts` imported `./data/bugs.json`, which the package does not ship next to the declarations, so a TypeScript project with `skipLibCheck` off failed with TS2307. The bug data is now a JS module (`src/utils/data/bugs.js`), so the declarations import its own `.d.ts` and the bug keys still come from the data.
+
+- Leave a transform function unchanged when shortening it would keep `translate()` or `scale()` and the kept argument is a substitution such as `var()`, `env()` or `attr()`: a comma in the substituted value could make the shorter form valid where the original was invalid. As a result, `scale(var(--a), var(--a))` is no longer shortened. A length after a custom property is no longer dropped either, and a transform function whose kept argument has a comment beside it stays unchanged so the comment is not moved.
+
 ## 10.0.1
 
 ### Patch Changes
