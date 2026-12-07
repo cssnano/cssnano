@@ -29,6 +29,8 @@ cssnano is a modular CSS minifier built on PostCSS, in a pnpm workspace:
     discarding (`duplicates/`); `index.js` exports the runner the presets use.
     Tests, perf files, scripts and mutation catalogs mirror these under
     `test/merge/`, `perf/merge/`, `script/merge/` and `mutation/merge/`.
+  - `src/values/` holds the token-level value helpers the stages share,
+    including the value buffer a reducer edits.
   - `src/utils/` holds the shared CSS parsing and manipulation utilities.
     `src/utils/stylehacks/` holds the browser-hack detectors that the longhand
     merge uses; it is not a PostCSS plugin.
@@ -66,14 +68,15 @@ Every change should make the intended CSS transformation clearer while preservin
 ## Running checks
 
 - `pnpm test` is the one test command. With no arguments it runs every check
-  that gates a change: types, lint, format, every test, the site's tests, the
-  mutation harness's tests, the framework fixtures and the mutation baselines.
+  that gates a change: types, lint, format, data freshness, the stale-mutation
+  check, every test, the site's tests, the mutation harness's tests, the
+  framework fixtures and the mutation baselines.
   A step that cannot run here (the site's tests without `site/node_modules`,
-  the mutation harness and baselines below Node 24) is skipped, not passed. With paths
+  the mutation steps below Node 24) is skipped, not passed. With paths
   (`pnpm test packages/cssnano/test/merge/`, which recurses) it runs
   only those tests, for iterating; below Node 24, `util` leaves out the
   mutation harness.
-- The cheap steps (types, lint, format, the stale-mutation check) run first and
+- The cheap steps (types, lint, format, data freshness, the stale-mutation check) run first and
   together. If one fails, the slow steps (tests, mutation harness, site,
   frameworks, mutation baselines) do not start, and the last line lists them as `notrun=`; `skipped=`
   still means a step that cannot run here. `pnpm test --keep-going` runs the slow
