@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import postcss from 'postcss';
 import MergeState from '../../../src/merge/rules/mergeState.js';
-import { appendToDeclarations } from '../../../src/ir/treeEdits.js';
 import { createRunContext } from '../../../src/run/runContext.js';
 import { assertLinearTime } from '../linearTiming.js';
 import { appendChild } from '../../../src/ir/arenaEdits.js';
@@ -88,34 +87,6 @@ function timeUnlinksThenRead(size) {
   if (left < 0) throw new Error('unreachable');
   return elapsed;
 }
-
-/**
- * Appends to a rule of `size` declarations a rule that redeclares each of them
- * with another value, after a comment, and returns the time of that append.
- *
- * @param {number} size
- * @return {number} milliseconds
- */
-function timeConflictingAppend(size) {
-  const redeclared = Array.from(
-    { length: size },
-    (_, i) => `/*c*/--c${i}:1`
-  ).join(';');
-  const { state, rule } = recordsOf(`${ruleOf(size)}a{${redeclared}}`);
-  const { records } = state;
-  const incoming = records.rule(records.links.nextSibling(rule.index));
-  const start = performance.now();
-  appendToDeclarations(state, rule.index, incoming.index);
-  const elapsed = performance.now() - start;
-  if (rule.count < 0) throw new Error('unreachable');
-  return elapsed;
-}
-
-// Each incoming declaration is compared with the declaration it overrides,
-// and each comment ends the rule, so neither must start a walk of its chain.
-test('appending a rule that redeclares every declaration of the receiving rule takes linear time as the rule grows', () => {
-  assertLinearTime(timeConflictingAppend, 64000);
-});
 
 // Each append is read at once, so the list must be kept across the appends
 // rather than rebuilt from the chain each time.

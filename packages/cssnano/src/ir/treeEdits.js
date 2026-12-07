@@ -79,6 +79,8 @@ export function takePlaceOf(records, earlier, later) {
 export function appendToDeclarations(mergeState, receiving, incoming) {
   const { records } = mergeState;
   const { links } = records;
+  // Under checks, `rule` throws when the root does not reach the rule.
+  records.rule(receiving);
   // Each child is unlinked before it is read, so the loop holds no link cursor
   // across an edit.
   for (
@@ -102,7 +104,6 @@ export function appendToDeclarations(mergeState, receiving, incoming) {
       )
         continue;
     }
-    records.rule(receiving);
     appendChild(records, receiving, first);
   }
 }

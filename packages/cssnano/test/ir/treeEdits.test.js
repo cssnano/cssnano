@@ -336,3 +336,31 @@ test('appendToDeclarations should see each declaration it appended, so a repeat 
     ['color', 'width']
   );
 });
+
+// A comment leads each incoming declaration, so the receiving rule gains one
+// before its first read, and every later append must keep the cached list.
+test('appendToDeclarations should walk the chain of the receiving rule once, however many declarations it redeclares', () => {
+  const size = 100;
+  /**
+   * @param {number} value
+   * @param {string} prefix
+   */
+  const declarations = (value, prefix) =>
+    Array.from({ length: size }, (_, i) => `${prefix}--c${i}:${value}`).join(
+      ';'
+    );
+  const { root, state } = setup(
+    `a{${declarations(0, '')}}b{${declarations(1, '/*c*/')}}`
+  );
+  const [receiving, incoming] = /** @type {Rule[]} */ (root.nodes);
+  appendToDeclarations(
+    state,
+    ruleRecordOf(state.records, receiving).index,
+    ruleRecordOf(state.records, incoming).index
+  );
+  assert.deepEqual(state.records.declarations.rebuilds, {
+    keys: { rebuilds: 0, walked: 0 },
+    receiving: { rebuilds: 1, walked: size + 1 },
+    writes: { rebuilds: 1, walked: size },
+  });
+});
