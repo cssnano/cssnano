@@ -3,6 +3,7 @@ import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
   DECLARATION,
+  KEYFRAMES,
   RULE,
 } from '../ir/blockRecord.js';
 
@@ -10,7 +11,7 @@ import {
 /** @import {BlockRecords} from '../ir/blockRecords.js' */
 /** @import {TokenLists} from '../ir/tokenLists.js' */
 
-const { asciiLowerCase } = cssnanoUtils;
+const { asciiLowerCase, vendorUnprefixed } = cssnanoUtils;
 // Only `font` and `font-family` can name the family of a font face.
 const fontRegex = /^font(?:-family)?$/v;
 // The declarations whose values discardUnused reads counter style names from.
@@ -26,8 +27,6 @@ export const counterStyleFunctionProperties = new Set([
 // keyframes.
 const animationRegex = /^(?:-[a-z]+-)?animation(?:-name)?$/v;
 const zIndexRegex = /^[zZ]-[iI][nN][dD][eE][xX]$/v;
-const counterStyleRegex = /counter-style/v;
-const keyframesRegex = /keyframes/v;
 
 /**
  * The records that the advanced transforms read, by kind, as the arena indices
@@ -146,8 +145,10 @@ function visitRecordAtRule(lists, index, entry) {
   if (name === 'font-face' && entry.kind === AT_RULE_BLOCK) {
     lists.fontFaces.push(index);
   }
-  if (counterStyleRegex.test(name)) lists.counterStyles.push(index);
-  if (keyframesRegex.test(name)) lists.keyframes.push(index);
+  if (vendorUnprefixed(name) === 'counter-style') {
+    lists.counterStyles.push(index);
+  }
+  if (entry.atRuleKind === KEYFRAMES) lists.keyframes.push(index);
   if (name === 'namespace') lists.namespaces.push(index);
   if (name === 'layer') lists.layers.push(index);
   if (name === 'function') lists.functions.push(index);

@@ -20,15 +20,10 @@ import type { BlockRecord } from '../../ir/blockRecord.js';
  * rule: a later rule adds its selectors to the earlier one, and is removed,
  * when no node between them sets a property its declarations also set.
  *
- * A sweep joins each entry with the earlier one of its key that it has
- * already passed, and moves one of the pair past the entries between them. A
- * forward sweep resolves a chain of blocks that each move up to the next one,
- * since each join leaves the joined block in the place the later one held. A
- * block that moves down can instead unblock a pair the forward sweep passed,
- * so a backward sweep resolves a chain whose blocks each move down. Blocks
- * alternate between the two sweeps until one joins nothing. Rules join in the
- * first sweep alone: joining by selector can remove a declaration that would
- * have merged more selectors, so the scan must see every rule before any join.
+ * Sweeps alternate direction until one joins nothing, since a block moved
+ * down can unblock a pair an earlier sweep passed. Rules join in the first
+ * sweep alone: a join by selector can remove a declaration that would have
+ * merged more selectors.
  *
  * @param {BlockRecord} block the record of the container
  * @param {MergeState} mergeState

@@ -66,6 +66,23 @@ test(
 );
 
 test(
+  'should remove unused keyframes with any vendor prefix',
+  processCSS('@-ms-keyframes fadeOut{0%{opacity:1}to{opacity:0}}', '')
+);
+
+test(
+  'should remove unused keyframes with a non-standard vendor prefix such as -khtml-',
+  processCSS('@-khtml-keyframes fadeOut{0%{opacity:1}to{opacity:0}}', '')
+);
+
+test(
+  'should keep an unknown at-rule whose name only contains keyframes, since it defines no keyframes',
+  passthroughCSS(
+    '@my-keyframes fadeOut{0%{opacity:1}}@keyframes-x fadeOut{0%{opacity:1}}'
+  )
+);
+
+test(
   'should support multiple animations',
   passthroughCSS(
     '@keyframes one{0%{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes two{0%{border-width:0;opacity:0}}.loader{animation:one 1250ms infinite linear,two .3s ease-out both}'
