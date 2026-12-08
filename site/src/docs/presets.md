@@ -12,6 +12,9 @@ your configuration to reuse across multiple contexts. cssnano includes three
 presets: `default`, `lite`, and `advanced`. All three are built in, so
 importing one needs no other package.
 
+The `lite` preset preserves line breaks and indentation between selectors
+in a comma-separated list. Use the `default` preset to minify the selector list.
+
 ## Import a preset
 
 Import a preset from cssnano and pass it as the `preset` option. The presets are

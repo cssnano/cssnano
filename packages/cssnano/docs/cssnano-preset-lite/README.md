@@ -19,8 +19,10 @@
 
 ## Overview
 
-This lite preset for cssnano only includes transforms that only removes extra whitespace,
-linebreaks, and comments.
+The lite preset removes comments and empty rules and normalises whitespace
+around declarations and blocks. It preserves line breaks and indentation
+between selectors in a comma-separated list. Use the default preset to
+minify the selector list.
 
 ## Usage
 
