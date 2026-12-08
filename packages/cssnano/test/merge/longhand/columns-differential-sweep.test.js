@@ -131,7 +131,6 @@ describe('randomized seeded differential cascade sweep', () => {
     test(`preserves computed cascade state across environments, seed ${seed}`, () => {
       const rng = random(seed);
       let importantCount = 0;
-      let mixedLaneCount = 0;
       let fallbackCount = 0;
       let cssWideCount = 0;
       let reducedCount = 0;
@@ -147,10 +146,7 @@ describe('randomized seeded differential cascade sweep', () => {
         else css = generateRandomRule(rng);
 
         const hasImportant = css.includes('!important');
-        const hasNormal =
-          css.includes(';') && /(?:^|;)[^;]*:(?:(?!important).)*$/v.test(css);
         if (hasImportant) importantCount++;
-        if (hasImportant && hasNormal) mixedLaneCount++;
         if (css.includes('env(') || css.includes('var(')) fallbackCount++;
         if (
           css.includes('revert') ||

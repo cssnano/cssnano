@@ -18,8 +18,8 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "knip": "^6.53.0",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "postcss": "catalog:",
     "typescript": "~7.0.2"
   },
