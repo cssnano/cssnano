@@ -42,7 +42,7 @@ test('last-write index agrees with isConflictingProp when many properties were w
   const sample = catalogue.filter((_, i) => i % 7 === 0);
   const index = new LastWriteIndex();
   for (const [i, prop] of sample.entries()) {
-    index.record(names.keysOf(prop), i + 1);
+    index.record(decl(prop), i + 1);
   }
   for (const queried of catalogue) {
     for (let since = 0; since < sample.length; since++) {
