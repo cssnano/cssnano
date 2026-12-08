@@ -110,8 +110,11 @@ test(
 );
 
 test(
-  'should keep both rules when an @layer statement in between could reorder layers',
-  passthroughCSS('.a{color:red}@layer base,theme;.b{width:1px}.a{height:1px}')
+  'should join rules across an @layer statement, which an unlayered rule does not depend on',
+  processCSS(
+    '.a{color:red}@layer base,theme;.b{width:1px}.a{height:1px}',
+    '.a{color:red;height:1px}@layer base,theme;.b{width:1px}'
+  )
 );
 
 test(

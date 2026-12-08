@@ -30,6 +30,21 @@ function runPreset(input) {
  * the input and the output, so that an output equal to the unmutated one
  * passes unseen; anything that runs the code again belongs in `checkRun`.
  */
+// Cases that the fuzzer reaches only by chance, so they are always checked.
+// The family and reset cases are the ones that killed the base's mutants of
+// a rule join and a move past a block, which the regenerated corpora lost.
+const focusedCascadeCases = [
+  '.a{color:red!important}.b{color:blue!important}.a{color:red!important}',
+];
+
+const focusedFamilyCases = [
+  '@layer l1{.b.c{overscroll-behavior-x:none;border-inline-start-color:red;border-inline:solid}}@layer l2{#i{border-inline-start-color:red;border-inline:solid}}@layer l2{div::before,.b{border-inline-start-color:red;border-inline:solid}}@layer l2{.c{overscroll-behavior:contain auto;rule:none}}p{flex-wrap:wrap-reverse;border-top-color:currentcolor;text-decoration-line:overline!important}',
+];
+
+const focusedResetCases = [
+  '@media print{p.a{border-block-start-style:solid;grid-row-end:a}}p{border-inline-start-color:red;column-rule-style:dotted}.a.b{border-inline-width:1px 2px;overscroll-behavior-y:none!important;outline-color:currentcolor}@media print{.c#i{justify-items:left;justify-self:auto}}p.a,.c#i{all:initial}div p.b{border-block-end-style:dotted;border-block-start-style:solid;grid-row-end:a}@media print{#i,.a.b{border-block-start-style:solid}}.c{justify-items:left;justify-self:auto}',
+];
+
 export const suites = [
   {
     name: 'family',
@@ -38,8 +53,10 @@ export const suites = [
      * @param {number} count
      * @return {string[]}
      */
-    generate: (seed, count) =>
-      generateFamilyCases(seed, count).map(({ css }) => css),
+    generate: (seed, count) => [
+      ...focusedFamilyCases,
+      ...generateFamilyCases(seed, count).map(({ css }) => css),
+    ],
     run: runPreset,
     check: mergeOracleDifference,
   },
@@ -50,8 +67,10 @@ export const suites = [
      * @param {number} count
      * @return {string[]}
      */
-    generate: (seed, count) =>
-      generateResetCases(seed, count).map(({ css }) => css),
+    generate: (seed, count) => [
+      ...focusedResetCases,
+      ...generateResetCases(seed, count).map(({ css }) => css),
+    ],
     run: runPreset,
     check: mergeOracleDifference,
   },
@@ -62,8 +81,10 @@ export const suites = [
      * @param {number} count
      * @return {string[]}
      */
-    generate: (seed, count) =>
-      generateCascadeCases(seed, count).map(({ css }) => css),
+    generate: (seed, count) => [
+      ...focusedCascadeCases,
+      ...generateCascadeCases(seed, count).map(({ css }) => css),
+    ],
     /**
      * @param {string} input
      * @return {string}

@@ -95,7 +95,9 @@ test('discardUnused matches a keyframes name written with spaces and comments ar
   );
 });
 
-test('discardUnused removes each emptied @media, reporting one removal for each', async () => {
+// The second @media joins the first, which the merge empties, so one removal is
+// left for postcss-discard-empty to report.
+test('discardUnused removes each emptied @media, reporting one removal for the one left empty', async () => {
   const result = await postcss(advancedPreset()).process(
     'a{top:0}@media print{@keyframes a{0%{top:0}}}@media print{@keyframes b{0%{top:0}}}',
     { from: undefined }
@@ -103,10 +105,7 @@ test('discardUnused removes each emptied @media, reporting one removal for each'
   assert.equal(result.css, 'a{top:0}');
   assert.deepEqual(
     result.messages.map((message) => [message.type, message.plugin]),
-    [
-      ['removal', 'postcss-discard-empty'],
-      ['removal', 'postcss-discard-empty'],
-    ]
+    [['removal', 'postcss-discard-empty']]
   );
   assert.ok(result.messages.every(({ node }) => node.name === 'media'));
 });

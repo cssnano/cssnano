@@ -1,5 +1,5 @@
 import { syntaxAllowsPercentage } from '../utils/syntaxPercentage.js';
-import { AT_RULE_BLOCK, DECLARATION } from '../ir/blockRecord.js';
+import { AT_RULE_BLOCK, DECLARATION, KEYFRAMES } from '../ir/blockRecord.js';
 import { declaredValue } from '../ir/declaredText.js';
 
 /** @import {ArenaIndex, BlockRecord, NodeEntry} from '../ir/blockRecord.js' */
@@ -13,7 +13,7 @@ import { declaredValue } from '../ir/declaredText.js';
  * operators.
  */
 
-/** Inside an at-rule whose name ends in `keyframes`. */
+/** Inside `@keyframes`, with or without a vendor prefix. */
 export const IN_KEYFRAMES = 1;
 /** A direct declaration of an `@property` rule. */
 export const IN_PROPERTY = 2;
@@ -106,20 +106,20 @@ function inheritedBitsOf(records, index, parentContext) {
 }
 
 /**
- * The bits an at-rule adds from its own folded name: a keyframes name, and an
+ * The bits an at-rule adds from what it is: a keyframes at-rule, and an
  * `@property` with its syntax bit.
  *
  * @param {BlockRecords} records
  * @param {TokenLists} tokenLists
  * @param {ArenaIndex} index an at-rule record
- * @param {string} name the folded name of the at-rule
+ * @param {BlockRecord | NodeEntry} atRule the entry at `index`
  * @param {number} context the bits the at-rule inherits
  * @returns {number}
  */
-function withNameBits(records, tokenLists, index, name, context) {
+function withNameBits(records, tokenLists, index, atRule, context) {
   let result = context;
-  if (name.endsWith('keyframes')) result = withBit(result, IN_KEYFRAMES);
-  if (name === 'property') {
+  if (atRule.atRuleKind === KEYFRAMES) result = withBit(result, IN_KEYFRAMES);
+  if (atRule.name === 'property') {
     result = withBit(result, IN_PROPERTY);
     if (recordAllowsPercentage(records, tokenLists, index)) {
       result = withBit(result, PERCENTAGE_SYNTAX);
@@ -143,7 +143,8 @@ export function recordContextOf(records, tokenLists, index, parentContext) {
   const entry = records.entry(index);
   const context = inheritedBitsOf(records, index, parentContext);
   if (entry.kind === AT_RULE_BLOCK) {
-    return withNameBits(records, tokenLists, index, entry.name, context);
+    const atRule = /** @type {BlockRecord} */ (entry);
+    return withNameBits(records, tokenLists, index, atRule, context);
   }
   return context;
 }
@@ -159,14 +160,12 @@ export function recordContextOf(records, tokenLists, index, parentContext) {
  * @returns {number}
  */
 export function statementContextOf(records, tokenLists, index, parentContext) {
-  const { name } = /** @type {BlockRecord | NodeEntry} */ (
-    records.entry(index)
-  );
+  const atRule = /** @type {BlockRecord | NodeEntry} */ (records.entry(index));
   return withNameBits(
     records,
     tokenLists,
     index,
-    name,
+    atRule,
     inheritedBitsOf(records, index, parentContext)
   );
 }

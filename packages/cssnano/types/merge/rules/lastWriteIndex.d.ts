@@ -1,16 +1,15 @@
-import type { PropertyKeys } from '../../ir/propertyTable.js';
+import AtRuleOrder from './atRuleOrder.js';
 import type { BlockRecords } from '../../ir/blockRecords.js';
 import type { BlockRecord, NodeEntry } from '../../ir/blockRecord.js';
 import type { RuleRecord } from '../../ir/ruleRecord.js';
 import type { DeclarationRecord } from '../../ir/declarationRecord.js';
-/** @import {PropertyKeys} from '../../ir/propertyTable.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {BlockRecord, NodeEntry} from '../../ir/blockRecord.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 /** @import {DeclarationRecord} from '../../ir/declarationRecord.js' */
 /**
  * A table of the latest position at which each property was declared among
- * the children of one parent, visited in document order. It tells whether a
+ * the children of one parent, visited in sweep order. It tells whether a
  * conflicting declaration appears after a given position, in time linear in
  * the number of longhands the property expands to. The answers match
  * `isConflictingProp`; the table only computes them faster.
@@ -19,24 +18,26 @@ import type { DeclarationRecord } from '../../ir/declarationRecord.js';
  * elements ignores writes to other elements: a writer whose element is
  * unknown counts for every move.
  *
- * Positions are chosen by the caller and increase in document order. A
+ * Positions are chosen by the caller and increase in sweep order. A
  * declaration at position p does not count as appearing after p.
  */
 export default class LastWriteIndex {
     #private;
-    constructor();
+    /** The positions of the transparent at-rules, which write no property. */
+    atRules: AtRuleOrder;
     /**
-     * @param {PropertyKeys} keys the keys of a declaration's property name
+     * @param {Pick<DeclarationRecord, 'keys' | 'important'>} declaration
      * @param {number} position
      * @param {readonly string[] | null} [elements] element keys of the writing
      * rule, or null when they are unknown
      */
-    record(keys: PropertyKeys, position: number, elements?: readonly string[] | null): void;
+    record(declaration: Pick<DeclarationRecord, 'keys' | 'important'>, position: number, elements?: readonly string[] | null): void;
     /**
      * Record every write a child of the parent makes, under the element keys
-     * `elementKeysOf` gives its rule. An at-rule that is not a conditional group rule is
-     * a barrier, since moving anything across it is not known to preserve the
-     * cascade.
+     * `elementKeysOf` gives its rule. A transparent at-rule writes nothing, but
+     * its position is kept so that at-rules of its kind are not reordered. A
+     * barrier at-rule is one that moving anything across is not known to
+     * preserve the cascade.
      *
      * @param {BlockRecords} records the arena that holds the entries
      * @param {DeclarationRecord | RuleRecord | BlockRecord | NodeEntry} entry a

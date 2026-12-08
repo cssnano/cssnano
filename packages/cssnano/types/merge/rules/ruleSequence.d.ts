@@ -38,6 +38,12 @@ export type Placement = {
  * either end. A rule made during the sweep takes an index past the arrays,
  * which they grow to hold. The methods that edit the records take them as an
  * argument; the sequence keeps no reference to them.
+ *
+ * Rules that `separatesRules` separates lie in different segments, though the
+ * list links them. Only rules of one segment may join. The list holds rules
+ * only, so a separator at any depth splits the whole list: a rule cannot cross
+ * the block that holds it either. A barrier block that holds no rule is a
+ * separator too.
  */
 export default class RuleSequence {
     #private;
@@ -45,6 +51,12 @@ export default class RuleSequence {
     head: ArenaIndex | -1;
     /** @param {BlockRecords} records */
     constructor(records: BlockRecords);
+    /**
+     * @param {ArenaIndex} first
+     * @param {ArenaIndex} second
+     * @return {boolean} whether no barrier at-rule separates the two rules
+     */
+    sameSegment(first: ArenaIndex, second: ArenaIndex): boolean;
     /**
      * @param {ArenaIndex | -1} index
      * @return {ArenaIndex | -1} the index of the rule after the rule at `index`, -1 at the end

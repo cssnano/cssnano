@@ -3,13 +3,11 @@ import type { DeclarationRecord } from '../../ir/declarationRecord.js';
 import type { RuleRecord } from '../../ir/ruleRecord.js';
 import type { ArenaIndex } from '../../ir/blockRecord.js';
 import type RuleSequence from './ruleSequence.js';
-import type DeclarationScan from './declarationScan.js';
 /** @import {DeclarationRecord} from '../../ir/declarationRecord.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
 /** @import RuleSequence, {Placement} from './ruleSequence.js' */
-/** @import DeclarationScan from './declarationScan.js' */
 export declare const SHARING_WINDOW = 10;
 /**
  * The selector ids of a pair's shared rule: the first rule's, then those of
@@ -83,10 +81,9 @@ export type Group = {
  * @param {number} delta how much the pair alone lengthens the output
  * @param {import('./mergeState.js').default} mergeState
  * @param {RuleSequence} sequence
- * @param {DeclarationScan} scan
  * @return {Group | null}
  */
-export declare function findGroup(first: RuleRecord, second: ArenaIndex, shared: DeclarationRecord[], claimedIndices: Set<ArenaIndex>, sharedBytes: number, prefixed: number, delta: number, mergeState: import('./mergeState.js').default, sequence: RuleSequence, scan: DeclarationScan): Group | null;
+export declare function findGroup(first: RuleRecord, second: ArenaIndex, shared: DeclarationRecord[], claimedIndices: Set<ArenaIndex>, sharedBytes: number, prefixed: number, delta: number, mergeState: import('./mergeState.js').default, sequence: RuleSequence): Group | null;
 /**
  * Records in `earliest` the farthest pair before `resume` that a rewrite at
  * `link` can change, if it is farther than the recorded pair. A later rule

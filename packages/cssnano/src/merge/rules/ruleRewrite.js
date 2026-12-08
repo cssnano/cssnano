@@ -19,7 +19,6 @@ import { RuleRecord } from '../../ir/ruleRecord.js';
 /** @import {DeclarationRecord} from '../../ir/declarationRecord.js' */
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
 /** @import RuleSequence, {Placement} from './ruleSequence.js' */
-/** @import DeclarationScan from './declarationScan.js' */
 /** @import MergeState from './mergeState.js' */
 
 // The code of '-', which starts a vendor prefix unless a second '-' makes the
@@ -62,7 +61,6 @@ function leftoverOf(records, rule) {
  * @param {import('./mergeState.js').default} mergeState
  * @param {ArenaIndex} secondLink the index of `second` in the sweep
  * @param {RuleSequence} sequence
- * @param {DeclarationScan} scan
  * @return {Placement | null} null when the output would not get shorter
  */
 export function buildMergedRule(
@@ -72,8 +70,7 @@ export function buildMergedRule(
   claimedIndices,
   mergeState,
   secondLink,
-  sequence,
-  scan
+  sequence
 ) {
   const { records } = mergeState;
   const first = /** @type {RuleRecord} */ (records.rule(firstIndex));
@@ -119,8 +116,7 @@ export function buildMergedRule(
           prefixed,
           delta,
           mergeState,
-          sequence,
-          scan
+          sequence
         );
   if (delta >= 0 && !group) return null;
 

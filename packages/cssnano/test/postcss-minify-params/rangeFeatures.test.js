@@ -227,10 +227,10 @@ describe('Drop redundant range features in @media queries', () => {
   );
 
   test(
-    'should compare feature names and units without regard to case and keep the surviving feature as written',
+    'should compare feature names and units without regard to case, and lowercase the surviving feature name',
     processCSS(
       '@media (MIN-WIDTH:768PX) and (min-width:320px){h1{color:red}}',
-      '@media(MIN-WIDTH:768PX){h1{color:red}}'
+      '@media(min-width:768PX){h1{color:red}}'
     )
   );
 

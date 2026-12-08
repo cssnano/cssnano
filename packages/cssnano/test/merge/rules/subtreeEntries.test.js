@@ -2,7 +2,7 @@ import { declarationsOf } from '../../../src/ir/blockChildren.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import postcss from 'postcss';
-import { subtreeEntries } from '../../../src/merge/rules/nonAdjacentMerge.js';
+import { subtreeEntries } from '../../../src/merge/rules/subtreeEntries.js';
 /** @import {BlockRecord} from '../../../src/ir/blockRecord.js' */
 import MergeState from '../../../src/merge/rules/mergeState.js';
 import { createRunContext } from '../../../src/run/runContext.js';
@@ -94,17 +94,18 @@ test('subtreeEntries should keep the declarations of a conditional at-rule insid
   );
 });
 
-test('subtreeEntries should return null when the block directly holds an at-rule the cascade does not model', () => {
-  assert.equal(
+test('subtreeEntries should pass over a transparent at-rule that a block holds, adding no entry', () => {
+  assert.deepEqual(
     entriesOf('@media print{@font-face{font-family:x}}').entries,
-    null
+    []
   );
 });
 
-test('subtreeEntries should return null when a rule of the block holds an at-rule the cascade does not model', () => {
+test('subtreeEntries should list a rule of the block, and pass over a transparent at-rule that the rule holds', () => {
   assert.equal(
-    entriesOf('@media print{a{color:red;@font-face{font-family:x}}}').entries,
-    null
+    entriesOf('@media print{a{color:red;@font-face{font-family:x}}}').entries
+      .length,
+    1
   );
 });
 

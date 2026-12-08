@@ -1,15 +1,11 @@
 import { childEntriesOf } from '../../ir/blockChildren.js';
 import LastWriteIndex from './lastWriteIndex.js';
+import { WRITES, crossingOf } from './crossing.js';
+import { mayMoveDown, mayMoveUp } from './moveCheck.js';
+import { subtreeEntries } from './subtreeEntries.js';
 import joinByDeclarations from './declarationJoin.js';
 import RepeatScan from './repeatScan.js';
-import {
-  AT_RULE_BLOCK,
-  AT_RULE_STATEMENT,
-  CONDITIONAL_GROUP,
-  DECLARATION,
-  RULE,
-  STYLESHEET,
-} from '../../ir/blockRecord.js';
+import { AT_RULE_BLOCK, RULE } from '../../ir/blockRecord.js';
 import { isKeyframes } from '../../ir/tree/sameContainer.js';
 import {
   appendToDeclarations,
@@ -26,71 +22,6 @@ import { listKey } from '../../ir/selectorReads.js';
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 
 /**
- * @param {DeclarationRecord | RuleRecord | BlockRecord | NodeEntry} entry
- * @param {BlockRecords} records
- * @param {(RuleRecord | DeclarationRecord)[]} entries grown in place
- * @return {boolean} see `collectEntries`
- */
-function collectFrom(records, entry, entries) {
-  if (entry.kind === RULE) {
-    entries.push(entry);
-    return entry.context === -1
-      ? true
-      : collectEntries(records, entry, entries);
-  } else if (entry.kind === STYLESHEET || entry.kind === AT_RULE_BLOCK) {
-    if (entry.atRuleKind !== CONDITIONAL_GROUP) return false;
-    return collectEntries(records, entry, entries);
-  } else if (entry.kind === DECLARATION) {
-    entries.push(entry);
-  } else if (
-    entry.kind === AT_RULE_STATEMENT &&
-    entry.atRuleKind !== CONDITIONAL_GROUP
-  ) {
-    return false;
-  }
-  return true;
-}
-
-/**
- * @param {BlockRecords} records
- * @param {BlockRecord | RuleRecord} block the block, or the rule that nests
- * @param {(RuleRecord | DeclarationRecord)[]} entries grown in place
- * @return {boolean} false when the subtree holds an at-rule outside the
- * conditional groups
- */
-function collectEntries(records, block, entries) {
-  // The declarations of a rule stand in its record, so its block skips them.
-  const ruleOwned = block.kind === RULE;
-  const { links } = records;
-  for (
-    let entry = links.firstChild(block.index);
-    entry !== -1;
-    entry = links.nextSibling(entry)
-  ) {
-    const item = records.entry(entry);
-    if (ruleOwned && item.kind === DECLARATION) continue;
-    if (!collectFrom(records, item, entries)) return false;
-  }
-  return true;
-}
-
-/**
- * The rule records and bare declarations of a block at any depth, in
- * document order, or null when the block holds an at-rule whose place in the
- * cascade is not modelled. The answer is not stored, so an edit cannot leave
- * it stale.
- *
- * @param {BlockRecords} records
- * @param {BlockRecord} block
- * @return {(RuleRecord | DeclarationRecord)[] | null}
- */
-export function subtreeEntries(records, block) {
-  /** @type {(RuleRecord | DeclarationRecord)[]} */
-  const entries = [];
-  return collectEntries(records, block, entries) ? entries : null;
-}
-
-/**
  * The key under which a live entry can join an earlier sibling, or null if it
  * cannot join any.
  *
@@ -105,7 +36,7 @@ function joinKey(entry, joinRules) {
   // `@font-face` and `@page` have block records too, so the name decides.
   // Siblings share their enclosing blocks, so their contexts are equal exactly
   // when their names and preludes are.
-  if (entry.kind === AT_RULE_BLOCK && entry.atRuleKind === CONDITIONAL_GROUP) {
+  if (entry.kind === AT_RULE_BLOCK && crossingOf(entry) === WRITES) {
     return entry.context;
   }
   return null;
@@ -131,12 +62,15 @@ function joinKey(entry, joinRules) {
  * rule: a later rule adds its selectors to the earlier one, and is removed,
  * when no node between them sets a property its declarations also set.
  *
- * A block that moves down can unblock a pair of blocks it passed, which a
- * forward pass has already visited, so blocks join again in a backward pass,
- * then alternately forward and backward until a pass joins nothing. Rules join
- * in the first pass alone: joining by selector can remove a declaration that
- * would have merged more selectors, so the scan must see every rule before
- * any join.
+ * A sweep joins each entry with the earlier one of its key that it has
+ * already passed, and moves one of the pair past the entries between them. A
+ * forward sweep resolves a chain of blocks that each move up to the next one,
+ * since each join leaves the joined block in the place the later one held. A
+ * block that moves down can instead unblock a pair the forward sweep passed,
+ * so a backward sweep resolves a chain whose blocks each move down. Blocks
+ * alternate between the two sweeps until one joins nothing. Rules join in the
+ * first sweep alone: joining by selector can remove a declaration that would
+ * have merged more selectors, so the scan must see every rule before any join.
  *
  * @param {BlockRecord} block the record of the container
  * @param {MergeState} mergeState
@@ -145,14 +79,10 @@ function joinKey(entry, joinRules) {
 export function joinNonAdjacent(block, mergeState) {
   // Each join removes a live child of `block`, so L + 1 passes bound the loop.
   let budget = mergeState.records.links.childCount(block.index) + 1;
-  let joined = joinInParent(block, mergeState, true);
-  // A forward pass resolves a chain of blocks that move up, a backward pass one
-  // that moves down. A pass that joins nothing saw the tree unchanged.
+  let joined = joinSiblings(block, mergeState, false, !isKeyframes(block));
   for (let again = joined, backward = true; again; backward = !backward) {
     if (budget-- === 0) throw new Error('joins repeat past their bound');
-    again = backward
-      ? joinBlocksBackward(block, mergeState)
-      : joinInParent(block, mergeState, false);
+    again = joinSiblings(block, mergeState, backward, false);
   }
   joined = joinByDeclarations(block, mergeState) || joined;
   const { records } = mergeState;
@@ -168,230 +98,170 @@ export function joinNonAdjacent(block, mergeState) {
 }
 
 /**
- * Joins blocks as `joinInParent` does, visiting them from last to first, so
- * a block that moves down to its counterpart unblocks, in the same pass, the
- * pairs it moved past. The write index sees positions mirrored, so "written
- * after" means written before, in document order.
+ * One sweep over the children of `block`, in sweep order: document order
+ * forward, and last to first backward. Positions in the index and in the
+ * anchors are sweep positions, so writes count as written after a position
+ * only when they are swept after it.
  *
  * @param {BlockRecord} block
  * @param {MergeState} mergeState
- * @return {boolean}
+ * @param {boolean} backward
+ * @param {boolean} joinRules whether rules with the same selector join
+ * @return {boolean} whether anything was joined
  */
-function joinBlocksBackward(block, mergeState) {
+function joinSiblings(block, mergeState, backward, joinRules) {
   // A snapshot, since joining removes entries from the block.
   const entries = childEntriesOf(mergeState.records, block.index);
   const last = entries.length - 1;
-  const keys = entries.map((entry) => joinKey(entry, false));
-  const scan = new RepeatScan();
-  for (let position = last; position >= 0; position--) {
-    const key = keys[position];
-    if (key !== null) scan.see(key, last - position);
-  }
-  if (scan.start === Infinity) return false;
-
-  const index = new LastWriteIndex();
-  const { records } = mergeState;
-  /** @type {Map<string | number, {block: number, position: number}>} */
-  const next = new Map();
-  let joined = false;
-  for (let position = last - scan.start; position >= 0; position--) {
-    const entry = entries[position];
-    const key = keys[position];
-    const later = key === null ? undefined : next.get(key);
-    let at = position;
-    if (later) {
-      const moved = joinBlockBackward(
-        mergeState,
-        index,
-        /** @type {BlockRecord} */ (entry),
-        /** @type {BlockRecord} */ (mergeState.records.block(later.block)),
-        last - later.position
-      );
-      if (moved === 'down') at = later.position;
-      joined ||= moved !== null;
-    }
-    if (key !== null) {
-      next.set(key, {
-        block: /** @type {BlockRecord} */ (entry).index,
-        position: at,
-      });
-    }
-    if (at === position) index.recordNode(records, entry, last - position);
-  }
-  return joined;
-}
-
-/**
- * @param {MergeState} mergeState
- * @param {LastWriteIndex} index
- * @param {BlockRecord} earlier
- * @param {BlockRecord} later
- * @param {number} laterPosition the mirrored position of `later`
- * @return {'up' | 'down' | null} where the joined block stands
- */
-function joinBlockBackward(mergeState, index, earlier, later, laterPosition) {
-  const { records } = mergeState;
-  const laterEntries = subtreeEntries(records, later);
-  if (!laterEntries) return null;
-  if (!index.conflictsSinceIn(records, laterEntries, laterPosition)) {
-    adopt(records, earlier.index, later.index);
-    remove(records, later.index);
-    return 'up';
-  }
-  // The earlier block's content stays first, so source order is kept.
-  const earlierEntries = subtreeEntries(records, earlier);
-  if (!earlierEntries) return null;
-  if (!index.conflictsSinceIn(records, earlierEntries, laterPosition)) {
-    index.moveWrites(records, earlierEntries, laterPosition);
-    adopt(records, earlier.index, later.index);
-    takePlaceOf(records, earlier.index, later.index);
-    return 'down';
-  }
-  return null;
-}
-
-/**
- * @param {BlockRecord} block
- * @param {MergeState} mergeState
- * @param {boolean} rules whether rules with the same selector join, or only blocks
- * @return {boolean}
- */
-function joinInParent(block, mergeState, rules) {
-  const joinRules = rules && !isKeyframes(block);
-  // A snapshot, since joining removes entries from the block.
-  const entries = childEntriesOf(mergeState.records, block.index);
   const keys = entries.map((entry) => joinKey(entry, joinRules));
   const scan = new RepeatScan();
-  for (const [i, key] of keys.entries()) {
-    if (key !== null) scan.see(key, i);
+  for (let s = 0; s <= last; s++) {
+    const key = keys[backward ? last - s : s];
+    if (key !== null) scan.see(key, s);
   }
   if (scan.start === Infinity) return false;
 
   const index = new LastWriteIndex();
   const { records } = mergeState;
-  // Each entry is named by its place in `entries`, which is not changed.
-  /** @type {Map<string | number, {origin: number, position: number}>} */
-  const latest = new Map();
+  // The latest entry of each key, and its sweep position.
+  /** @type {Map<string | number, {entry: BlockRecord | RuleRecord, position: number}>} */
+  const anchors = new Map();
   let joined = false;
-  for (let position = scan.start; position < entries.length; position++) {
-    const entry = entries[position];
+  for (let s = scan.start; s <= last; s++) {
+    const position = backward ? last - s : s;
+    const entry = /** @type {BlockRecord | RuleRecord} */ (entries[position]);
     const key = keys[position];
-    const earlier = key === null ? undefined : latest.get(key);
-    if (earlier) {
-      const earlierEntry = entries[earlier.origin];
-      const direction =
-        entry.kind === RULE
-          ? joinRule(
-              mergeState,
-              index,
-              /** @type {RuleRecord} */ (earlierEntry),
-              entry,
-              earlier.position,
-              position
-            )
-          : joinBlock(
-              mergeState,
-              index,
-              /** @type {BlockRecord} */ (earlierEntry),
-              /** @type {BlockRecord} */ (entry),
-              earlier.position,
-              position
-            );
-      if (direction === 'down') {
-        latest.set(/** @type {string | number} */ (key), {
-          origin: earlier.origin,
-          position,
-        });
-      }
-      if (direction) {
-        joined = true;
-        continue;
-      }
+    const earlier = key === null ? undefined : anchors.get(key);
+    const stands = earlier
+      ? joinPair(
+          mergeState,
+          index,
+          earlier.entry,
+          entry,
+          earlier.position,
+          backward
+        )
+      : null;
+    if (earlier === undefined || stands === null) {
+      if (key !== null) anchors.set(key, { entry, position: s });
+      index.recordNode(records, entry, s);
+      continue;
     }
-    if (key !== null) {
-      latest.set(key, { origin: position, position });
-    }
-    index.recordNode(records, entry, position);
+    joined = true;
+    // The document-earlier record survives, so it is the anchor after the join.
+    const survivor = backward ? entry : earlier.entry;
+    if (stands === 'current') index.recordNode(records, survivor, s);
+    anchors.set(/** @type {string | number} */ (key), {
+      entry: survivor,
+      position: stands === 'visited' ? earlier.position : s,
+    });
   }
   return joined;
 }
 
 /**
- * Appends the declarations of `later` to `earlier`, or moves the earlier rule
- * down to the later one. The cache keeps the writes of `earlier` from one join
- * to the next, so each join does not rebuild them in the growing rule.
+ * Joins `current` with `visited`, the entry of the same key that the sweep
+ * passed first, if the cascade lets one of them move past the entries between
+ * them. The document-earlier of the two survives: the document-later one moves
+ * up to it, or it moves down to the document-later one's place.
+ *
+ * The moved entry's writes are recorded at the place it takes. A survivor that
+ * stands where `current` is swept is recorded there after the edit.
  *
  * @param {MergeState} mergeState
  * @param {LastWriteIndex} index
- * @param {RuleRecord} earlier
- * @param {RuleRecord} later
- * @param {number} earlierPosition
- * @param {number} laterPosition
- * @return {'up' | 'down' | null} where the joined rule stands
+ * @param {BlockRecord | RuleRecord} visited
+ * @param {BlockRecord | RuleRecord} current
+ * @param {number} visitedPosition the sweep position of `visited`
+ * @param {boolean} backward
+ * @return {'visited' | 'current' | null} where the survivor stands, or null
  */
-function joinRule(
+function joinPair(
   mergeState,
   index,
-  earlier,
-  later,
-  earlierPosition,
-  laterPosition
+  visited,
+  current,
+  visitedPosition,
+  backward
 ) {
   const { records } = mergeState;
-  if (!mergeState.canMerge(earlier, later)) return null;
-  // Writes are recorded before the rewrite, while both rules still hold their
-  // declarations and cached element keys. Equal selectors give equal keys.
-  if (!index.conflictsSinceIn(records, [later], earlierPosition)) {
-    index.moveWrites(records, [later], earlierPosition);
-    appendToDeclarations(mergeState, earlier.index, later.index);
+  const earlier = /** @type {BlockRecord | RuleRecord} */ (
+    backward ? current : visited
+  );
+  const later = /** @type {BlockRecord | RuleRecord} */ (
+    backward ? visited : current
+  );
+  const rule = current.kind === RULE;
+  if (
+    rule &&
+    !mergeState.canMerge(
+      /** @type {RuleRecord} */ (earlier),
+      /** @type {RuleRecord} */ (later)
+    )
+  ) {
+    return null;
+  }
+
+  const laterEntries = rule
+    ? [/** @type {RuleRecord} */ (later)]
+    : subtreeEntries(records, /** @type {BlockRecord} */ (later));
+  if (!laterEntries) return null;
+  if (mayMoveUp(records, index, later, laterEntries, visitedPosition)) {
+    // The later entry takes the visited place only in a forward sweep, where
+    // it is `current`.
+    if (!backward) {
+      index.moveWrites(records, laterEntries, visitedPosition);
+      if (!rule) index.atRules.move(records, later, visitedPosition);
+    }
+    absorb(mergeState, rule, earlier, later);
     remove(records, later.index);
-    return 'up';
+    return backward ? 'current' : 'visited';
   }
-  if (!index.conflictsSinceIn(records, [earlier], earlierPosition)) {
-    index.moveWrites(records, [earlier, later], laterPosition);
-    appendToDeclarations(mergeState, earlier.index, later.index);
-    // A move edits the parent at once, after the pending removals.
-    takePlaceOf(records, earlier.index, later.index);
-    return 'down';
+
+  const earlierEntries = rule
+    ? [/** @type {RuleRecord} */ (earlier)]
+    : subtreeEntries(records, /** @type {BlockRecord} */ (earlier));
+  if (!earlierEntries) return null;
+  if (
+    !mayMoveDown(
+      mergeState,
+      index,
+      earlier,
+      later,
+      earlierEntries,
+      visitedPosition
+    )
+  ) {
+    return null;
   }
-  return null;
+  // The earlier entry takes the visited place only in a backward sweep, where
+  // it is `current`.
+  if (backward) {
+    index.moveWrites(records, earlierEntries, visitedPosition);
+    index.atRules.move(
+      records,
+      /** @type {BlockRecord} */ (earlier),
+      visitedPosition
+    );
+  }
+  absorb(mergeState, rule, earlier, later);
+  takePlaceOf(records, earlier.index, later.index);
+  return backward ? 'visited' : 'current';
 }
 
 /**
+ * The document-earlier record takes the content of the later one, earlier
+ * content first.
+ *
  * @param {MergeState} mergeState
- * @param {LastWriteIndex} index
- * @param {BlockRecord} earlier
- * @param {BlockRecord} later
- * @param {number} earlierPosition
- * @param {number} laterPosition
- * @return {'up' | 'down' | null} where the joined block stands
+ * @param {boolean} rule
+ * @param {BlockRecord | RuleRecord} earlier
+ * @param {BlockRecord | RuleRecord} later
  */
-function joinBlock(
-  mergeState,
-  index,
-  earlier,
-  later,
-  earlierPosition,
-  laterPosition
-) {
-  const { records } = mergeState;
-  const laterEntries = subtreeEntries(records, later);
-  if (!laterEntries) return null;
-  if (!index.conflictsSinceIn(records, laterEntries, earlierPosition)) {
-    index.moveWrites(records, laterEntries, earlierPosition);
-    adopt(records, earlier.index, later.index);
-    remove(records, later.index);
-    return 'up';
+function absorb(mergeState, rule, earlier, later) {
+  if (rule) {
+    appendToDeclarations(mergeState, earlier.index, later.index);
+  } else {
+    adopt(mergeState.records, earlier.index, later.index);
   }
-  // The earlier block's content stays first, so source order is kept.
-  const earlierEntries = subtreeEntries(records, earlier);
-  if (!earlierEntries) return null;
-  if (!index.conflictsSinceIn(records, earlierEntries, earlierPosition)) {
-    index.moveWrites(records, earlierEntries, laterPosition);
-    index.moveWrites(records, laterEntries, laterPosition);
-    adopt(records, earlier.index, later.index);
-    takePlaceOf(records, earlier.index, later.index);
-    return 'down';
-  }
-  return null;
 }

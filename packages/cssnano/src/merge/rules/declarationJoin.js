@@ -314,7 +314,7 @@ class DeclarationJoin {
   recordGained(group, gained) {
     if (gained?.length === 0) return;
     for (const declaration of group.declarations)
-      this.index.record(declaration.keys, group.position, gained);
+      this.index.record(declaration, group.position, gained);
   }
 
   /**

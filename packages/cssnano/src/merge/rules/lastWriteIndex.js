@@ -2,28 +2,27 @@ import { firstDeclaration, nextDeclaration } from '../../ir/blockChildren.js';
 import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
-  CONDITIONAL_GROUP,
   DECLARATION,
   RULE,
-  STYLESHEET,
 } from '../../ir/blockRecord.js';
 import { PropertyWrites } from '../../ir/propertyWrites.js';
 import { elementKeysOf } from '../../ir/selectorReads.js';
+import AtRuleOrder from './atRuleOrder.js';
+import { BARRIER, PASS, WRITES, crossingOf } from './crossing.js';
 
-/** @import {PropertyKeys} from '../../ir/propertyTable.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {BlockRecord, NodeEntry} from '../../ir/blockRecord.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 /** @import {DeclarationRecord} from '../../ir/declarationRecord.js' */
 
 // Conditional group rules hold ordinary rules whose declarations cascade as
-// they do at the top level. Any other at-rule may depend on its position, as
-// `@layer` statements and `@import` do for layer order, or have effects this
-// module does not model, so a move across one is never safe.
+// they do at the top level. A move may cross a transparent at-rule, which
+// writes no property, unless the moved block holds one of the same kind. Any
+// other at-rule is a barrier.
 
 /**
  * A table of the latest position at which each property was declared among
- * the children of one parent, visited in document order. It tells whether a
+ * the children of one parent, visited in sweep order. It tells whether a
  * conflicting declaration appears after a given position, in time linear in
  * the number of longhands the property expands to. The answers match
  * `isConflictingProp`; the table only computes them faster.
@@ -32,41 +31,45 @@ import { elementKeysOf } from '../../ir/selectorReads.js';
  * elements ignores writes to other elements: a writer whose element is
  * unknown counts for every move.
  *
- * Positions are chosen by the caller and increase in document order. A
+ * Positions are chosen by the caller and increase in sweep order. A
  * declaration at position p does not count as appearing after p.
  */
 export default class LastWriteIndex {
-  /** @type {PropertyWrites} */
-  #all;
-  /** @type {PropertyWrites} */
-  #unknownElement;
-  /** @type {Map<string, PropertyWrites>} */
-  #byElement = new Map();
+  // Writes are kept per importance: an `!important` declaration beats a normal
+  // one whatever their order, so only writes of the same importance conflict.
+  // Each pair is indexed by importance: 0 for normal, 1 for `!important`.
+  /** @type {[PropertyWrites, PropertyWrites]} */
+  #all = [new PropertyWrites(), new PropertyWrites()];
+  /** @type {[PropertyWrites, PropertyWrites]} */
+  #unknownElement = [new PropertyWrites(), new PropertyWrites()];
+  /** @type {[Map<string, PropertyWrites>, Map<string, PropertyWrites>]} */
+  #byElement = [new Map(), new Map()];
   #lastBarrier = -1;
+  /** The positions of the transparent at-rules, which write no property. */
+  atRules = new AtRuleOrder();
   // Reused by conflictsSinceIn, so a check allocates no set of its own.
   #elementScratch = /** @type {Set<string>} */ (new Set());
-  constructor() {
-    this.#all = new PropertyWrites();
-    this.#unknownElement = new PropertyWrites();
-  }
 
   /**
-   * @param {PropertyKeys} keys the keys of a declaration's property name
+   * @param {Pick<DeclarationRecord, 'keys' | 'important'>} declaration
    * @param {number} position
    * @param {readonly string[] | null} [elements] element keys of the writing
    * rule, or null when they are unknown
    */
-  record(keys, position, elements = null) {
-    this.#all.record(keys, position);
+  record(declaration, position, elements = null) {
+    const { keys } = declaration;
+    const lane = declaration.important ? 1 : 0;
+    this.#all[lane].record(keys, position);
     if (elements === null) {
-      this.#unknownElement.record(keys, position);
+      this.#unknownElement[lane].record(keys, position);
       return;
     }
+    const byElement = this.#byElement[lane];
     for (const element of elements) {
-      let writes = this.#byElement.get(element);
+      let writes = byElement.get(element);
       if (!writes) {
         writes = new PropertyWrites();
-        this.#byElement.set(element, writes);
+        byElement.set(element, writes);
       }
       writes.record(keys, position);
     }
@@ -74,9 +77,10 @@ export default class LastWriteIndex {
 
   /**
    * Record every write a child of the parent makes, under the element keys
-   * `elementKeysOf` gives its rule. An at-rule that is not a conditional group rule is
-   * a barrier, since moving anything across it is not known to preserve the
-   * cascade.
+   * `elementKeysOf` gives its rule. A transparent at-rule writes nothing, but
+   * its position is kept so that at-rules of its kind are not reordered. A
+   * barrier at-rule is one that moving anything across is not known to
+   * preserve the cascade.
    *
    * @param {BlockRecords} records the arena that holds the entries
    * @param {DeclarationRecord | RuleRecord | BlockRecord | NodeEntry} entry a
@@ -107,21 +111,21 @@ export default class LastWriteIndex {
         declaration !== undefined;
         declaration = nextDeclaration(records, declaration)
       )
-        this.record(declaration.keys, position, own);
-    } else if (entry.kind === STYLESHEET || entry.kind === AT_RULE_BLOCK) {
-      // Only an at-rule has a block record among the entries.
-      if (entry.atRuleKind === CONDITIONAL_GROUP) {
-        this.#recordBlock(records, entry.index, position, keys);
-      } else {
-        this.#lastBarrier = Math.max(this.#lastBarrier, position);
-      }
-    } else if (entry.kind === DECLARATION) {
-      this.record(entry.keys, position, keys);
-    } else if (
-      entry.kind === AT_RULE_STATEMENT &&
-      entry.atRuleKind !== CONDITIONAL_GROUP
-    ) {
+        this.record(declaration, position, own);
+    }
+    const crossing = crossingOf(entry);
+    if (crossing === BARRIER) {
       this.#lastBarrier = Math.max(this.#lastBarrier, position);
+    } else if (crossing === PASS) {
+      if (entry.kind === AT_RULE_BLOCK || entry.kind === AT_RULE_STATEMENT) {
+        this.atRules.record(entry, position);
+      }
+    } else if (crossing === WRITES) {
+      if (entry.kind === DECLARATION) {
+        this.record(entry, position, keys);
+      } else if (entry.kind === AT_RULE_BLOCK) {
+        this.#recordBlock(records, entry.index, position, keys);
+      }
     }
   }
 
@@ -159,24 +163,25 @@ export default class LastWriteIndex {
     if (this.#lastBarrier > position) return true;
     // Plain loops, so the check allocates nothing per call.
     for (const declaration of declarations) {
-      if (this.#conflictsWith(declaration.keys, position, elements))
-        return true;
+      if (this.#conflictsWith(declaration, position, elements)) return true;
     }
     return false;
   }
 
   /**
-   * @param {PropertyKeys} keys
+   * @param {Pick<DeclarationRecord, 'keys' | 'important'>} declaration
    * @param {number} position
    * @param {Iterable<string> | null} elements the element keys, or null for
    * every element
    * @return {boolean}
    */
-  #conflictsWith(keys, position, elements) {
-    if (elements === null) return this.#all.lastConflict(keys) > position;
-    if (this.#unknownElement.lastConflict(keys) > position) return true;
+  #conflictsWith(declaration, position, elements) {
+    const { keys } = declaration;
+    const lane = declaration.important ? 1 : 0;
+    if (elements === null) return this.#all[lane].lastConflict(keys) > position;
+    if (this.#unknownElement[lane].lastConflict(keys) > position) return true;
     for (const element of elements) {
-      const writes = this.#byElement.get(element);
+      const writes = this.#byElement[lane].get(element);
       if (writes && writes.lastConflict(keys) > position) return true;
     }
     return false;
@@ -218,7 +223,7 @@ export default class LastWriteIndex {
       if (entry.kind === RULE) {
         if (this.#ruleConflicts(records, entry, position, elements))
           return true;
-      } else if (this.#conflictsWith(entry.keys, position, elements)) {
+      } else if (this.#conflictsWith(entry, position, elements)) {
         return true;
       }
     }
@@ -242,7 +247,7 @@ export default class LastWriteIndex {
         declaration !== undefined;
         declaration = nextDeclaration(records, declaration)
       ) {
-        if (this.#conflictsWith(declaration.keys, position, elements)) {
+        if (this.#conflictsWith(declaration, position, elements)) {
           return true;
         }
       }
@@ -257,7 +262,7 @@ export default class LastWriteIndex {
       const item = records.entry(entry);
       if (
         item.kind === DECLARATION &&
-        this.#conflictsWith(item.keys, position, elements)
+        this.#conflictsWith(item, position, elements)
       ) {
         return true;
       }
@@ -287,7 +292,7 @@ export default class LastWriteIndex {
             declaration !== undefined;
             declaration = nextDeclaration(records, declaration)
           ) {
-            this.record(declaration.keys, position, keys);
+            this.record(declaration, position, keys);
           }
           continue;
         }
@@ -298,11 +303,11 @@ export default class LastWriteIndex {
         ) {
           const declaration = records.entry(item);
           if (declaration.kind === DECLARATION) {
-            this.record(declaration.keys, position, keys);
+            this.record(declaration, position, keys);
           }
         }
       } else {
-        this.record(entry.keys, position, null);
+        this.record(entry, position);
       }
     }
   }

@@ -31,4 +31,18 @@ export declare function dropRedundantRangeFeatures(structure: Structure, segment
     startIndex: number;
     endIndex: number;
 }[], changes: TokenEdit[]): void;
+/**
+ * Lowercases the media types, keywords and feature names of the top-level
+ * queries, since these compare ASCII-case-insensitively. Feature values, names
+ * inside functions and escaped or custom names are left as written.
+ *
+ * @param {Structure} structure
+ * @param {{startIndex: number, endIndex: number}[]} segments the top-level comma-separated queries
+ * @param {TokenEdit[]} changes
+ * @return {void}
+ */
+export declare function lowercaseMediaNames(structure: Structure, segments: {
+    startIndex: number;
+    endIndex: number;
+}[], changes: TokenEdit[]): void;
 //# sourceMappingURL=media.d.ts.map

@@ -19,10 +19,10 @@ describe('Aspect ratio reduction', () => {
   );
 
   test(
-    'should reduce min-aspect-ratio (uppercase)',
+    'should reduce min-aspect-ratio (uppercase) and lowercase its name',
     processCSS(
       '@media (MIN-ASPECT-RATIO: 32/18){h1{color:blue}}',
-      '@media(MIN-ASPECT-RATIO:16/9){h1{color:blue}}'
+      '@media(min-aspect-ratio:16/9){h1{color:blue}}'
     )
   );
 

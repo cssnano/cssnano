@@ -15,7 +15,6 @@ import { hasSameSelectors } from '../../ir/selectorReads.js';
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
 /** @import RuleSequence, {Placement} from './ruleSequence.js' */
-/** @import DeclarationScan from './declarationScan.js' */
 /** @import MergeState from './mergeState.js' */
 
 /**
@@ -73,7 +72,6 @@ export function mergeMatchingSelectors(first, second, mergeState) {
  * @param {MergeState} mergeState
  * @param {ArenaIndex} secondLink the index of `second` in the sweep
  * @param {RuleSequence} sequence
- * @param {DeclarationScan} scan
  * @return {Placement | null} the rules that replace the pair, or null when
  * sharing the declarations would not make the output shorter
  */
@@ -82,8 +80,7 @@ export function mergeSharedDeclarations(
   second,
   mergeState,
   secondLink,
-  sequence,
-  scan
+  sequence
 ) {
   const { records } = mergeState;
   const firstDeclarations = declarationsOf(records, first.index);
@@ -106,7 +103,6 @@ export function mergeSharedDeclarations(
     filtered.claimedIndices,
     mergeState,
     secondLink,
-    sequence,
-    scan
+    sequence
   );
 }

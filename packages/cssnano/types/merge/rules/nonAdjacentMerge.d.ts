@@ -1,19 +1,5 @@
 import type MergeState from './mergeState.js';
-import type { BlockRecords } from '../../ir/blockRecords.js';
 import type { BlockRecord } from '../../ir/blockRecord.js';
-import type { DeclarationRecord } from '../../ir/declarationRecord.js';
-import type { RuleRecord } from '../../ir/ruleRecord.js';
-/**
- * The rule records and bare declarations of a block at any depth, in
- * document order, or null when the block holds an at-rule whose place in the
- * cascade is not modelled. The answer is not stored, so an edit cannot leave
- * it stale.
- *
- * @param {BlockRecords} records
- * @param {BlockRecord} block
- * @return {(RuleRecord | DeclarationRecord)[] | null}
- */
-export declare function subtreeEntries(records: BlockRecords, block: BlockRecord): (RuleRecord | DeclarationRecord)[] | null;
 /**
  * Joins siblings that apply under the same circumstances across any nodes
  * between them that set no conflicting property, in every container except
@@ -34,12 +20,15 @@ export declare function subtreeEntries(records: BlockRecords, block: BlockRecord
  * rule: a later rule adds its selectors to the earlier one, and is removed,
  * when no node between them sets a property its declarations also set.
  *
- * A block that moves down can unblock a pair of blocks it passed, which a
- * forward pass has already visited, so blocks join again in a backward pass,
- * then alternately forward and backward until a pass joins nothing. Rules join
- * in the first pass alone: joining by selector can remove a declaration that
- * would have merged more selectors, so the scan must see every rule before
- * any join.
+ * A sweep joins each entry with the earlier one of its key that it has
+ * already passed, and moves one of the pair past the entries between them. A
+ * forward sweep resolves a chain of blocks that each move up to the next one,
+ * since each join leaves the joined block in the place the later one held. A
+ * block that moves down can instead unblock a pair the forward sweep passed,
+ * so a backward sweep resolves a chain whose blocks each move down. Blocks
+ * alternate between the two sweeps until one joins nothing. Rules join in the
+ * first sweep alone: joining by selector can remove a declaration that would
+ * have merged more selectors, so the scan must see every rule before any join.
  *
  * @param {BlockRecord} block the record of the container
  * @param {MergeState} mergeState

@@ -10,7 +10,7 @@ import type { TokenLists } from '../ir/tokenLists.js';
  * bits are added rather than or-ed, since the repository forbids bitwise
  * operators.
  */
-/** Inside an at-rule whose name ends in `keyframes`. */
+/** Inside `@keyframes`, with or without a vendor prefix. */
 export declare const IN_KEYFRAMES = 1;
 /** A direct declaration of an `@property` rule. */
 export declare const IN_PROPERTY = 2;

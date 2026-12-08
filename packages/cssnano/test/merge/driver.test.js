@@ -269,14 +269,16 @@ test('the merge run joins an at-rule by the declarations a nested join gave its 
   );
 });
 
-// The empty `c{}` is needed to reach the second join this test pins.
+// Only the joined `margin:0` conflicts with `a{margin-top:1px}`, so a read of
+// the earlier block from before the join would move it down to the last one.
+// Its selector list differs from the last block's, so no override allows it.
 test('the merge run joins an at-rule into an earlier one, then reads the earlier one with the joined declarations', () => {
   assert.equal(
     runTransforms(
-      '@media print{.x{color:blue}}.x{color:red}@media print{a{color:red}b{width:1px}}b{margin-top:1px}@media print{a{margin:0}}c{}@media print{b{margin-top:1px}}',
+      '@media print{.x{color:blue}}.x{color:red}@media print{a{color:red}b{width:1px}}b{margin-top:1px}@media print{a{margin:0}}a{margin-top:1px}@media print{a,u{margin-top:2px}}',
       ['mergeRules']
     ),
-    '@media print{.x{color:blue}}.x{color:red}@media print{a{color:red;margin:0}b{width:1px}}b{margin-top:1px}c{}@media print{b{margin-top:1px}}'
+    '@media print{.x{color:blue}}.x{color:red}@media print{a{color:red;margin:0}b{width:1px}}b,a{margin-top:1px}@media print{a,u{margin-top:2px}}'
   );
 });
 

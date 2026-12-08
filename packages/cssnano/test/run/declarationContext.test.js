@@ -87,6 +87,13 @@ describe('the context a value reducer receives', () => {
     );
   });
 
+  test('an at-rule whose name only ends in keyframes gives no keyframes bit', async () => {
+    assert.equal(
+      await reportedCss('@my-keyframes k{from{color:red}}', 'color'),
+      '@my-keyframes k{from{color:none}}'
+    );
+  });
+
   test('a declaration of a rule nested below @keyframes keeps the keyframes bit', async () => {
     assert.equal(
       await reportedCss('@media print{@keyframes k{to{color:red}}}', 'color'),

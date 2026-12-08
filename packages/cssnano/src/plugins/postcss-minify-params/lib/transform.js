@@ -1,7 +1,10 @@
 import { joinRanges } from '../../../values/joinRanges.js';
 import { comma } from '../../../values/punctuationTokens.js';
 import { tokensText } from '../../../values/tokensText.js';
-import minifyMediaAll, { dropRedundantRangeFeatures } from './media.js';
+import minifyMediaAll, {
+  dropRedundantRangeFeatures,
+  lowercaseMediaNames,
+} from './media.js';
 import {
   minifyAspectRatios,
   minifyWhitespace,
@@ -96,8 +99,10 @@ export default function reduceParams(legacy, ruleName, buffer) {
     ]);
     return;
   }
-  if (ruleName === 'media')
+  if (ruleName === 'media') {
     dropRedundantRangeFeatures(structure, queries, changes);
+    lowercaseMediaNames(structure, queries, changes);
+  }
   minifyWhitespace(structure, ancestry, changes);
   minifyAspectRatios(ruleName === 'supports', structure, ancestry, changes);
   if (changes.length > 0) buffer.replaceRanges(orderedEdits(changes));

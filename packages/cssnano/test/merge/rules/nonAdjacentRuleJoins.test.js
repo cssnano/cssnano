@@ -96,8 +96,11 @@ test(
 );
 
 test(
-  'should keep rules apart across an @layer statement, which sets the layer order',
-  passthroughCSS('.a{color:red}.x{height:1px}@layer x,y;.b{color:red}')
+  'should join rules across an @layer statement, which sets only the layer order',
+  processCSS(
+    '.a{color:red}.x{height:1px}@layer x,y;.b{color:red}',
+    '.a,.b{color:red}.x{height:1px}@layer x,y'
+  )
 );
 
 test(
