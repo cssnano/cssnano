@@ -194,6 +194,14 @@ suite('@keyframe normalization', () => {
   );
 
   test(
+    'should convert from in keyframes with any vendor prefix',
+    processCSS(
+      '@-ms-keyframes test{from{color:red}}',
+      '@-ms-keyframes test{0%{color:red}}'
+    )
+  );
+
+  test(
     'should convert uppercase unprefixed keyframes',
     processCSS(
       '@KEYFRAMES test{from{color:red}}',

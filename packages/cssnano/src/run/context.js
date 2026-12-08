@@ -19,25 +19,13 @@ export const IN_KEYFRAMES = 1;
 export const IN_PROPERTY = 2;
 /** With IN_PROPERTY, when the rule's syntax allows percentages. */
 export const PERCENTAGE_SYNTAX = 4;
-/** A rule directly inside an at-rule named `keyframes` or a vendor spelling of it. */
+/** A rule directly inside `@keyframes`, with or without a vendor prefix. */
 export const KEYFRAME_RULE = 8;
 /**
  * Set by the walk on a rule after a default `@namespace`, which makes a
  * universal selector significant there.
  */
 export const DEFAULT_NAMESPACE = 16;
-
-/**
- * The names that give a rule keyframe-selector semantics. Other suffixes that
- * end in `keyframes` do not.
- * @type {ReadonlySet<string>}
- */
-const keyframeAtRuleNames = new Set([
-  'keyframes',
-  '-webkit-keyframes',
-  '-moz-keyframes',
-  '-o-keyframes',
-]);
 
 /**
  * @param {number} context
@@ -98,7 +86,7 @@ function inheritedBitsOf(records, index, parentContext) {
   const parent = records.links.parentOf(index);
   if (parent !== -1) {
     const holder = records.entry(/** @type {ArenaIndex} */ (parent));
-    if (holder.kind === AT_RULE_BLOCK && keyframeAtRuleNames.has(holder.name)) {
+    if (holder.kind === AT_RULE_BLOCK && holder.atRuleKind === KEYFRAMES) {
       context = withBit(context, KEYFRAME_RULE);
     }
   }

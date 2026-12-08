@@ -272,3 +272,10 @@ test(
     '@counter-style base{system:cyclic;symbols:"*"}@counter-style b{system:cyclic;symbols:"a"}@counter-style b{system:extends base}a{list-style:b}'
   )
 );
+
+test(
+  'should keep an unknown at-rule whose name only contains counter-style, since it defines no counter style',
+  passthroughCSS(
+    '@my-counter-style foo{system:cyclic;symbols:"*"}@counter-style-x foo{system:cyclic;symbols:"*"}'
+  )
+);

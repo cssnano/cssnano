@@ -16,7 +16,7 @@ export declare const IN_KEYFRAMES = 1;
 export declare const IN_PROPERTY = 2;
 /** With IN_PROPERTY, when the rule's syntax allows percentages. */
 export declare const PERCENTAGE_SYNTAX = 4;
-/** A rule directly inside an at-rule named `keyframes` or a vendor spelling of it. */
+/** A rule directly inside `@keyframes`, with or without a vendor prefix. */
 export declare const KEYFRAME_RULE = 8;
 /**
  * Set by the walk on a rule after a default `@namespace`, which makes a

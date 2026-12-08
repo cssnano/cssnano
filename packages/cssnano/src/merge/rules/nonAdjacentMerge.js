@@ -33,9 +33,9 @@ function joinKey(entry, joinRules) {
   if (entry.kind === RULE) {
     return joinRules ? `{${listKey(entry.selectorIds)}` : null;
   }
-  // `@font-face` and `@page` have block records too, so the name decides.
-  // Siblings share their enclosing blocks, so their contexts are equal exactly
-  // when their names and preludes are.
+  // Of the at-rule blocks, only a conditional group's content cascades as the
+  // top level does, so only it can join another. Siblings share their enclosing blocks, so their
+  // contexts are equal exactly when their names and preludes are.
   if (entry.kind === AT_RULE_BLOCK && crossingOf(entry) === WRITES) {
     return entry.context;
   }
@@ -62,15 +62,10 @@ function joinKey(entry, joinRules) {
  * rule: a later rule adds its selectors to the earlier one, and is removed,
  * when no node between them sets a property its declarations also set.
  *
- * A sweep joins each entry with the earlier one of its key that it has
- * already passed, and moves one of the pair past the entries between them. A
- * forward sweep resolves a chain of blocks that each move up to the next one,
- * since each join leaves the joined block in the place the later one held. A
- * block that moves down can instead unblock a pair the forward sweep passed,
- * so a backward sweep resolves a chain whose blocks each move down. Blocks
- * alternate between the two sweeps until one joins nothing. Rules join in the
- * first sweep alone: joining by selector can remove a declaration that would
- * have merged more selectors, so the scan must see every rule before any join.
+ * Sweeps alternate direction until one joins nothing, since a block moved
+ * down can unblock a pair an earlier sweep passed. Rules join in the first
+ * sweep alone: a join by selector can remove a declaration that would have
+ * merged more selectors.
  *
  * @param {BlockRecord} block the record of the container
  * @param {MergeState} mergeState

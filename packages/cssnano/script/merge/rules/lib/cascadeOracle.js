@@ -197,7 +197,7 @@ function collectCascade(css, environment) {
   /** @param {import('postcss').AtRule} node @param {LayerNode} layer */
   const visitAtRule = (node, layer) => {
     const name = node.name.toLowerCase();
-    const base = name.replace(/^-(?:webkit|moz|ms|o)-/v, '');
+    const base = name.replace(/^-[a-z0-9_]+-/v, '');
     if (styleFreeNames.has(base)) return;
     if (name === 'layer') {
       if (!node.nodes) {
