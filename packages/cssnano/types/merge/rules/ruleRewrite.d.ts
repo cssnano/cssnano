@@ -1,7 +1,6 @@
 import type { DeclarationRecord } from '../../ir/declarationRecord.js';
 import type { ArenaIndex } from '../../ir/blockRecord.js';
 import type RuleSequence, { Placement } from './ruleSequence.js';
-import type DeclarationScan from './declarationScan.js';
 /**
  * Splits the declarations the rules set out of them into a rule with all
  * their selectors, which takes the place of the later rule of the pair,
@@ -23,8 +22,7 @@ import type DeclarationScan from './declarationScan.js';
  * @param {import('./mergeState.js').default} mergeState
  * @param {ArenaIndex} secondLink the index of `second` in the sweep
  * @param {RuleSequence} sequence
- * @param {DeclarationScan} scan
  * @return {Placement | null} null when the output would not get shorter
  */
-export declare function buildMergedRule(firstIndex: ArenaIndex, secondIndex: ArenaIndex, shared: DeclarationRecord[], claimedIndices: Set<ArenaIndex>, mergeState: import('./mergeState.js').default, secondLink: ArenaIndex, sequence: RuleSequence, scan: DeclarationScan): Placement | null;
+export declare function buildMergedRule(firstIndex: ArenaIndex, secondIndex: ArenaIndex, shared: DeclarationRecord[], claimedIndices: Set<ArenaIndex>, mergeState: import('./mergeState.js').default, secondLink: ArenaIndex, sequence: RuleSequence): Placement | null;
 //# sourceMappingURL=ruleRewrite.d.ts.map

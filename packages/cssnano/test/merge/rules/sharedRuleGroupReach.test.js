@@ -8,7 +8,6 @@ import {
   intersect,
 } from '../../../src/ir/declarations.js';
 import MergeState from '../../../src/merge/rules/mergeState.js';
-import DeclarationScan from '../../../src/merge/rules/declarationScan.js';
 import RuleSequence from '../../../src/merge/rules/ruleSequence.js';
 import {
   earliestPairReaching,
@@ -50,7 +49,6 @@ function groupsOf(css) {
   const mergeState = new MergeState(['Chrome 120']);
   mergeState.records = buildTestRecords(root, mergeState);
   const sequence = new RuleSequence(mergeState.records);
-  const scan = new DeclarationScan();
   /** @type {number[]} */
   const links = [];
   for (let link = sequence.head; link !== -1; link = sequence.nextOf(link)) {
@@ -86,8 +84,7 @@ function groupsOf(css) {
       0,
       0,
       mergeState,
-      sequence,
-      scan
+      sequence
     );
     if (group) found.push({ i, group });
   }

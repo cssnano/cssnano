@@ -25,6 +25,8 @@ const decl = (prop) => ({ keys: keys(prop) });
 // Element keys for writes that may reach any element.
 const unknownElements = () => null;
 /** An arena for the index calls that read no nested block. */
+const write = (prop) => ({ keys: keys(prop), important: false });
+
 const noBlocks = new BlockRecords(
   new BlockRecord(STYLESHEET, '', NO_AT_RULE, '', false, NO_PRELUDE),
   false
@@ -45,31 +47,31 @@ function firstNodeWithRecords(css) {
 
 test('last-write index ignores a write to another known element', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h2']);
+  index.record(write('color'), 1, ['h2']);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1']), false);
 });
 
 test('last-write index reports a write to the same known element', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h1']);
+  index.record(write('color'), 1, ['h1']);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1']), true);
 });
 
 test('last-write index reports a write to any element on one of several target elements', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['p']);
+  index.record(write('color'), 1, ['p']);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1', 'p']), true);
 });
 
 test('last-write index reports a write whose element is unknown for any target element', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, null);
+  index.record(write('color'), 1, null);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1']), true);
 });
 
 test('last-write index with an unknown target element counts writes to every element', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h2']);
+  index.record(write('color'), 1, ['h2']);
   assert.equal(index.conflictsSince([decl('color')], 0, null), true);
 });
 
@@ -82,20 +84,20 @@ test('last-write index reports a barrier for any target element', () => {
 
 test('last-write index reports a known-element write to a different property as no conflict', () => {
   const index = new LastWriteIndex();
-  index.record(keys('top'), 1, ['h1']);
+  index.record(write('top'), 1, ['h1']);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1']), false);
 });
 
 test('last-write index with a known element still applies a later all to that element', () => {
   const index = new LastWriteIndex();
-  index.record(keys('all'), 1, ['h2']);
+  index.record(write('all'), 1, ['h2']);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h2']), true);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1']), false);
 });
 
 test('last-write index keeps a write at the queried position out of the answer for a known element', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h1']);
+  index.record(write('color'), 1, ['h1']);
   assert.equal(index.conflictsSince([decl('color')], 1, ['h1']), false);
 });
 
@@ -136,34 +138,34 @@ function entriesOf(css) {
 test('last-write index conflictsSinceIn ignores a write to an element other than the rule of the declaration', () => {
   const { records, entries } = entriesOf('h1{color:red}');
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h2']);
+  index.record(write('color'), 1, ['h2']);
   assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), false);
 });
 
 test('last-write index conflictsSinceIn reports a write to the element of the rule of the declaration', () => {
   const { records, entries } = entriesOf('h1{color:red}');
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h1']);
+  index.record(write('color'), 1, ['h1']);
   assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), true);
 });
 
 test('last-write index conflictsSinceIn reports a write to the element of any rule among the entries', () => {
   const { records, entries } = entriesOf('h1{top:0}p{color:red}');
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['p']);
+  index.record(write('color'), 1, ['p']);
   assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), true);
 });
 
 test('last-write index conflictsSinceIn counts every write when a rule among the entries has an unknown element', () => {
   const { records, entries } = entriesOf('h1{color:red}*{top:0}');
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h2']);
+  index.record(write('color'), 1, ['h2']);
   assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), true);
 });
 
 test('last-write index conflictsSinceIn counts every write for a bare declaration of a conditional block', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1, ['h2']);
+  index.record(write('color'), 1, ['h2']);
   const { node, records } = firstNodeWithRecords('@media print{color:red}');
   const entries = childEntriesOf(
     records,

@@ -95,20 +95,21 @@ export const mutations = [
   {
     name: 'keep a downward join anchored at the earlier rule',
     target: source('nonAdjacentMerge.js'),
-    find: "      if (direction === 'down') {",
-    replace: '      if (false) {',
+    find: "position: stands === 'visited' ? earlier.position : s,",
+    replace: 'position: earlier.position,',
   },
   {
     name: 'move a block down in the backward pass across a conflicting write',
     target: source('nonAdjacentMerge.js'),
-    find: '!index.conflictsSinceIn(records, earlierEntries, laterPosition)',
-    replace: 'true',
+    find: '!mayMoveDown(\n      mergeState,\n      index,\n      earlier,\n      later,\n      earlierEntries,\n      visitedPosition\n    )',
+    replace:
+      '!mayMoveDown(\n      mergeState,\n      index,\n      earlier,\n      later,\n      earlierEntries,\n      visitedPosition\n    ) && !backward',
   },
   {
     name: 'forget the writes of a block moved down in the backward pass',
     target: source('nonAdjacentMerge.js'),
-    find: '    index.moveWrites(records, earlierEntries, laterPosition);\n    adopt(records, earlier.index, later.index);',
-    replace: '    adopt(records, earlier.index, later.index);',
+    find: 'index.moveWrites(records, earlierEntries, visitedPosition);',
+    replace: '',
   },
   {
     name: 'ignore !important in the declaration key',
@@ -244,8 +245,129 @@ export const mutations = [
   },
   {
     name: 'a walk into a block starts at its last child',
-    target: source('declarationScan.js'),
-    find: '        entry = links.firstChild(nested.index);',
-    replace: '        entry = links.lastChild(nested.index);',
+    target: source('ruleSequence.js'),
+    find: '  #collect(records, block) {\n    const { links } = records;\n    for (\n      let entry = links.firstChild(block.index);',
+    replace:
+      '  #collect(records, block) {\n    const { links } = records;\n    for (\n      let entry = links.lastChild(block.index);',
+  },
+  {
+    name: 'a keyframes block is a barrier, not transparent',
+    target: irSource('blockRecord.js'),
+    find: '    return kind === KEYFRAMES || TRANSPARENT_BLOCK_NAMES.has(name)',
+    replace: '    return TRANSPARENT_BLOCK_NAMES.has(name)',
+  },
+  {
+    name: 'a @layer statement is a barrier, not transparent',
+    target: irSource('blockRecord.js'),
+    find: '  return kind === LAYER ? ROLE_TRANSPARENT : ROLE_BARRIER;',
+    replace: '  return ROLE_BARRIER;',
+  },
+  {
+    name: 'a keyframes block sets a barrier in the non-adjacent pass',
+    target: source('lastWriteIndex.js'),
+    find: '    const crossing = crossingOf(entry);',
+    replace:
+      '    const crossing = entry.kind === AT_RULE_BLOCK && crossingOf(entry) === 0 ? BARRIER : crossingOf(entry);',
+  },
+  {
+    name: 'the rule sweep links the rules of a transparent block',
+    target: source('ruleSequence.js'),
+    find: '        if (crossing === PASS) continue;',
+    replace:
+      '        if (crossing === PASS) {\n          this.#collect(records, item);\n          continue;\n        }',
+  },
+  {
+    name: 'the rule sweep joins across a barrier block that holds no rule',
+    target: source('ruleSequence.js'),
+    find: '        if (crossing === BARRIER && this.#tail === tail) this.#segment++;',
+    replace: '',
+  },
+  {
+    name: 'a prefixed transparent at-rule orders apart from its unprefixed spelling',
+    target: irSource('blockRecord.js'),
+    find: '      this.orderKey = vendorUnprefixed(name);\n      this.role = atRuleRoleOfName(name, true, atRuleKind, this.orderKey);',
+    replace:
+      '      this.orderKey = name;\n      this.role = atRuleRoleOfName(name, true, atRuleKind, vendorUnprefixed(name));',
+  },
+  {
+    name: 'a prefixed transparent at-rule statement orders apart from its unprefixed spelling',
+    target: irSource('blockRecord.js'),
+    find: '      this.orderKey = vendorUnprefixed(name);\n      this.role = atRuleRoleOfName(name, false, atRuleKind, this.orderKey);',
+    replace:
+      '      this.orderKey = name;\n      this.role = atRuleRoleOfName(name, false, atRuleKind, vendorUnprefixed(name));',
+  },
+  {
+    name: 'an important override does not override a normal write',
+    target: source('overriddenWrites.js'),
+    find: '  if (!write.important) items[1].important = false;',
+    replace: '',
+  },
+  {
+    name: 'the rule sweep joins across a barrier statement',
+    target: source('crossing.js'),
+    find: '  return entry.kind === AT_RULE_STATEMENT && crossingOf(entry) === BARRIER;',
+    replace: '  return false;',
+  },
+  {
+    name: 'the rule sweep joins across a declaration outside every rule',
+    target: source('crossing.js'),
+    find: '  if (entry.kind === DECLARATION) return true;',
+    replace: '  if (entry.kind === DECLARATION) return false;',
+  },
+  {
+    name: 'a pair across a barrier earns a merge benefit in the sweep',
+    target: source('scan.js'),
+    find: '    if (!sequence.sameSegment(first, second)) return NO_BENEFIT;\n',
+    replace: '',
+  },
+  {
+    name: 'a down-move crosses any write a later rule might override',
+    target: source('overriddenWrites.js'),
+    find: '  return items[0].removed;',
+    replace: '  return true;',
+  },
+  {
+    name: 'a later rule overrides a write whatever its selector list',
+    target: source('overriddenWrites.js'),
+    find: '      listKey(child.selectorIds) !== key',
+    replace: '      false',
+  },
+  {
+    name: 'the override search reads however many declarations the later rule has',
+    target: source('overriddenWrites.js'),
+    find: '      if (++read > declarationLimit) return false;',
+    replace: '',
+  },
+  {
+    name: 'a down-move crosses a rule nested in a block it passes',
+    target: source('overriddenWrites.js'),
+    find: '      if (item.context !== -1) return false;',
+    replace: '',
+  },
+  {
+    name: 'a down-move crosses a conflicting write that nothing overrides',
+    target: source('overriddenWrites.js'),
+    find: '          movedWrites.conflictsSince([declaration], -1, elements) &&',
+    replace: '          false &&',
+  },
+  {
+    name: 'a down-move never crosses an overridden write',
+    target: source('moveCheck.js'),
+    find: '    overriddenBetween(mergeState, earlier, later, moved)',
+    replace: '    false',
+  },
+  {
+    name: 'a check ignores the importance of the declaration it tests',
+    target: source('lastWriteIndex.js'),
+    find: '  #conflictsWith(declaration, position, elements) {\n    const { keys } = declaration;\n    const lane = declaration.important ? 1 : 0;',
+    replace:
+      '  #conflictsWith(declaration, position, elements) {\n    const { keys } = declaration;\n    const lane = 0;',
+  },
+  {
+    name: 'a write is recorded in the normal lane whatever its importance',
+    target: source('lastWriteIndex.js'),
+    find: '  record(declaration, position, elements = null) {\n    const { keys } = declaration;\n    const lane = declaration.important ? 1 : 0;',
+    replace:
+      '  record(declaration, position, elements = null) {\n    const { keys } = declaration;\n    const lane = 0;',
   },
 ];

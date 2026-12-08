@@ -20,7 +20,7 @@ describe('Normalise @media queries', () => {
     'should normalise @media queries',
     processCSS(
       '@media SCREEN ,\tprint {h1{color:red}}@media print,screen{h2{color:blue}}',
-      '@media SCREEN,print {h1{color:red}}@media print,screen{h2{color:blue}}'
+      '@media print,screen {h1{color:red}}@media print,screen{h2{color:blue}}'
     )
   );
 
@@ -28,7 +28,7 @@ describe('Normalise @media queries', () => {
     'should normalise @media queries (uppercase)',
     processCSS(
       '@MEDIA SCREEN ,\tPRINT {h1{color:red}}@MEDIA PRINT,SCREEN{h2{color:blue}}',
-      '@MEDIA PRINT,SCREEN {h1{color:red}}@MEDIA PRINT,SCREEN{h2{color:blue}}'
+      '@MEDIA print,screen {h1{color:red}}@MEDIA print,screen{h2{color:blue}}'
     )
   );
 

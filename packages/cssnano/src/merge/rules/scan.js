@@ -6,7 +6,6 @@ import {
 import { assertSweepLowers, sweepPotential } from './sweepPotential.js';
 import { earliestPairReaching } from './sharedRuleGroup.js';
 import RuleSequence from './ruleSequence.js';
-import DeclarationScan from './declarationScan.js';
 import { sameContainer } from '../../ir/tree/sameContainer.js';
 import { declarationKeys } from '../../ir/declarationCache.js';
 import { hasSameSelectors } from '../../ir/selectorReads.js';
@@ -147,7 +146,6 @@ class RuleSweeps {
     // they are skipped until another rewrite can change the outcome.
     /** @type {Map<number, number>} */
     this.unmergeablePairs = new Map();
-    this.scan = new DeclarationScan();
     /** @type {number[]} */
     this.scratch = [];
     /** @type {{link: ArenaIndex | -1, distance: number}} */
@@ -163,11 +161,13 @@ class RuleSweeps {
   }
 
   /**
+   * @param {RuleSequence} sequence
    * @param {ArenaIndex} first
    * @param {ArenaIndex} second
    * @return {number}
    */
-  pairBenefit(first, second) {
+  pairBenefit(sequence, first, second) {
+    if (!sequence.sameSegment(first, second)) return NO_BENEFIT;
     return this.unmergeablePairs.get(first) === second
       ? NO_BENEFIT
       : mergeBenefit(this.mergeState, first, second);
@@ -181,7 +181,7 @@ class RuleSweeps {
    * now stand in place of the pair, or null when nothing changed
    */
   mergePair(sequence, first, second) {
-    const { mergeState, scan } = this;
+    const { mergeState } = this;
     const a = this.rule(first);
     const b = this.rule(second);
     if (
@@ -190,8 +190,7 @@ class RuleSweeps {
         b,
         mergeState.records.links.parentOf(a.index),
         mergeState.records.links.parentOf(b.index)
-      ) ||
-      scan.declarationBetween(mergeState.records, a, b)
+      )
     ) {
       return null;
     }
@@ -199,7 +198,7 @@ class RuleSweeps {
     const placement =
       mergeMatchingDeclarations(a, b, mergeState) ??
       mergeMatchingSelectors(a, b, mergeState) ??
-      mergeSharedDeclarations(a, b, mergeState, second, sequence, scan);
+      mergeSharedDeclarations(a, b, mergeState, second, sequence);
     if (placement) return { placement, moved };
     return moved
       ? { placement: { first: [a.index], second: [b.index] }, moved }
@@ -287,7 +286,7 @@ class RuleSweeps {
         current !== -1 && second !== -1;
         second = sequence.nextOf(current)
       ) {
-        let benefit = this.pairBenefit(current, second);
+        let benefit = this.pairBenefit(sequence, current, second);
         // Move on to the next pair while it shares strictly more declarations,
         // then come back to `lookaheadStart` so the skipped pairs are tried.
         for (
@@ -295,7 +294,7 @@ class RuleSweeps {
           third !== -1;
           third = sequence.nextOf(second)
         ) {
-          const ahead = this.pairBenefit(second, third);
+          const ahead = this.pairBenefit(sequence, second, third);
           if (ahead <= benefit) break;
           if (lookaheadStart === -1) lookaheadStart = current;
           current = second;

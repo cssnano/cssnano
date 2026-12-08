@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import postcss from 'postcss';
 import MergeState from '../../src/merge/rules/mergeState.js';
 import { mergeSharedDeclarations } from '../../src/merge/rules/merge.js';
-import DeclarationScan from '../../src/merge/rules/declarationScan.js';
 import RuleSequence from '../../src/merge/rules/ruleSequence.js';
 import { MERGE_TRANSFORMS, onlyTransform } from './onlyTransform.js';
 
@@ -92,8 +91,7 @@ function mergedAway(consistencyChecks) {
     mergeState.records.rule(second),
     mergeState,
     second,
-    sequence,
-    new DeclarationScan()
+    sequence
   );
   return { mergeState, first };
 }

@@ -43,7 +43,7 @@ function endsInEscapedWhitespace(value) {
  * @param {RunContext} context
  * @return {DeclarationItem}
  */
-function itemOf(record, context) {
+export function itemOf(record, context) {
   const tokens = context.tokenLists.get(record.valueList);
   const value = tokensText(tokens);
   return {

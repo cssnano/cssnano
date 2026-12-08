@@ -251,3 +251,94 @@ test('cascade check names the element, environment and property that changed', (
   );
   assert.match(failure?.detail ?? '', /\.b\.c.*color/v);
 });
+
+test('computed styles rank each anonymous layer block as a layer of its own, so a later block beats an earlier one', () => {
+  assert.equal(
+    styleOf(
+      '@layer{.a{color:red}}@layer x{.a{color:blue}}@layer{.a{color:green}}',
+      'div.a'
+    ).color,
+    'green'
+  );
+});
+
+test("computed styles rank a layer's own declarations after its sublayers", () => {
+  assert.equal(
+    styleOf('@layer a{.a{color:red}}@layer a.b{.a{color:blue}}', 'div.a').color,
+    'red'
+  );
+});
+
+test('computed styles declare each ancestor of a dotted layer name before the name', () => {
+  assert.equal(
+    styleOf(
+      '@layer a.b{}@layer x{.a{color:red}}@layer a{.a{color:blue}}',
+      'div.a'
+    ).color,
+    'red'
+  );
+});
+
+test('computed styles declare the layers that a nested layer block names', () => {
+  assert.equal(
+    styleOf(
+      '@layer a{@layer b{}}@layer x{.a{color:red}}@layer a.b{.a{color:blue}}',
+      'div.a'
+    ).color,
+    'red'
+  );
+});
+
+test('computed styles compare layer names case-sensitively', () => {
+  assert.equal(
+    styleOf(
+      '@layer A{.a{color:red}}@layer a{.a{color:blue}}@layer A{.a{color:green}}',
+      'div.a'
+    ).color,
+    'blue'
+  );
+});
+
+test('computed styles reverse the whole layer tree for important declarations', () => {
+  assert.equal(
+    styleOf(
+      '@layer a{.a{color:red!important}}@layer a.b{.a{color:blue!important}}',
+      'div.a'
+    ).color,
+    'blue'
+  );
+});
+
+test('computed styles skip an unknown at-rule and style the rules around it', () => {
+  assert.equal(styleOf('@foo;.a{color:red}', 'div.a').color, 'red');
+});
+
+test('cascade check reports a rule moved across an unknown at-rule', () => {
+  const css = '.a{color:red}@foo{x:1}.b{color:blue}';
+  assert.equal(
+    checkCascade(css, runOnce(css, '.a{color:red}.b{color:blue}@foo{x:1}'))
+      ?.reason,
+    'crossed an unknown at-rule'
+  );
+});
+
+test('cascade check accepts the removal of an unknown at-rule with an empty block', () => {
+  const css = '.a{color:red}@foo{}';
+  assert.equal(checkCascade(css, runOnce(css, '.a{color:red}')), undefined);
+});
+
+test('cascade check reports the removal of an unknown at-rule that holds declarations', () => {
+  const css = '.a{color:red}@foo{x:1}';
+  assert.equal(
+    checkCascade(css, runOnce(css, '.a{color:red}'))?.reason,
+    'crossed an unknown at-rule'
+  );
+});
+
+test('cascade check accepts a join of two adjacent unknown at-rule blocks of one name', () => {
+  const css = '@foo{.a{color:red}}@foo{.b{top:0}}';
+  assert.equal(
+    checkCascade(css, runOnce(css, '@foo{.a{color:red}.b{top:0}}')),
+    undefined
+  );
+});

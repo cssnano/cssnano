@@ -52,7 +52,7 @@ function firstNodeWithRecords(css) {
  */
 function conflictsAfterWrite(written, queried) {
   const index = new LastWriteIndex();
-  index.record(keys(written), 1);
+  index.record(decl(written), 1);
   return index.conflictsSince([decl(queried)], 0);
 }
 
@@ -90,7 +90,7 @@ test('last-write index agrees with isConflictingProp on every pair of known prop
   const disagreements = [];
   for (const written of catalogue) {
     const index = new LastWriteIndex();
-    index.record(keys(written), 1);
+    index.record(decl(written), 1);
     for (const queried of catalogue) {
       if (
         index.conflictsSince([decl(queried)], 0) !==
@@ -105,25 +105,25 @@ test('last-write index agrees with isConflictingProp on every pair of known prop
 
 test('last-write index ignores a write at or before the position queried', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 3);
+  index.record(decl('color'), 3);
   assert.equal(index.conflictsSince([decl('color')], 3), false);
 });
 
 test('last-write index reports a write after the position queried', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 4);
+  index.record(decl('color'), 4);
   assert.equal(index.conflictsSince([decl('color')], 3), true);
 });
 
 test('last-write index reports a conflict when any queried declaration conflicts', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1);
+  index.record(decl('color'), 1);
   assert.equal(index.conflictsSince([decl('width'), decl('color')], 0), true);
 });
 
 test('last-write index reports no conflict for an empty declaration list', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1);
+  index.record(decl('color'), 1);
   assert.equal(index.conflictsSince([], 0), false);
 });
 
@@ -211,7 +211,7 @@ function entriesOfFirst(css) {
 
 test('last-write index: moveWrites makes the moved declarations count from the new position', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 1);
+  index.record(decl('color'), 1);
   index.moveWrites(
     noBlocks,
     entriesOfFirst('@media print{width:1px}'),
@@ -224,7 +224,7 @@ test('last-write index: moveWrites makes the moved declarations count from the n
 
 test('last-write index: moveWrites keeps a later write to the same property', () => {
   const index = new LastWriteIndex();
-  index.record(keys('color'), 7);
+  index.record(decl('color'), 7);
   index.moveWrites(
     noBlocks,
     entriesOfFirst('@media print{color:red}'),
@@ -290,7 +290,6 @@ test('last-write index: recordNode given the record of a rule that holds a block
 
 test('last-write index: recordNode treats an at-rule it cannot analyse as a barrier', () => {
   for (const css of [
-    '@layer base,theme;',
     '@layer x{.a{color:red}}',
     '@scope (.x){.a{color:red}}',
     '@unknown x{.a{color:red}}',
@@ -303,9 +302,36 @@ test('last-write index: recordNode treats an at-rule it cannot analyse as a barr
   }
 });
 
+test('last-write index: recordNode ignores a @layer statement, which sets only the layer order', () => {
+  const { node, records } = firstNodeWithRecords('@layer base,theme;');
+  const index = new LastWriteIndex();
+  index.recordNode(records, entryOf(records, node), 1, unknownElements);
+  assert.equal(index.conflictsSince([decl('width')], 0), false);
+});
+
 test('last-write index: recordNode ignores comments', () => {
   const { node, records } = firstNodeWithRecords('/* note */');
   const index = new LastWriteIndex();
   index.recordNode(records, entryOf(records, node), 1, unknownElements);
   assert.equal(index.conflictsSince([decl('color')], 0), false);
+});
+
+const importantDecl = (prop) => ({ keys: keys(prop), important: true });
+
+test('last-write index: a normal write does not conflict with an important declaration', () => {
+  const index = new LastWriteIndex();
+  index.record(decl('color'), 1);
+  assert.equal(index.conflictsSince([importantDecl('color')], 0), false);
+});
+
+test('last-write index: an important write does not conflict with a normal declaration', () => {
+  const index = new LastWriteIndex();
+  index.record(importantDecl('color'), 1);
+  assert.equal(index.conflictsSince([decl('color')], 0), false);
+});
+
+test('last-write index: a write conflicts with a declaration of its own importance', () => {
+  const index = new LastWriteIndex();
+  index.record(importantDecl('color'), 1);
+  assert.equal(index.conflictsSince([importantDecl('color')], 0), true);
 });

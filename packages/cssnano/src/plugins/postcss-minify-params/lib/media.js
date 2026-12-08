@@ -9,6 +9,8 @@ import {
   TokenType,
 } from './tokenUtils.js';
 
+import { ident } from '../../../values/tokenConstructors.js';
+
 /** @import {TokenEdit} from '../../../values/valueBuffer.js' */
 
 const { asciiLowerCase } = cssnanoUtils;
@@ -285,4 +287,49 @@ export function dropRedundantRangeFeatures(structure, segments, changes) {
       changes.push({ start: from, end: to + 1, tokens: [] });
     }
   }
+}
+
+/**
+ * Lowercases the media types, keywords and feature names of the top-level
+ * queries, since these compare ASCII-case-insensitively. Feature values, names
+ * inside functions and escaped or custom names are left as written.
+ *
+ * @param {Structure} structure
+ * @param {{startIndex: number, endIndex: number}[]} segments the top-level comma-separated queries
+ * @param {TokenEdit[]} changes
+ * @return {void}
+ */
+export function lowercaseMediaNames(structure, segments, changes) {
+  const { tokens: input } = structure;
+  for (const { startIndex, endIndex } of segments) {
+    for (let i = startIndex; i < endIndex; i++) {
+      const [type] = input[i];
+      if (type === TokenType.OpenParen) {
+        // The first token inside a parenthesis is a feature name when it is an identifier.
+        const close = /** @type {number} */ (structure.endForOpening(i));
+        lowercaseIdent(input, skipTrivia(input, i + 1), changes);
+        i = close;
+      } else if (type === TokenType.Function) {
+        i = /** @type {number} */ (structure.endForOpening(i));
+      } else if (type === TokenType.Ident) {
+        lowercaseIdent(input, i, changes);
+      }
+    }
+  }
+}
+
+/**
+ * @param {Tokens} input
+ * @param {number} index
+ * @param {TokenEdit[]} changes
+ * @return {void}
+ */
+function lowercaseIdent(input, index, changes) {
+  const token = input[index];
+  if (token?.[0] !== TokenType.Ident) return;
+  const text = token[1];
+  if (text.includes('\\') || text.startsWith('--')) return;
+  const lower = asciiLowerCase(text);
+  if (lower === text) return;
+  changes.push({ start: index, end: index + 1, tokens: [ident(lower)] });
 }

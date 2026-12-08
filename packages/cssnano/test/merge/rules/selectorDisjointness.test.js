@@ -75,9 +75,10 @@ test(
 );
 
 test(
-  'should not join when a writer that matches the moved element sets an !important declaration',
-  passthroughCSS(
-    '@media print{h1{color:red}}h1{color:blue!important}@media print{h1{color:green}}'
+  'should join across an !important writer that matches the moved element, which beats normal declarations in any order',
+  processCSS(
+    '@media print{h1{color:red}}h1{color:blue!important}@media print{h1{color:green}}',
+    '@media print{h1{color:red;color:green}}h1{color:blue!important}'
   )
 );
 

@@ -15,7 +15,6 @@ import { listTextLength, selectorTextLength } from '../../ir/selectorReads.js';
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
 /** @import RuleSequence, {Placement} from './ruleSequence.js' */
-/** @import DeclarationScan from './declarationScan.js' */
 
 // How many rules after the pair may join the shared rule. A constant bound
 // keeps the search linear in the stylesheet. `findGroup` reads it forward and
@@ -23,9 +22,8 @@ import { listTextLength, selectorTextLength } from '../../ir/selectorReads.js';
 // window or to which rules may join needs both.
 export const SHARING_WINDOW = 10;
 
-// How many links back from the last rule that can join a group its pair's
-// first rule stands: the pair's second rule and the whole window lie between.
-// `earliestPairReaching` walks this far to find every group a rewrite changes.
+// The links from a group's last possible follower back to its pair's first
+// rule, which `earliestPairReaching` walks to find each group a rewrite changes.
 const PAIR_REACH = SHARING_WINDOW + 1;
 
 /**
@@ -147,20 +145,20 @@ function overridesShared(records, rule, claimed, sharedWrites) {
  */
 
 /**
- * Whether the rule at `link` stands among declarations only in `parent`, as
- * the shared rule does, and sets every shared declaration.
+ * Whether `link`, in `second`'s parent and segment, repeats all of `shared`.
  *
  * @param {ArenaIndex | -1} link the index of the rule, -1 for none
- * @param {ArenaIndex | -1} parent the index of the block the rules stand in
+ * @param {ArenaIndex} second
  * @param {DeclarationRecord[]} shared the shared declarations
  * @param {BlockRecords} records the arena that holds the rules' blocks
+ * @param {RuleSequence} sequence
  * @return {boolean}
  */
-function repeatsShared(link, parent, shared, records) {
-  if (link === -1) return false;
+function repeatsShared(link, second, shared, records, sequence) {
+  if (link === -1 || !sequence.sameSegment(second, link)) return false;
   const rule = /** @type {RuleRecord} */ (records.rule(link));
   if (
-    records.links.parentOf(rule.index) !== parent ||
+    records.links.parentOf(rule.index) !== records.links.parentOf(second) ||
     !isDeclarationRule(records, rule)
   ) {
     return false;
@@ -209,7 +207,6 @@ function mergesWithAll(members, later, parent, mergeState) {
  * @param {number} delta how much the pair alone lengthens the output
  * @param {import('./mergeState.js').default} mergeState
  * @param {RuleSequence} sequence
- * @param {DeclarationScan} scan
  * @return {Group | null}
  */
 export function findGroup(
@@ -221,14 +218,13 @@ export function findGroup(
   prefixed,
   delta,
   mergeState,
-  sequence,
-  scan
+  sequence
 ) {
   const { records } = mergeState;
   const secondRule = /** @type {RuleRecord} */ (records.rule(second));
   const parent = records.links.parentOf(secondRule.index);
-  if (!repeatsShared(sequence.nextOf(second), parent, shared, records))
-    return null;
+  const third = sequence.nextOf(second);
+  if (!repeatsShared(third, second, shared, records, sequence)) return null;
   const sharedWrites = sharedWritesOf(shared);
   if (overridesShared(records, secondRule, claimedIndices, sharedWrites))
     return null;
@@ -248,8 +244,9 @@ export function findGroup(
   let addedAtBest = 0;
   let running = delta;
   for (
-    let link = sequence.nextOf(second), seen = 0;
-    seen < SHARING_WINDOW && repeatsShared(link, parent, shared, records);
+    let link = third, seen = 0;
+    seen < SHARING_WINDOW &&
+    repeatsShared(link, second, shared, records, sequence);
     link = sequence.nextOf(link), seen++
   ) {
     const linked = /** @type {RuleRecord} */ (records.rule(link));
@@ -279,10 +276,9 @@ export function findGroup(
       const previous = index ? candidates[index - 1] : second;
       if (
         !claimed ||
-        scan.declarationBetween(
-          records,
-          /** @type {RuleRecord} */ (records.rule(previous)),
-          later
+        !sequence.sameSegment(
+          /** @type {ArenaIndex} */ (previous),
+          /** @type {ArenaIndex} */ (candidate)
         ) ||
         !mergesWithAll(members, later, parent, mergeState)
       ) {

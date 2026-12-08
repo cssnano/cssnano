@@ -1,4 +1,5 @@
-import { AT_RULE_BLOCK, RULE, STYLESHEET } from '../../ir/blockRecord.js';
+import { AT_RULE_BLOCK, RULE } from '../../ir/blockRecord.js';
+import { BARRIER, PASS, crossingOf, separatesRules } from './crossing.js';
 import { moveRule, substitute } from '../../ir/arenaEdits.js';
 import { remove } from '../../ir/treeEdits.js';
 
@@ -25,6 +26,12 @@ import { remove } from '../../ir/treeEdits.js';
  * either end. A rule made during the sweep takes an index past the arrays,
  * which they grow to hold. The methods that edit the records take them as an
  * argument; the sequence keeps no reference to them.
+ *
+ * Rules that `separatesRules` separates lie in different segments, though the
+ * list links them. Only rules of one segment may join. The list holds rules
+ * only, so a separator at any depth splits the whole list: a rule cannot cross
+ * the block that holds it either. A barrier block that holds no rule is a
+ * separator too.
  */
 export default class RuleSequence {
   /** @type {(ArenaIndex | -1)[]} the index of the rule before each rule, -1 at the start */
@@ -39,10 +46,17 @@ export default class RuleSequence {
   /** @type {ArenaIndex | -1} the index of the last rule linked so far, -1 before the first */
   #tail = -1;
 
+  /** @type {number[]} the segment of each rule, by index */
+  #segments;
+
+  /** @type {number} the segment the next rule collected joins */
+  #segment = 0;
+
   /** @param {BlockRecords} records */
   constructor(records) {
     this.#prev = [];
     this.#next = [];
+    this.#segments = [];
     this.#reserve(records.entryCount() - 1);
     this.#collect(records, records.root);
   }
@@ -64,12 +78,32 @@ export default class RuleSequence {
     ) {
       const item = records.entry(entry);
       if (item.kind === RULE) {
-        this.#tail = this.#link(this.#tail, entry);
+        this.#tail = this.#link(this.#tail, entry, this.#segment);
         if (item.context !== -1) this.#collect(records, item);
-      } else if (item.kind === STYLESHEET || item.kind === AT_RULE_BLOCK) {
+      } else if (item.kind === AT_RULE_BLOCK) {
+        const crossing = crossingOf(item);
+        // A transparent block holds no style rule, so it is not in the list.
+        if (crossing === PASS) continue;
+        // A block holds rules of its own container, which `canMerge` checks, so
+        // its rules link to the rules around it.
+        const tail = this.#tail;
         this.#collect(records, item);
+        // A barrier block that adds no rule would leave no trace in the list,
+        // so it separates the rules around it itself.
+        if (crossing === BARRIER && this.#tail === tail) this.#segment++;
+      } else if (separatesRules(item)) {
+        this.#segment++;
       }
     }
+  }
+
+  /**
+   * @param {ArenaIndex} first
+   * @param {ArenaIndex} second
+   * @return {boolean} whether no barrier at-rule separates the two rules
+   */
+  sameSegment(first, second) {
+    return this.#segments[first] === this.#segments[second];
   }
 
   /**
@@ -99,6 +133,7 @@ export default class RuleSequence {
     for (let at = this.#prev.length; at <= index; at++) {
       this.#prev.push(-1);
       this.#next.push(-1);
+      this.#segments.push(-1);
     }
   }
 
@@ -109,10 +144,12 @@ export default class RuleSequence {
    *
    * @param {ArenaIndex | -1} previous
    * @param {ArenaIndex} index
+   * @param {number} segment the segment the rule joins
    * @return {ArenaIndex} `index`
    */
-  #link(previous, index) {
+  #link(previous, index, segment) {
     this.#reserve(index);
+    this.#segments[index] = segment;
     this.#prev[index] = previous;
     this.#next[index] = -1;
     if (previous === -1) this.head = index;
@@ -125,11 +162,12 @@ export default class RuleSequence {
    *
    * @param {ArenaIndex | -1} previous
    * @param {ArenaIndex[]} indices
+   * @param {number} segment the segment the rules join
    * @return {ArenaIndex | -1} the last rule linked, or `previous` when there are none
    */
-  #linkAll(previous, indices) {
+  #linkAll(previous, indices, segment) {
     let tail = previous;
-    for (const index of indices) tail = this.#link(tail, index);
+    for (const index of indices) tail = this.#link(tail, index, segment);
     return tail;
   }
 
@@ -175,16 +213,20 @@ export default class RuleSequence {
     this.#substitute(records, first, placement.first);
     this.#substitute(records, second, placement.second);
 
+    // The replacements take the segment of the rules they replace, which a
+    // join keeps as one segment.
+    const segment = this.#segments[first];
     let tail = this.#linkAll(
-      this.#linkAll(before, placement.first),
-      placement.second
+      this.#linkAll(before, placement.first, segment),
+      placement.second,
+      segment
     );
     let following = after;
     for (const rules of placement.following ?? []) {
       const index = /** @type {ArenaIndex} */ (following);
       following = this.#next[index];
       this.#substitute(records, index, rules);
-      tail = this.#linkAll(tail, rules);
+      tail = this.#linkAll(tail, rules, this.#segments[index]);
     }
     if (tail === -1) this.head = following;
     else this.#next[tail] = following;

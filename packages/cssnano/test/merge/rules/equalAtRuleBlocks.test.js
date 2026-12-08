@@ -326,6 +326,16 @@ test(
   }
 );
 
+test(
+  // `p{color:red}` moves up to `p{display:none}` past the block. The block's
+  // nested `color` applies only to `div`, so it does not block the move.
+  'should move a rule up past an equal @media block whose nested declarations apply only to another element',
+  processCSS(
+    '@media (min-width:640px){div{@media print{color:red}}}.x{width:2px}p{display:none}@media (min-width:640px){p{width:1px}}p{color:red}',
+    '.x{width:2px}p{display:none;color:red}@media (min-width:640px){div{@media print{color:red}}p{width:1px}}'
+  )
+);
+
 test('should produce the same output when equal @media blocks joined downward are processed again', async () => {
   const once = await postcss([plugin]).process(
     '@media print{.a{color:red}}.x{top:0}@media print{.b{top:2px}}',
