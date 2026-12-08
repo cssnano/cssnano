@@ -54,6 +54,27 @@ const properties = [
     ['wrap column', 'row-reverse wrap-reverse', 'nowrap row', 'column'],
   ],
   [
+    'font-synthesis',
+    ['style weight', 'position small-caps weight', 'small-caps style', 'none'],
+  ],
+  [
+    'hanging-punctuation',
+    ['last first', 'allow-end first', 'last force-end allow-end', 'none'],
+  ],
+  [
+    'text-emphasis',
+    [
+      'red open dot',
+      'dot #abc filled',
+      'rgb(1 2 3) filled triangle',
+      'red "x"',
+    ],
+  ],
+  [
+    'text-emphasis-style',
+    ['dot filled', 'triangle open', 'filled circle', 'sesame'],
+  ],
+  [
     'list-style',
     [
       'inside url(icon.svg) none',
@@ -163,6 +184,10 @@ const extraValues = new Map([
   ['outline', 'thick double blue'],
   ['box-shadow', '2px 3px 4px #123'],
   ['flex-flow', 'wrap row-reverse'],
+  ['font-synthesis', 'position weight'],
+  ['hanging-punctuation', 'last first allow-end'],
+  ['text-emphasis', 'currentColor open sesame'],
+  ['text-emphasis-style', 'circle open'],
   ['list-style', 'circle outside'],
   ['transition', 'ease-in 500ms background-color'],
   ['animation', '2s ease-out 2 normal forwards bounce'],

@@ -7,6 +7,14 @@ import flexFlow from './rules/flexFlow.js';
 import transition from './rules/transition.js';
 import listStyle from './rules/listStyle.js';
 import column from './rules/columns.js';
+import {
+  normalizeTextEmphasis,
+  normalizeTextEmphasisStyle,
+} from './rules/textEmphasis.js';
+import {
+  normalizeFontSynthesis,
+  normalizeHangingPunctuation,
+} from './rules/keywordSet.js';
 import cssnanoUtils from '#utils';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -65,6 +73,16 @@ const listStyleProcessor = (parsed) => listStyle(parsed.terms);
 
 /** @type {Processor} */
 const outlineProcessor = (parsed) => border(parsed.terms, true);
+/** @type {Processor} */
+const textEmphasisProcessor = (parsed) => normalizeTextEmphasis(parsed.terms);
+/** @type {Processor} */
+const textEmphasisStyleProcessor = (parsed) =>
+  normalizeTextEmphasisStyle(parsed.terms);
+/** @type {Processor} */
+const fontSynthesisProcessor = (parsed) => normalizeFontSynthesis(parsed.terms);
+/** @type {Processor} */
+const hangingPunctuationProcessor = (parsed) =>
+  normalizeHangingPunctuation(parsed.terms);
 
 /** Rules for values that are comma-separated lists, which may have several arguments. */
 const listRules = new Set(['animation', 'box-shadow', 'transition']);
@@ -75,7 +93,11 @@ const rules = new Map([
   ['outline', outlineProcessor],
   ['box-shadow', boxShadow],
   ['flex-flow', flexFlowProcessor],
+  ['font-synthesis', fontSynthesisProcessor],
+  ['hanging-punctuation', hangingPunctuationProcessor],
   ['list-style', listStyleProcessor],
+  ['text-emphasis', textEmphasisProcessor],
+  ['text-emphasis-style', textEmphasisStyleProcessor],
   ['transition', transition],
   ...borderRules,
   ...grid,
