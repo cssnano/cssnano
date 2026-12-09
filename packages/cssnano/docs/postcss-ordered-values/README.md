@@ -49,7 +49,6 @@ For more examples, see the [tests](../../test/postcss-ordered-values/).
 * `flex-flow`
 * `font-synthesis`
 * `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
-* `hanging-punctuation`
 * `list-style`
 * `outline`
 * `text-emphasis`, `text-emphasis-style`, `-webkit-text-emphasis`, `-webkit-text-emphasis-style`

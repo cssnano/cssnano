@@ -1,12 +1,10 @@
 import {
-  isDelim,
-  isFunction,
-  isHash,
+  isColor,
   isIdent,
   isString,
   joinTokens,
   name,
-  reservedIdentKeywords,
+  orderKeywords,
 } from '../lib/tokenize.js';
 import { whitespace } from '../../../values/punctuationTokens.js';
 
@@ -24,40 +22,7 @@ const emphasisShapes = new Set([
   'triangle',
   'sesame',
 ]);
-const colorFunctions = new Set([
-  'rgb',
-  'rgba',
-  'hsl',
-  'hsla',
-  'hwb',
-  'lab',
-  'lch',
-  'oklab',
-  'oklch',
-  'color',
-  'color-mix',
-  'light-dark',
-]);
-
-/**
- * @param {Term} term
- * @param {string} lower
- * @return {boolean}
- */
-function isEmphasisColor(term, lower) {
-  if (isHash(term)) return true;
-  if (isFunction(term)) return colorFunctions.has(lower);
-  if (isIdent(term)) {
-    return (
-      lower !== 'auto' &&
-      lower !== 'none' &&
-      !reservedIdentKeywords.has(lower) &&
-      !emphasisFills.has(lower) &&
-      !emphasisShapes.has(lower)
-    );
-  }
-  return false;
-}
+const emphasisStyleSlots = [emphasisFills, emphasisShapes];
 
 /**
  * Normalizes `text-emphasis-style` (`[ filled | open ] || [ dot | circle | double-circle | triangle | sesame ]`).
@@ -66,48 +31,7 @@ function isEmphasisColor(term, lower) {
  * @return {CSSToken[] | null}
  */
 function normalizeTextEmphasisStyle(terms) {
-  /** @type {CSSToken[] | undefined} */
-  let fill;
-  /** @type {CSSToken[] | undefined} */
-  let shape;
-
-  for (const term of terms) {
-    if (!isIdent(term)) return null;
-    const lower = name(term);
-    if (emphasisFills.has(lower)) {
-      if (fill) return null;
-      fill = term.tokens;
-    } else if (emphasisShapes.has(lower)) {
-      if (shape) return null;
-      shape = term.tokens;
-    } else {
-      return null;
-    }
-  }
-
-  return joinTokens(
-    [fill, shape].filter((group) => group !== undefined),
-    whitespace()
-  );
-}
-
-/**
- * Classifies one `text-emphasis` term into its slot (`standalone`, `fill`, `shape`, or `color`).
- *
- * @param {Term} term
- * @return {'standalone' | 'fill' | 'shape' | 'color' | null}
- */
-function classifyEmphasisTerm(term) {
-  if (isDelim(term, '/')) return null;
-  if (isString(term)) return 'standalone';
-
-  const lower = name(term);
-  if (isIdent(term)) {
-    if (lower === 'none') return 'standalone';
-    if (emphasisFills.has(lower)) return 'fill';
-    if (emphasisShapes.has(lower)) return 'shape';
-  }
-  return isEmphasisColor(term, lower) ? 'color' : null;
+  return orderKeywords(terms, emphasisStyleSlots);
 }
 
 /**
@@ -117,21 +41,35 @@ function classifyEmphasisTerm(term) {
  * @return {CSSToken[] | null}
  */
 function normalizeTextEmphasis(terms) {
-  /** @type {Partial<Record<'standalone' | 'fill' | 'shape' | 'color', CSSToken[]>>} */
-  const slots = {};
+  // Ordered slots: [none | <string>, fill, shape, color]
+  /** @type {(CSSToken[] | undefined)[]} */
+  const ordered = [undefined, undefined, undefined, undefined];
 
   for (const term of terms) {
-    const kind = classifyEmphasisTerm(term);
-    if (!kind || slots[kind] !== undefined) return null;
-    slots[kind] = term.tokens;
+    const lower = name(term);
+    let slot = -1;
+    if (isString(term) || (isIdent(term) && lower === 'none')) {
+      slot = 0;
+    } else if (isIdent(term) && emphasisFills.has(lower)) {
+      slot = 1;
+    } else if (isIdent(term) && emphasisShapes.has(lower)) {
+      slot = 2;
+    } else if (isColor(term, lower)) {
+      slot = 3;
+    }
+    if (slot === -1 || ordered[slot] !== undefined) return null;
+    ordered[slot] = term.tokens;
   }
 
-  if (slots.standalone && (slots.fill || slots.shape)) return null;
+  if (
+    ordered[0] !== undefined &&
+    (ordered[1] !== undefined || ordered[2] !== undefined)
+  ) {
+    return null;
+  }
 
   return joinTokens(
-    [slots.standalone, slots.fill, slots.shape, slots.color].filter(
-      (group) => group !== undefined
-    ),
+    ordered.filter((group) => group !== undefined),
     whitespace()
   );
 }

@@ -10,42 +10,6 @@ import { whitespace, delim } from '../../../values/punctuationTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 
-/**
- * @param {import('../lib/tokenize.js').Term[]} gridAutoFlow
- * @return {CSSToken[] | null}
- */
-const normalizeGridAutoFlow = (gridAutoFlow) => {
-  /** @type {{ front: CSSToken[], back: CSSToken[] }} */
-  const newValue = { front: [], back: [] };
-  let shouldNormalize = false;
-  let hasDense = false;
-  let hasTrack = false;
-  for (const node of gridAutoFlow) {
-    const value = node.tokens;
-    const keyword = isIdent(node) ? name(node) : '';
-    if (keyword === 'dense') {
-      if (hasDense) return null;
-      hasDense = true;
-      shouldNormalize = true;
-      newValue.back = value;
-    } else if (['row', 'column'].includes(keyword)) {
-      if (hasTrack) return null;
-      hasTrack = true;
-      shouldNormalize = true;
-      newValue.front = value;
-    } else {
-      return null;
-    }
-  }
-  if (shouldNormalize) {
-    return joinTokens(
-      [newValue.front, newValue.back].filter((group) => group.length > 0),
-      whitespace()
-    );
-  }
-  return null;
-};
-
 const gridLineExcludedIdents = new Set([
   ...reservedIdentKeywords,
   'span',
@@ -173,4 +137,4 @@ const normalizeGridColumnRow = (grid, maxLines = 2) => {
   );
 };
 
-export { normalizeGridAutoFlow, normalizeGridColumnRow };
+export { normalizeGridColumnRow };

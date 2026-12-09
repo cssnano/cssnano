@@ -51,9 +51,17 @@ describe('Text-emphasis order', () => {
   );
 
   test(
+    'should order text-emphasis with spec-defined color functions',
+    processCSS(
+      'h1{text-emphasis:oklch(0.6 0.15 50) filled dot;text-emphasis:color-mix(in srgb, red, blue) open triangle;text-emphasis:contrast-color(navy) circle}',
+      'h1{text-emphasis:filled dot oklch(0.6 0.15 50);text-emphasis:open triangle color-mix(in srgb, red, blue);text-emphasis:circle contrast-color(navy)}'
+    )
+  );
+
+  test(
     'should pass through single-term, var(), invalid, or duplicate text-emphasis declarations',
     passthroughCSS(
-      'h1{text-emphasis:inherit;text-emphasis:dot var(--c);text-emphasis:none dot;text-emphasis:"x" dot;text-emphasis:red blue;text-emphasis:dot circle;text-emphasis-style:dot red;text-emphasis-style:none filled}'
+      'h1{text-emphasis:inherit;text-emphasis:dot var(--c);text-emphasis:none dot;text-emphasis:"x" dot;text-emphasis:red blue;text-emphasis:dot circle;text-emphasis:open / red;text-emphasis:paint(foo) open dot;text-emphasis-style:dot red;text-emphasis-style:none filled}'
     )
   );
 });

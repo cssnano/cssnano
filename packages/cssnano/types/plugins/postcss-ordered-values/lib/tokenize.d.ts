@@ -60,5 +60,23 @@ declare function joinTokens(groups: readonly (readonly CSSToken[])[], separator:
  */
 declare function argumentTokens(arguments_: Term[][]): CSSToken[];
 declare const reservedIdentKeywords: Set<string>;
-export { argumentTokens, reservedIdentKeywords, isDelim, isDimension, isFunction, isHash, isIdent, isNumber, isPercentage, isString, isUrl, joinTokens, name, tokenizeValue, };
+/**
+ * Whether a term is a CSS color value: hex hash, spec-defined color function,
+ * or non-reserved keyword excluding `none` and `auto`.
+ *
+ * @param {Term} term
+ * @param {string} lower
+ * @return {boolean}
+ */
+declare function isColor(term: Term, lower: string): boolean;
+/**
+ * Orders `ident` terms across disjoint ordered keyword groups (`slot1 || slot2 || ...`).
+ * Returns `null` if any term is not an ident, matches no group, or repeats a group.
+ *
+ * @param {readonly Term[]} terms
+ * @param {readonly Set<string>[]} slots
+ * @return {CSSToken[] | null}
+ */
+declare function orderKeywords(terms: readonly Term[], slots: readonly Set<string>[]): CSSToken[] | null;
+export { argumentTokens, reservedIdentKeywords, isColor, isDelim, isDimension, isFunction, isHash, isIdent, isNumber, isPercentage, isString, isUrl, joinTokens, name, orderKeywords, tokenizeValue, };
 //# sourceMappingURL=tokenize.d.ts.map
