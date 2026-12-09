@@ -224,27 +224,34 @@ function argumentTokens(arguments_) {
 const reservedIdentKeywords = new Set([...cssWideKeywords.keywords, 'default']);
 
 /**
- * Orders `ident` terms across disjoint ordered keyword groups (`slot1 || slot2 || ...`).
- * Returns `null` if any term is not an ident, matches no group, or repeats a group.
+ * Fills one slot per term in a `slot1 || slot2 || ...` grammar. Returns `null`
+ * if a term matches no slot or a slot already has a term.
  *
  * @param {readonly Term[]} terms
- * @param {readonly Set<string>[]} slots
- * @return {CSSToken[] | null}
+ * @param {number} slotCount
+ * @param {(term: Term, lower: string) => number} slotOf the slot index of a term, or -1
+ * @return {(CSSToken[] | undefined)[] | null}
  */
-function orderKeywords(terms, slots) {
+function fillSlots(terms, slotCount, slotOf) {
   /** @type {(CSSToken[] | undefined)[]} */
-  const ordered = Array.from({ length: slots.length });
-
+  const slots = Array.from({ length: slotCount });
   for (const term of terms) {
-    if (!isIdent(term)) return null;
-    const lower = name(term);
-    const slotIndex = slots.findIndex((group) => group.has(lower));
-    if (slotIndex === -1 || ordered[slotIndex] !== undefined) return null;
-    ordered[slotIndex] = term.tokens;
+    const slot = slotOf(term, name(term));
+    if (slot === -1 || slots[slot] !== undefined) return null;
+    slots[slot] = term.tokens;
   }
+  return slots;
+}
 
+/**
+ * Joins the filled slots in slot order, with a single space between them.
+ *
+ * @param {(CSSToken[] | undefined)[]} slots
+ * @return {CSSToken[]}
+ */
+function joinSlots(slots) {
   return joinTokens(
-    ordered.filter((group) => group !== undefined),
+    slots.filter((group) => group !== undefined),
     whitespace()
   );
 }
@@ -262,7 +269,8 @@ export {
   isString,
   isUrl,
   joinTokens,
+  fillSlots,
+  joinSlots,
   name,
-  orderKeywords,
   tokenizeValue,
 };

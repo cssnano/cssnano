@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { tokenizeValue as tokenizeTokens } from '../../src/plugins/postcss-ordered-values/lib/tokenize.js';
 import normalizeAnimationTokens from '../../src/plugins/postcss-ordered-values/rules/animation.js';
-import normalizeBorderTokens from '../../src/plugins/postcss-ordered-values/rules/border.js';
+import { normalizeBorder as normalizeBorderTokens } from '../../src/plugins/postcss-ordered-values/rules/border.js';
 import normalizeBoxShadowTokens from '../../src/plugins/postcss-ordered-values/rules/boxShadow.js';
 import normalizeColumnsTokens from '../../src/plugins/postcss-ordered-values/rules/columns.js';
 import normalizeListStyleTokens from '../../src/plugins/postcss-ordered-values/rules/listStyle.js';
