@@ -27,9 +27,27 @@ describe('font-synthesis order', () => {
   );
 
   test(
-    'should pass through invalid, duplicate, or var() font-synthesis declarations',
-    passthroughCSS(
-      'h1{font-synthesis:none;font-synthesis:none weight;font-synthesis:weight weight;font-synthesis:weight unknown;font-synthesis:weight var(--fs)}'
-    )
+    'should pass through single-term none in font-synthesis',
+    passthroughCSS('h1{font-synthesis:none}')
+  );
+
+  test(
+    'should pass through font-synthesis combining none with a keyword',
+    passthroughCSS('h1{font-synthesis:none weight}')
+  );
+
+  test(
+    'should pass through duplicate font-synthesis keywords',
+    passthroughCSS('h1{font-synthesis:weight weight}')
+  );
+
+  test(
+    'should pass through unknown font-synthesis keywords',
+    passthroughCSS('h1{font-synthesis:weight unknown}')
+  );
+
+  test(
+    'should abort ordering when var() is detected in font-synthesis',
+    passthroughCSS('h1{font-synthesis:weight var(--fs)}')
   );
 });
