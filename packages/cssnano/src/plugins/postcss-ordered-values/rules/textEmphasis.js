@@ -1,5 +1,5 @@
+import isColor from '../lib/isColor.js';
 import {
-  isColor,
   isIdent,
   isString,
   joinTokens,

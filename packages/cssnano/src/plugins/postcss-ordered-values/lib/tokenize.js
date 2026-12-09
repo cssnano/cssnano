@@ -1,18 +1,11 @@
 import cssnanoUtils from '#utils';
 import cssWideKeywords from '../rules/cssWideKeywords.json' with { type: 'json' };
-import { colorFunctions } from '../../../ir/spec.js';
 import { comma, whitespace } from '../../../values/punctuationTokens.js';
 import { tokensText } from '../../../values/tokensText.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 
-const {
-  TokenType,
-  asciiLowerCase,
-  closeForOpening,
-  decoded,
-  vendorUnprefixed,
-} = cssnanoUtils;
+const { TokenType, asciiLowerCase, closeForOpening, decoded } = cssnanoUtils;
 
 /** The placeholder that css-loader leaves for an import. */
 const cssLoaderImportMarker = '___CSS_LOADER_IMPORT___';
@@ -231,27 +224,6 @@ function argumentTokens(arguments_) {
 const reservedIdentKeywords = new Set([...cssWideKeywords.keywords, 'default']);
 
 /**
- * Whether a term is a CSS color value: hex hash, spec-defined color function,
- * or non-reserved keyword excluding `none` and `auto`.
- *
- * @param {Term} term
- * @param {string} lower
- * @return {boolean}
- */
-function isColor(term, lower) {
-  if (isHash(term)) return true;
-  if (isFunction(term)) {
-    return colorFunctions.has(vendorUnprefixed(lower));
-  }
-  if (isIdent(term)) {
-    return (
-      lower !== 'none' && lower !== 'auto' && !reservedIdentKeywords.has(lower)
-    );
-  }
-  return false;
-}
-
-/**
  * Orders `ident` terms across disjoint ordered keyword groups (`slot1 || slot2 || ...`).
  * Returns `null` if any term is not an ident, matches no group, or repeats a group.
  *
@@ -280,7 +252,6 @@ function orderKeywords(terms, slots) {
 export {
   argumentTokens,
   reservedIdentKeywords,
-  isColor,
   isDelim,
   isDimension,
   isFunction,

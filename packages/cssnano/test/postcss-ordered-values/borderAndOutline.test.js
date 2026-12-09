@@ -284,4 +284,11 @@ describe('Property lookup', () => {
     'should pass through border with case-insensitive CSS-wide keywords',
     passthroughCSS('h1{border: solid INHERIT 1px;border: INITIAL 1px solid}')
   );
+
+  test(
+    'should fail closed on unknown or non-color functions in border',
+    passthroughCSS(
+      'h1{border:paint(foo) solid 1px;border:linear-gradient(red, blue) solid 1px}'
+    )
+  );
 });

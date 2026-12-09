@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import classifyTime from '../../src/plugins/postcss-ordered-values/lib/isTime.js';
+import isColor from '../../src/plugins/postcss-ordered-values/lib/isColor.js';
 import {
   isDelim,
   isPercentage,
   isString,
   isUrl,
+  name,
   tokenizeValue as tokenizeTokens,
 } from '../../src/plugins/postcss-ordered-values/lib/tokenize.js';
 import cssnanoUtils from '#utils';
@@ -271,5 +273,37 @@ describe('Tokenizer boundary invariants', () => {
       parsed.terms.map((term) => term.raw),
       ['calc( 10px  +  20px )', 'rgb(0 0 0 / 50%)']
     );
+  });
+});
+
+describe('Color classification', () => {
+  test('accepts hashes, spec color functions, and non-reserved keywords', () => {
+    for (const value of [
+      '#fff',
+      'red',
+      'currentColor',
+      'rgb(1 2 3)',
+      'oklch(0.6 0.15 50)',
+      'color-mix(in srgb, red, blue)',
+    ]) {
+      const term = tokenizeValue(value).terms[0];
+      assert.equal(isColor(term, name(term)), true, value);
+    }
+  });
+
+  test('rejects reserved, prefixed, unknown, and non-color functions', () => {
+    for (const value of [
+      'none',
+      'auto',
+      'inherit',
+      'revert-rule',
+      '-webkit-rgb(1, 2, 3)',
+      'linear-gradient(red, blue)',
+      'paint(foo)',
+      'url(a.png)',
+    ]) {
+      const term = tokenizeValue(value).terms[0];
+      assert.equal(isColor(term, name(term)), false, value);
+    }
   });
 });

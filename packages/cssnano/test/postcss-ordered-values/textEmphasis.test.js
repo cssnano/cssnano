@@ -59,9 +59,31 @@ describe('Text-emphasis order', () => {
   );
 
   test(
-    'should pass through single-term, var(), invalid, or duplicate text-emphasis declarations',
+    'should pass through single-term and CSS-wide text-emphasis declarations',
+    passthroughCSS('h1{text-emphasis:inherit;text-emphasis:dot}')
+  );
+
+  test(
+    'should abort ordering when var() is detected in text-emphasis',
+    passthroughCSS('h1{text-emphasis:dot var(--c)}')
+  );
+
+  test(
+    'should pass through invalid text-emphasis keyword or string combinations',
     passthroughCSS(
-      'h1{text-emphasis:inherit;text-emphasis:dot var(--c);text-emphasis:none dot;text-emphasis:"x" dot;text-emphasis:red blue;text-emphasis:dot circle;text-emphasis:open / red;text-emphasis:paint(foo) open dot;text-emphasis-style:dot red;text-emphasis-style:none filled}'
+      'h1{text-emphasis:none dot;text-emphasis:"x" dot;text-emphasis-style:dot red;text-emphasis-style:none filled}'
+    )
+  );
+
+  test(
+    'should pass through duplicate text-emphasis components',
+    passthroughCSS('h1{text-emphasis:red blue;text-emphasis:dot circle}')
+  );
+
+  test(
+    'should pass through text-emphasis with slashes or unknown functions',
+    passthroughCSS(
+      'h1{text-emphasis:open / red;text-emphasis:paint(foo) open dot}'
     )
   );
 });

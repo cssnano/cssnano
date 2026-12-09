@@ -1,12 +1,7 @@
 import cssnanoUtils from '#utils';
+import isColor from '../lib/isColor.js';
 import { classifyMathLength, isLength } from '../lib/isLength.js';
-import {
-  isColor,
-  isFunction,
-  isIdent,
-  name,
-  argumentTokens,
-} from '../lib/tokenize.js';
+import { isFunction, isIdent, name, argumentTokens } from '../lib/tokenize.js';
 
 const { mathFunctions, vendorUnprefixed } = cssnanoUtils;
 

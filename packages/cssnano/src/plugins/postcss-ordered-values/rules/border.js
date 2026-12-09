@@ -1,21 +1,10 @@
-import cssnanoUtils from '#utils';
 import { lineStyles, lineWidthKeywords } from '../../../ir/spec.js';
+import isColor from '../lib/isColor.js';
 import { classifyMathLength, isLength } from '../lib/isLength.js';
-import {
-  isDelim,
-  isFunction,
-  isHash,
-  isIdent,
-  isUrl,
-  joinTokens,
-  name,
-  reservedIdentKeywords,
-} from '../lib/tokenize.js';
+import { isDelim, isFunction, joinTokens, name } from '../lib/tokenize.js';
 import { whitespace } from '../../../values/punctuationTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
-
-const { mathFunctions } = cssnanoUtils;
 
 // border: <line-width> || <line-style> || <color>
 
@@ -30,17 +19,6 @@ const isWidth = (term, lower) => {
 const isStyle = (term, lower, allowAuto) =>
   !isFunction(term) &&
   (lineStyles.has(lower) || (allowAuto && lower === 'auto'));
-
-/** @param {import('../lib/tokenize.js').Term} term @param {string} lower */
-const isColor = (term, lower) => {
-  if (isIdent(term)) {
-    return lower !== 'auto' && !reservedIdentKeywords.has(lower);
-  }
-  if (isFunction(term)) {
-    return !isUrl(term) && !mathFunctions.has(lower);
-  }
-  return isHash(term);
-};
 
 /**
  * @typedef {'width' | 'style' | 'color'} BorderSlotName
