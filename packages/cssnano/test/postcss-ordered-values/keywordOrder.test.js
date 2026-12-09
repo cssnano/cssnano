@@ -19,26 +19,17 @@ describe('font-synthesis order', () => {
   );
 
   test(
+    'should order escaped and uppercase font-synthesis keywords',
+    processCSS(
+      'h1{FONT-SYNTHESIS:POSITION \\77 eight}',
+      'h1{FONT-SYNTHESIS:\\77 eight POSITION}'
+    )
+  );
+
+  test(
     'should pass through invalid, duplicate, or var() font-synthesis declarations',
     passthroughCSS(
       'h1{font-synthesis:none;font-synthesis:none weight;font-synthesis:weight weight;font-synthesis:weight unknown;font-synthesis:weight var(--fs)}'
-    )
-  );
-});
-
-describe('hanging-punctuation order', () => {
-  test(
-    'should order hanging-punctuation keywords',
-    processCSS(
-      'h1{hanging-punctuation:last allow-end first;hanging-punctuation:force-end first}',
-      'h1{hanging-punctuation:first allow-end last;hanging-punctuation:first force-end}'
-    )
-  );
-
-  test(
-    'should pass through conflicting, invalid, or duplicate hanging-punctuation declarations',
-    passthroughCSS(
-      'h1{hanging-punctuation:none;hanging-punctuation:none first;hanging-punctuation:force-end allow-end;hanging-punctuation:first first;hanging-punctuation:first unknown}'
     )
   );
 });

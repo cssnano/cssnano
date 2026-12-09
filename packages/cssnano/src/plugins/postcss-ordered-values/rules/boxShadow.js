@@ -1,47 +1,14 @@
 import cssnanoUtils from '#utils';
 import { classifyMathLength, isLength } from '../lib/isLength.js';
 import {
+  isColor,
   isFunction,
-  isHash,
   isIdent,
-  isUrl,
   name,
-  reservedIdentKeywords,
   argumentTokens,
 } from '../lib/tokenize.js';
 
 const { mathFunctions, vendorUnprefixed } = cssnanoUtils;
-
-// Color-producing functions per CSS Color 4/5. Anything else is not a
-// <color> value and must not be reordered as one.
-const colorFunctions = new Set([
-  'color',
-  'color-mix',
-  'device-cmyk',
-  'hsl',
-  'hsla',
-  'hwb',
-  'lab',
-  'lch',
-  'light-dark',
-  'oklab',
-  'oklch',
-  'rgb',
-  'rgba',
-]);
-
-/** @param {import('../lib/tokenize.js').Term} term @param {string} lower */
-const isColor = (term, lower) => {
-  if (isIdent(term)) {
-    return (
-      lower !== 'none' && lower !== 'auto' && !reservedIdentKeywords.has(lower)
-    );
-  }
-  if (isFunction(term)) {
-    return !isUrl(term) && colorFunctions.has(vendorUnprefixed(lower));
-  }
-  return isHash(term);
-};
 
 /**
  * A literal zero <length>.

@@ -58,16 +58,12 @@ const properties = [
     ['style weight', 'position small-caps weight', 'small-caps style', 'none'],
   ],
   [
-    'hanging-punctuation',
-    ['last first', 'allow-end first', 'last force-end allow-end', 'none'],
-  ],
-  [
     'text-emphasis',
     [
       'red open dot',
       'dot #abc filled',
       'rgb(1 2 3) filled triangle',
-      'red "x"',
+      'red \\6F pen dot',
     ],
   ],
   [
@@ -185,7 +181,6 @@ const extraValues = new Map([
   ['box-shadow', '2px 3px 4px #123'],
   ['flex-flow', 'wrap row-reverse'],
   ['font-synthesis', 'position weight'],
-  ['hanging-punctuation', 'last first allow-end'],
   ['text-emphasis', 'currentColor open sesame'],
   ['text-emphasis-style', 'circle open'],
   ['list-style', 'circle outside'],

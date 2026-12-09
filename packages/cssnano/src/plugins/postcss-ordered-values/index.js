@@ -1,9 +1,8 @@
-import { tokenizeValue } from './lib/tokenize.js';
-import { normalizeGridAutoFlow, normalizeGridColumnRow } from './rules/grid.js';
+import { orderKeywords, tokenizeValue } from './lib/tokenize.js';
+import { normalizeGridColumnRow } from './rules/grid.js';
 import animation from './rules/animation.js';
 import border from './rules/border.js';
 import boxShadow from './rules/boxShadow.js';
-import flexFlow from './rules/flexFlow.js';
 import transition from './rules/transition.js';
 import listStyle from './rules/listStyle.js';
 import column from './rules/columns.js';
@@ -11,78 +10,48 @@ import {
   normalizeTextEmphasis,
   normalizeTextEmphasisStyle,
 } from './rules/textEmphasis.js';
-import {
-  normalizeFontSynthesis,
-  normalizeHangingPunctuation,
-} from './rules/keywordSet.js';
 import cssnanoUtils from '#utils';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
+/** @import {Term} from './lib/tokenize.js' */
 /** @import {Reducer, Stage, StageEntry} from '../../run/host.js' */
 /** @typedef {(parsed: ReturnType<typeof tokenizeValue>) => CSSToken[] | null} Processor */
 
 const { vendorUnprefixed } = cssnanoUtils;
 
-/** @type {Processor} */
-const borderProcessor = (parsed) => border(parsed.terms);
-/** @type {[string, Processor][]} */
-const borderRules = [
-  ['border', borderProcessor],
-  ['border-block', borderProcessor],
-  ['border-inline', borderProcessor],
-  ['border-block-end', borderProcessor],
-  ['border-block-start', borderProcessor],
-  ['border-inline-end', borderProcessor],
-  ['border-inline-start', borderProcessor],
-  ['border-top', borderProcessor],
-  ['border-right', borderProcessor],
-  ['border-bottom', borderProcessor],
-  ['border-left', borderProcessor],
+/**
+ * @param {(terms: Term[]) => CSSToken[] | null} normalizer
+ * @return {Processor}
+ */
+const byTerms = (normalizer) => (parsed) => normalizer(parsed.terms);
+
+/**
+ * @param {readonly (readonly string[])[]} groups
+ * @return {Processor}
+ */
+const keywordRule = (groups) => {
+  const slots = groups.map((words) => new Set(words));
+  return (parsed) => orderKeywords(parsed.terms, slots);
+};
+
+const borderRule = byTerms((terms) => border(terms));
+const gridLineRule = byTerms((terms) => normalizeGridColumnRow(terms, 2));
+const gridLonghandRule = byTerms((terms) => normalizeGridColumnRow(terms, 1));
+
+const borderLikeProperties = [
+  'border',
+  'border-block',
+  'border-inline',
+  'border-block-end',
+  'border-block-start',
+  'border-inline-end',
+  'border-inline-start',
+  'border-top',
+  'border-right',
+  'border-bottom',
+  'border-left',
+  'column-rule',
 ];
-
-/** @type {Processor} */
-const gridAutoFlowProcessor = (parsed) => normalizeGridAutoFlow(parsed.terms);
-/** @type {Processor} */
-const gridLineProcessor = (parsed) => normalizeGridColumnRow(parsed.terms, 2);
-/** @type {Processor} */
-const gridLonghandProcessor = (parsed) =>
-  normalizeGridColumnRow(parsed.terms, 1);
-/** @type {[string, Processor][]} */
-const grid = [
-  ['grid-auto-flow', gridAutoFlowProcessor],
-  ['grid-column', gridLineProcessor],
-  ['grid-row', gridLineProcessor],
-  ['grid-row-start', gridLonghandProcessor],
-  ['grid-row-end', gridLonghandProcessor],
-  ['grid-column-start', gridLonghandProcessor],
-  ['grid-column-end', gridLonghandProcessor],
-];
-
-/** @type {Processor} */
-const columnRuleProcessor = borderProcessor;
-/** @type {[string, Processor][]} */
-const columnRules = [
-  ['column-rule', columnRuleProcessor],
-  ['columns', (parsed) => column(parsed.terms)],
-];
-
-/** @type {Processor} */
-const flexFlowProcessor = (parsed) => flexFlow(parsed.terms);
-/** @type {Processor} */
-const listStyleProcessor = (parsed) => listStyle(parsed.terms);
-
-/** @type {Processor} */
-const outlineProcessor = (parsed) => border(parsed.terms, true);
-/** @type {Processor} */
-const textEmphasisProcessor = (parsed) => normalizeTextEmphasis(parsed.terms);
-/** @type {Processor} */
-const textEmphasisStyleProcessor = (parsed) =>
-  normalizeTextEmphasisStyle(parsed.terms);
-/** @type {Processor} */
-const fontSynthesisProcessor = (parsed) => normalizeFontSynthesis(parsed.terms);
-/** @type {Processor} */
-const hangingPunctuationProcessor = (parsed) =>
-  normalizeHangingPunctuation(parsed.terms);
 
 /** Rules for values that are comma-separated lists, which may have several arguments. */
 const listRules = new Set(['animation', 'box-shadow', 'transition']);
@@ -90,18 +59,34 @@ const listRules = new Set(['animation', 'box-shadow', 'transition']);
 /** @type {Map<string, Processor>} */
 const rules = new Map([
   ['animation', animation],
-  ['outline', outlineProcessor],
   ['box-shadow', boxShadow],
-  ['flex-flow', flexFlowProcessor],
-  ['font-synthesis', fontSynthesisProcessor],
-  ['hanging-punctuation', hangingPunctuationProcessor],
-  ['list-style', listStyleProcessor],
-  ['text-emphasis', textEmphasisProcessor],
-  ['text-emphasis-style', textEmphasisStyleProcessor],
   ['transition', transition],
-  ...borderRules,
-  ...grid,
-  ...columnRules,
+  ['columns', byTerms(column)],
+  [
+    'flex-flow',
+    keywordRule([
+      ['row', 'row-reverse', 'column', 'column-reverse'],
+      ['nowrap', 'wrap', 'wrap-reverse'],
+    ]),
+  ],
+  [
+    'font-synthesis',
+    keywordRule([['weight'], ['style'], ['small-caps'], ['position']]),
+  ],
+  ['grid-auto-flow', keywordRule([['row', 'column'], ['dense']])],
+  ['grid-column', gridLineRule],
+  ['grid-row', gridLineRule],
+  ['grid-row-start', gridLonghandRule],
+  ['grid-row-end', gridLonghandRule],
+  ['grid-column-start', gridLonghandRule],
+  ['grid-column-end', gridLonghandRule],
+  ['list-style', byTerms(listStyle)],
+  ['outline', byTerms((terms) => border(terms, true))],
+  ['text-emphasis', byTerms(normalizeTextEmphasis)],
+  ['text-emphasis-style', byTerms(normalizeTextEmphasisStyle)],
+  ...borderLikeProperties.map(
+    (prop) => /** @type {[string, Processor]} */ ([prop, borderRule])
+  ),
 ]);
 
 /**

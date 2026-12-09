@@ -1,11 +1,18 @@
 import cssnanoUtils from '#utils';
 import cssWideKeywords from '../rules/cssWideKeywords.json' with { type: 'json' };
+import { colorFunctions } from '../../../ir/spec.js';
 import { comma, whitespace } from '../../../values/punctuationTokens.js';
 import { tokensText } from '../../../values/tokensText.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 
-const { TokenType, asciiLowerCase, closeForOpening, decoded } = cssnanoUtils;
+const {
+  TokenType,
+  asciiLowerCase,
+  closeForOpening,
+  decoded,
+  vendorUnprefixed,
+} = cssnanoUtils;
 
 /** The placeholder that css-loader leaves for an import. */
 const cssLoaderImportMarker = '___CSS_LOADER_IMPORT___';
@@ -223,9 +230,57 @@ function argumentTokens(arguments_) {
 /* `default` is reserved for custom identifiers although it is not CSS-wide. */
 const reservedIdentKeywords = new Set([...cssWideKeywords.keywords, 'default']);
 
+/**
+ * Whether a term is a CSS color value: hex hash, spec-defined color function,
+ * or non-reserved keyword excluding `none` and `auto`.
+ *
+ * @param {Term} term
+ * @param {string} lower
+ * @return {boolean}
+ */
+function isColor(term, lower) {
+  if (isHash(term)) return true;
+  if (isFunction(term)) {
+    return colorFunctions.has(vendorUnprefixed(lower));
+  }
+  if (isIdent(term)) {
+    return (
+      lower !== 'none' && lower !== 'auto' && !reservedIdentKeywords.has(lower)
+    );
+  }
+  return false;
+}
+
+/**
+ * Orders `ident` terms across disjoint ordered keyword groups (`slot1 || slot2 || ...`).
+ * Returns `null` if any term is not an ident, matches no group, or repeats a group.
+ *
+ * @param {readonly Term[]} terms
+ * @param {readonly Set<string>[]} slots
+ * @return {CSSToken[] | null}
+ */
+function orderKeywords(terms, slots) {
+  /** @type {(CSSToken[] | undefined)[]} */
+  const ordered = Array.from({ length: slots.length });
+
+  for (const term of terms) {
+    if (!isIdent(term)) return null;
+    const lower = name(term);
+    const slotIndex = slots.findIndex((group) => group.has(lower));
+    if (slotIndex === -1 || ordered[slotIndex] !== undefined) return null;
+    ordered[slotIndex] = term.tokens;
+  }
+
+  return joinTokens(
+    ordered.filter((group) => group !== undefined),
+    whitespace()
+  );
+}
+
 export {
   argumentTokens,
   reservedIdentKeywords,
+  isColor,
   isDelim,
   isDimension,
   isFunction,
@@ -237,5 +292,6 @@ export {
   isUrl,
   joinTokens,
   name,
+  orderKeywords,
   tokenizeValue,
 };

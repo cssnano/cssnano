@@ -1,4 +1,5 @@
 import cssnanoUtils from '#utils';
+import { lineStyles, lineWidthKeywords } from '../../../ir/spec.js';
 import { classifyMathLength, isLength } from '../lib/isLength.js';
 import {
   isDelim,
@@ -18,24 +19,9 @@ const { mathFunctions } = cssnanoUtils;
 
 // border: <line-width> || <line-style> || <color>
 
-const borderWidths = new Set(['thin', 'medium', 'thick']);
-
-const borderStyles = new Set([
-  'none',
-  'hidden',
-  'dotted',
-  'dashed',
-  'solid',
-  'double',
-  'groove',
-  'ridge',
-  'inset',
-  'outset',
-]);
-
 /** @param {import('../lib/tokenize.js').Term} term @param {string} lower */
 const isWidth = (term, lower) => {
-  if (borderWidths.has(lower)) return true;
+  if (lineWidthKeywords.has(lower)) return true;
   if (isFunction(term)) return classifyMathLength(term) !== null;
   return isLength(term);
 };
@@ -43,7 +29,7 @@ const isWidth = (term, lower) => {
 /** @param {import('../lib/tokenize.js').Term} term @param {string} lower @param {boolean} allowAuto */
 const isStyle = (term, lower, allowAuto) =>
   !isFunction(term) &&
-  (borderStyles.has(lower) || (allowAuto && lower === 'auto'));
+  (lineStyles.has(lower) || (allowAuto && lower === 'auto'));
 
 /** @param {import('../lib/tokenize.js').Term} term @param {string} lower */
 const isColor = (term, lower) => {
