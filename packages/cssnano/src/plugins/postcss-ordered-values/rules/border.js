@@ -1,56 +1,80 @@
 import { lineStyles, lineWidthKeywords } from '../../../ir/spec.js';
 import isColor from '../lib/isColor.js';
 import { classifyMathLength, isLength } from '../lib/isLength.js';
-import { isDelim, isFunction, joinTokens, name } from '../lib/tokenize.js';
-import { whitespace } from '../../../values/punctuationTokens.js';
+import { fillSlots, isFunction, joinSlots } from '../lib/tokenize.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
+/** @import {Term} from '../lib/tokenize.js' */
 
 // border: <line-width> || <line-style> || <color>
+// outline: <outline-width> || <outline-style> || <color>, where style also takes auto
 
-/** @param {import('../lib/tokenize.js').Term} term @param {string} lower */
+/** @param {Term} term @param {string} lower */
 const isWidth = (term, lower) => {
-  if (lineWidthKeywords.has(lower)) return true;
   if (isFunction(term)) return classifyMathLength(term) !== null;
-  return isLength(term);
+  return lineWidthKeywords.has(lower) || isLength(term);
 };
 
-/** @param {import('../lib/tokenize.js').Term} term @param {string} lower @param {boolean} allowAuto */
+/** @param {Term} term @param {string} lower @param {boolean} allowAuto */
 const isStyle = (term, lower, allowAuto) =>
   !isFunction(term) &&
   (lineStyles.has(lower) || (allowAuto && lower === 'auto'));
 
-/**
- * @typedef {'width' | 'style' | 'color'} BorderSlotName
- * @typedef {{ name: BorderSlotName, match: (term: import('../lib/tokenize.js').Term, lower: string) => boolean }} BorderSlot
- */
+/** Output order: width, style, color. */
+const WIDTH = 0;
+const STYLE = 1;
+const COLOR = 2;
 
 /**
- * @param {import('../lib/tokenize.js').Term[]} border
- * @param {boolean} [allowAuto]
- * @return {CSSToken[] | null}
+ * @param {Term} term
+ * @param {string} lower
+ * @return {number}
  */
-function normalizeBorder(border, allowAuto = false) {
-  /** @type {BorderSlot[]} */
-  const borderSlots = [
-    { name: 'style', match: (term, lower) => isStyle(term, lower, allowAuto) },
-    { name: 'width', match: isWidth },
-    { name: 'color', match: isColor },
-  ];
-  /** @type {Record<BorderSlotName, CSSToken[]>} */
-  const order = { width: [], style: [], color: [] };
-
-  for (const term of border) {
-    if (isDelim(term, '/')) return null;
-    const lower = name(term);
-    const slot = borderSlots.find((s) => s.match(term, lower));
-    if (!slot || order[slot.name].length > 0) return null;
-    order[slot.name] = term.tokens;
-  }
-  return joinTokens(
-    [order.width, order.style, order.color].filter((group) => group.length > 0),
-    whitespace()
-  );
+function borderSlotOf(term, lower) {
+  if (isStyle(term, lower, false)) return STYLE;
+  if (isWidth(term, lower)) return WIDTH;
+  if (isColor(term, lower)) return COLOR;
+  return -1;
 }
 
-export default normalizeBorder;
+/**
+ * @param {Term} term
+ * @param {string} lower
+ * @return {number}
+ */
+function outlineSlotOf(term, lower) {
+  if (isStyle(term, lower, true)) return STYLE;
+  if (isWidth(term, lower)) return WIDTH;
+  if (isColor(term, lower)) return COLOR;
+  return -1;
+}
+
+/**
+ * @param {Term[]} terms
+ * @param {(term: Term, lower: string) => number} slotOf
+ * @return {CSSToken[] | null}
+ */
+function normalizeSlots(terms, slotOf) {
+  const slots = fillSlots(terms, 3, slotOf);
+  return slots === null ? null : joinSlots(slots);
+}
+
+/**
+ * Normalizes `border` to `<line-width> || <line-style> || <color>` order.
+ *
+ * @param {Term[]} terms
+ * @return {CSSToken[] | null}
+ */
+export function normalizeBorder(terms) {
+  return normalizeSlots(terms, borderSlotOf);
+}
+
+/**
+ * Normalizes `outline` to `<outline-width> || <outline-style> || <color>` order.
+ *
+ * @param {Term[]} terms
+ * @return {CSSToken[] | null}
+ */
+export function normalizeOutline(terms) {
+  return normalizeSlots(terms, outlineSlotOf);
+}

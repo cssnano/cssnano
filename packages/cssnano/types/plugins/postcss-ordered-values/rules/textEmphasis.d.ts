@@ -1,12 +1,11 @@
 import type { CSSToken } from '@csstools/css-tokenizer';
 import type { Term } from '../lib/tokenize.js';
-/**
- * Normalizes `text-emphasis-style` (`[ filled | open ] || [ dot | circle | double-circle | triangle | sesame ]`).
- *
- * @param {Term[]} terms
- * @return {CSSToken[] | null}
- */
-declare function normalizeTextEmphasisStyle(terms: Term[]): CSSToken[] | null;
+/** @import {CSSToken} from '@csstools/css-tokenizer' */
+/** @import {Term} from '../lib/tokenize.js' */
+/** @type {readonly string[]} */
+declare const emphasisFills: readonly string[];
+/** @type {readonly string[]} */
+declare const emphasisShapes: readonly string[];
 /**
  * Normalizes `text-emphasis` (`<'text-emphasis-style'> || <'text-emphasis-color'>`).
  *
@@ -14,5 +13,5 @@ declare function normalizeTextEmphasisStyle(terms: Term[]): CSSToken[] | null;
  * @return {CSSToken[] | null}
  */
 declare function normalizeTextEmphasis(terms: Term[]): CSSToken[] | null;
-export { normalizeTextEmphasis, normalizeTextEmphasisStyle };
+export { emphasisFills, emphasisShapes, normalizeTextEmphasis };
 //# sourceMappingURL=textEmphasis.d.ts.map

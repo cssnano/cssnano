@@ -61,13 +61,21 @@ declare function joinTokens(groups: readonly (readonly CSSToken[])[], separator:
 declare function argumentTokens(arguments_: Term[][]): CSSToken[];
 declare const reservedIdentKeywords: Set<string>;
 /**
- * Orders `ident` terms across disjoint ordered keyword groups (`slot1 || slot2 || ...`).
- * Returns `null` if any term is not an ident, matches no group, or repeats a group.
+ * Fills one slot per term in a `slot1 || slot2 || ...` grammar. Returns `null`
+ * if a term matches no slot or a slot already has a term.
  *
  * @param {readonly Term[]} terms
- * @param {readonly Set<string>[]} slots
- * @return {CSSToken[] | null}
+ * @param {number} slotCount
+ * @param {(term: Term, lower: string) => number} slotOf the slot index of a term, or -1
+ * @return {(CSSToken[] | undefined)[] | null}
  */
-declare function orderKeywords(terms: readonly Term[], slots: readonly Set<string>[]): CSSToken[] | null;
-export { argumentTokens, reservedIdentKeywords, isDelim, isDimension, isFunction, isHash, isIdent, isNumber, isPercentage, isString, isUrl, joinTokens, name, orderKeywords, tokenizeValue, };
+declare function fillSlots(terms: readonly Term[], slotCount: number, slotOf: (term: Term, lower: string) => number): (CSSToken[] | undefined)[] | null;
+/**
+ * Joins the filled slots in slot order, with a single space between them.
+ *
+ * @param {(CSSToken[] | undefined)[]} slots
+ * @return {CSSToken[]}
+ */
+declare function joinSlots(slots: (CSSToken[] | undefined)[]): CSSToken[];
+export { argumentTokens, reservedIdentKeywords, isDelim, isDimension, isFunction, isHash, isIdent, isNumber, isPercentage, isString, isUrl, joinTokens, fillSlots, joinSlots, name, tokenizeValue, };
 //# sourceMappingURL=tokenize.d.ts.map

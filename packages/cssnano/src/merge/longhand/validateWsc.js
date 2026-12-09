@@ -2,13 +2,12 @@ import cssnanoUtils from '#utils';
 import { isLengthValue, parseDimension } from './lengthGrammar.js';
 import { isFunctionOfType } from './mathType.js';
 import { splitComponents } from './componentRanges.js';
-import { systemColors } from '../../values/systemColors.js';
+import { isColorKeyword } from '../../values/colorKeywords.js';
 
 import {
   lineStyles,
   lineWidthKeywords,
   colorFunctions,
-  namedColors,
 } from '../../ir/spec.js';
 import { isSubstitution } from '../../ir/unresolved.js';
 
@@ -96,16 +95,7 @@ function isColor(text, tokens, start, end) {
     return true;
   }
 
-  /* `currentcolor` is not in the CSS named-color keywords. */
-  if (lowered === 'currentcolor') {
-    return true;
-  }
-
-  if (namedColors.has(lowered)) {
-    return true;
-  }
-
-  if (systemColors.has(lowered)) {
+  if (isColorKeyword(lowered)) {
     return true;
   }
 

@@ -81,9 +81,30 @@ describe('Text-emphasis order', () => {
   );
 
   test(
-    'should pass through text-emphasis with slashes or unknown functions',
-    passthroughCSS(
-      'h1{text-emphasis:open / red;text-emphasis:paint(foo) open dot}'
+    'should pass through text-emphasis with a slash',
+    passthroughCSS('h1{text-emphasis:open / red}')
+  );
+
+  test(
+    'should pass through text-emphasis with an unknown function, since it is not a color',
+    passthroughCSS('h1{text-emphasis:paint(foo) open dot}')
+  );
+
+  test(
+    'should pass through text-emphasis with a vendor color keyword, since it is not a color',
+    passthroughCSS('h1{text-emphasis:-webkit-focus-ring-color open}')
+  );
+
+  test(
+    'should pass through text-emphasis with an unknown identifier, since it is not a color',
+    passthroughCSS('h1{text-emphasis:foo open}')
+  );
+
+  test(
+    'should order text-emphasis with currentcolor and a system color',
+    processCSS(
+      'h1{text-emphasis:currentcolor open;text-emphasis:canvastext dot}',
+      'h1{text-emphasis:open currentcolor;text-emphasis:dot canvastext}'
     )
   );
 });

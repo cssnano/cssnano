@@ -291,8 +291,27 @@ describe('Color classification', () => {
     }
   });
 
+  for (const [label, value] of [
+    ['a named color', 'transparent'],
+    ['a system color', 'canvastext'],
+    ['currentcolor', 'currentcolor'],
+  ]) {
+    test(`accepts ${label} as a color`, () => {
+      const term = tokenizeValue(value).terms[0];
+      assert.equal(isColor(term, name(term)), true, value);
+    });
+  }
+
+  for (const value of ['#ggg', '#12345']) {
+    test(`rejects ${value} as a color, since it is not hex color digits`, () => {
+      const term = tokenizeValue(value).terms[0];
+      assert.equal(isColor(term, name(term)), false, value);
+    });
+  }
+
   test('rejects reserved, prefixed, unknown, and non-color functions', () => {
     for (const value of [
+      'foo',
       'none',
       'auto',
       'inherit',

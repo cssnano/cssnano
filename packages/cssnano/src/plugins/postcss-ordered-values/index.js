@@ -1,14 +1,20 @@
-import { orderKeywords, tokenizeValue } from './lib/tokenize.js';
+import {
+  isIdent,
+  joinSlots,
+  name as termName,
+  tokenizeValue,
+} from './lib/tokenize.js';
 import { normalizeGridColumnRow } from './rules/grid.js';
 import animation from './rules/animation.js';
-import border from './rules/border.js';
+import { normalizeBorder, normalizeOutline } from './rules/border.js';
 import boxShadow from './rules/boxShadow.js';
 import transition from './rules/transition.js';
 import listStyle from './rules/listStyle.js';
 import column from './rules/columns.js';
 import {
+  emphasisFills,
+  emphasisShapes,
   normalizeTextEmphasis,
-  normalizeTextEmphasisStyle,
 } from './rules/textEmphasis.js';
 import cssnanoUtils from '#utils';
 
@@ -26,15 +32,31 @@ const { vendorUnprefixed } = cssnanoUtils;
 const byTerms = (normalizer) => (parsed) => normalizer(parsed.terms);
 
 /**
+ * A rule for `slot1 || slot2 || ...` keywords. The word-to-slot map is built
+ * once, when the module loads.
+ *
  * @param {readonly (readonly string[])[]} groups
  * @return {Processor}
  */
 const keywordRule = (groups) => {
-  const slots = groups.map((words) => new Set(words));
-  return (parsed) => orderKeywords(parsed.terms, slots);
+  /** @type {Map<string, number>} */
+  const slotOfWord = new Map();
+  for (const [slot, words] of groups.entries()) {
+    for (const word of words) slotOfWord.set(word, slot);
+  }
+  return (parsed) => {
+    /** @type {(CSSToken[] | undefined)[]} */
+    const slots = Array.from({ length: groups.length });
+    for (const term of parsed.terms) {
+      const slot = isIdent(term) ? (slotOfWord.get(termName(term)) ?? -1) : -1;
+      if (slot === -1 || slots[slot] !== undefined) return null;
+      slots[slot] = term.tokens;
+    }
+    return joinSlots(slots);
+  };
 };
 
-const borderRule = byTerms((terms) => border(terms));
+const borderRule = byTerms(normalizeBorder);
 const gridLineRule = byTerms((terms) => normalizeGridColumnRow(terms, 2));
 const gridLonghandRule = byTerms((terms) => normalizeGridColumnRow(terms, 1));
 
@@ -73,6 +95,7 @@ const rules = new Map([
     'font-synthesis',
     keywordRule([['weight'], ['style'], ['small-caps'], ['position']]),
   ],
+  ['text-emphasis-style', keywordRule([emphasisFills, emphasisShapes])],
   ['grid-auto-flow', keywordRule([['row', 'column'], ['dense']])],
   ['grid-column', gridLineRule],
   ['grid-row', gridLineRule],
@@ -81,13 +104,10 @@ const rules = new Map([
   ['grid-column-start', gridLonghandRule],
   ['grid-column-end', gridLonghandRule],
   ['list-style', byTerms(listStyle)],
-  ['outline', byTerms((terms) => border(terms, true))],
+  ['outline', byTerms(normalizeOutline)],
   ['text-emphasis', byTerms(normalizeTextEmphasis)],
-  ['text-emphasis-style', byTerms(normalizeTextEmphasisStyle)],
-  ...borderLikeProperties.map(
-    (prop) => /** @type {[string, Processor]} */ ([prop, borderRule])
-  ),
 ]);
+for (const property of borderLikeProperties) rules.set(property, borderRule);
 
 /**
  * The reducer of one rule. A value with fewer than two terms, a comment, a bad

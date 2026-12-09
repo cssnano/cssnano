@@ -10,6 +10,16 @@ const plugin = oneStagePlugin(orderedValues);
 const { processCSS, passthroughCSS } = processCSSFactory(plugin);
 
 test(
+  'passes through box-shadow with an unknown identifier, since it is not a color',
+  passthroughCSS('a{box-shadow:foo 1px 1px}')
+);
+
+test(
+  'passes through box-shadow with a vendor color keyword, since it is not a color',
+  passthroughCSS('a{box-shadow:-webkit-focus-ring-color 0 0 0 2px}')
+);
+
+test(
   'preserves an inset() function in box-shadow',
   passthroughCSS('a{box-shadow:red 2px 5px inset()}')
 );

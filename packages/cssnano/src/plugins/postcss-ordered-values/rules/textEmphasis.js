@@ -1,12 +1,5 @@
 import isColor from '../lib/isColor.js';
-import {
-  isIdent,
-  isString,
-  joinTokens,
-  name,
-  orderKeywords,
-} from '../lib/tokenize.js';
-import { whitespace } from '../../../values/punctuationTokens.js';
+import { isIdent, isString, joinSlots, name } from '../lib/tokenize.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {Term} from '../lib/tokenize.js' */
@@ -14,24 +7,27 @@ import { whitespace } from '../../../values/punctuationTokens.js';
 // text-emphasis: <'text-emphasis-style'> || <'text-emphasis-color'>
 // text-emphasis-style: none | [ [ filled | open ] || [ dot | circle | double-circle | triangle | sesame ] ] | <string>
 
-const emphasisFills = new Set(['filled', 'open']);
-const emphasisShapes = new Set([
-  'dot',
-  'circle',
-  'double-circle',
-  'triangle',
-  'sesame',
-]);
-const emphasisStyleSlots = [emphasisFills, emphasisShapes];
+/** @type {readonly string[]} */
+const emphasisFills = ['filled', 'open'];
+/** @type {readonly string[]} */
+const emphasisShapes = ['dot', 'circle', 'double-circle', 'triangle', 'sesame'];
+
+const fillSet = new Set(emphasisFills);
+const shapeSet = new Set(emphasisShapes);
 
 /**
- * Normalizes `text-emphasis-style` (`[ filled | open ] || [ dot | circle | double-circle | triangle | sesame ]`).
+ * Output slots: 0 `none` or a string, 1 fill, 2 shape, 3 color.
  *
- * @param {Term[]} terms
- * @return {CSSToken[] | null}
+ * @param {Term} term
+ * @param {string} lower
+ * @return {number}
  */
-function normalizeTextEmphasisStyle(terms) {
-  return orderKeywords(terms, emphasisStyleSlots);
+function emphasisSlotOf(term, lower) {
+  if (isString(term) || (isIdent(term) && lower === 'none')) return 0;
+  if (isIdent(term) && fillSet.has(lower)) return 1;
+  if (isIdent(term) && shapeSet.has(lower)) return 2;
+  if (isColor(term, lower)) return 3;
+  return -1;
 }
 
 /**
@@ -41,37 +37,21 @@ function normalizeTextEmphasisStyle(terms) {
  * @return {CSSToken[] | null}
  */
 function normalizeTextEmphasis(terms) {
-  // Ordered slots: [none | <string>, fill, shape, color]
   /** @type {(CSSToken[] | undefined)[]} */
-  const ordered = [undefined, undefined, undefined, undefined];
-
+  const slots = Array.from({ length: 4 });
   for (const term of terms) {
-    const lower = name(term);
-    let slot = -1;
-    if (isString(term) || (isIdent(term) && lower === 'none')) {
-      slot = 0;
-    } else if (isIdent(term) && emphasisFills.has(lower)) {
-      slot = 1;
-    } else if (isIdent(term) && emphasisShapes.has(lower)) {
-      slot = 2;
-    } else if (isColor(term, lower)) {
-      slot = 3;
-    }
-    if (slot === -1 || ordered[slot] !== undefined) return null;
-    ordered[slot] = term.tokens;
+    const slot = emphasisSlotOf(term, name(term));
+    if (slot === -1 || slots[slot] !== undefined) return null;
+    slots[slot] = term.tokens;
   }
-
+  // `none` and a string are each a whole style, so they exclude fill and shape.
   if (
-    ordered[0] !== undefined &&
-    (ordered[1] !== undefined || ordered[2] !== undefined)
+    slots[0] !== undefined &&
+    (slots[1] !== undefined || slots[2] !== undefined)
   ) {
     return null;
   }
-
-  return joinTokens(
-    ordered.filter((group) => group !== undefined),
-    whitespace()
-  );
+  return joinSlots(slots);
 }
 
-export { normalizeTextEmphasis, normalizeTextEmphasisStyle };
+export { emphasisFills, emphasisShapes, normalizeTextEmphasis };

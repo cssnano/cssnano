@@ -13,6 +13,29 @@ const { processCSS, passthroughCSS } = processCSSFactory(plugin);
 
 describe('Border order', () => {
   test(
+    'should pass through border with an unknown identifier, since it is not a color',
+    passthroughCSS('h1{border:foo solid 1px}')
+  );
+
+  test(
+    'should pass through border with an invalid hash, since it is not a color',
+    passthroughCSS('h1{border:#ggg solid 1px}')
+  );
+
+  test(
+    'should pass through border with a function named like a width keyword, since it is not a width',
+    passthroughCSS('h1{border:red thin(1) solid}')
+  );
+
+  test(
+    'should order border with currentcolor as a color',
+    processCSS(
+      'h1{border:currentcolor 1px solid}',
+      'h1{border:1px solid currentcolor}'
+    )
+  );
+
+  test(
     'should order border consistently',
     processCSS(
       'h1{border:1px solid red;border:1px red solid;border:solid 1px red;border:solid red 1px;border:red solid 1px;border:red 1px solid}',
@@ -95,17 +118,19 @@ describe('Outline order', () => {
   );
 
   test(
-    'should order outline(outline-color is invert)',
-    processCSS('h1{outline:solid invert 1px}', 'h1{outline:1px solid invert}')
+    'should pass through outline with invert, since invert is not a color',
+    passthroughCSS('h1{outline:solid invert 1px}')
   );
 });
 
 test(
-  'should handle -webkit-focus-ring & auto',
-  processCSS(
-    'h1{outline:-webkit-focus-ring-color 5px auto}',
-    'h1{outline:5px auto -webkit-focus-ring-color}'
-  )
+  'should pass through outline with a function named like a width keyword, since it is not a width',
+  passthroughCSS('h1{outline:red medium(1) solid}')
+);
+
+test(
+  'should pass through outline with a vendor color keyword, since it is not a color',
+  passthroughCSS('h1{outline:-webkit-focus-ring-color 5px auto}')
 );
 
 test(
