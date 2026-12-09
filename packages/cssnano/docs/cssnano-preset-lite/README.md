@@ -21,8 +21,7 @@
 
 The lite preset removes comments and empty rules and normalises whitespace
 around declarations and blocks. It preserves line breaks and indentation
-between selectors in a comma-separated list. Use the default preset to
-minify the selector list.
+between selectors. Use the default preset to minify selector lists.
 
 ## Usage
 
