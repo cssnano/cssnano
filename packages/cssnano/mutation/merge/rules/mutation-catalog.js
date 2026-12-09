@@ -101,14 +101,14 @@ export const mutations = [
   {
     name: 'move a block down in the backward pass across a conflicting write',
     target: source('nonAdjacentMerge.js'),
-    find: '!mayMoveDown(\n      mergeState,\n      index,\n      earlier,\n      later,\n      earlierEntries,\n      visitedPosition\n    )',
+    find: '!mayMoveDown(mergeState, index, earlier, later, visitedPosition)',
     replace:
-      '!mayMoveDown(\n      mergeState,\n      index,\n      earlier,\n      later,\n      earlierEntries,\n      visitedPosition\n    ) && !backward',
+      '!mayMoveDown(mergeState, index, earlier, later, visitedPosition) && !backward',
   },
   {
     name: 'forget the writes of a block moved down in the backward pass',
     target: source('nonAdjacentMerge.js'),
-    find: 'index.moveWrites(records, earlierEntries, visitedPosition);',
+    find: 'index.recordNode(records, earlier, visitedPosition);',
     replace: '',
   },
   {
@@ -265,9 +265,9 @@ export const mutations = [
   {
     name: 'a keyframes block sets a barrier in the non-adjacent pass',
     target: source('lastWriteIndex.js'),
-    find: '    const crossing = crossingOf(entry);',
+    find: '    const crossing = crossingOf(entry);\n    if (crossing === BARRIER) {\n      this.#lastBarrier',
     replace:
-      '    const crossing = entry.kind === AT_RULE_BLOCK && crossingOf(entry) === 0 ? BARRIER : crossingOf(entry);',
+      '    const crossing = entry.kind === AT_RULE_BLOCK && crossingOf(entry) === 0 ? BARRIER : crossingOf(entry);\n    if (crossing === BARRIER) {\n      this.#lastBarrier',
   },
   {
     name: 'the rule sweep links the rules of a transparent block',
@@ -353,7 +353,7 @@ export const mutations = [
   {
     name: 'a down-move never crosses an overridden write',
     target: source('moveCheck.js'),
-    find: '    overriddenBetween(mergeState, earlier, later, moved)',
+    find: '    overriddenBetween(mergeState, earlier, later)',
     replace: '    false',
   },
   {

@@ -106,14 +106,13 @@ function overriddenByLater(mergeState, later, rule, declaration) {
  * @param {MergeState} mergeState
  * @param {BlockRecord | RuleRecord} earlier
  * @param {BlockRecord} later
- * @param {(RuleRecord | DeclarationRecord)[]} moved the entries of `earlier`
  * @return {boolean}
  */
-export function overriddenBetween(mergeState, earlier, later, moved) {
+export function overriddenBetween(mergeState, earlier, later) {
   const { records } = mergeState;
   const { links } = records;
   const movedWrites = new LastWriteIndex();
-  movedWrites.moveWrites(records, moved, 0);
+  movedWrites.recordNode(records, earlier, 0);
   let seen = 0;
   for (
     let entry = links.nextSibling(earlier.index);

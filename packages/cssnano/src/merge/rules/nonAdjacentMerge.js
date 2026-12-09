@@ -1,8 +1,7 @@
 import { childEntriesOf } from '../../ir/blockChildren.js';
-import LastWriteIndex from './lastWriteIndex.js';
+import LastWriteIndex, { MOVE_BARRIER, MOVE_FREE } from './lastWriteIndex.js';
 import { WRITES, crossingOf } from './crossing.js';
-import { mayMoveDown, mayMoveUp } from './moveCheck.js';
-import { subtreeEntries } from './subtreeEntries.js';
+import { mayMoveDown } from './moveCheck.js';
 import joinByDeclarations from './declarationJoin.js';
 import RepeatScan from './repeatScan.js';
 import { AT_RULE_BLOCK, RULE } from '../../ir/blockRecord.js';
@@ -197,48 +196,25 @@ function joinPair(
     return null;
   }
 
-  const laterEntries = rule
-    ? [/** @type {RuleRecord} */ (later)]
-    : subtreeEntries(records, /** @type {BlockRecord} */ (later));
-  if (!laterEntries) return null;
-  if (mayMoveUp(records, index, later, laterEntries, visitedPosition)) {
+  // A barrier in the later entry refuses the join; a reorder or a conflict only
+  // refuses the move up, and the earlier entry may still move down.
+  const up = index.conflictsSinceNode(records, later, visitedPosition);
+  if (up === MOVE_BARRIER) return null;
+  if (up === MOVE_FREE) {
     // The later entry takes the visited place only in a forward sweep, where
     // it is `current`.
-    if (!backward) {
-      index.moveWrites(records, laterEntries, visitedPosition);
-      if (!rule) index.atRules.move(records, later, visitedPosition);
-    }
+    if (!backward) index.recordNode(records, later, visitedPosition);
     absorb(mergeState, rule, earlier, later);
     remove(records, later.index);
     return backward ? 'current' : 'visited';
   }
 
-  const earlierEntries = rule
-    ? [/** @type {RuleRecord} */ (earlier)]
-    : subtreeEntries(records, /** @type {BlockRecord} */ (earlier));
-  if (!earlierEntries) return null;
-  if (
-    !mayMoveDown(
-      mergeState,
-      index,
-      earlier,
-      later,
-      earlierEntries,
-      visitedPosition
-    )
-  ) {
+  if (!mayMoveDown(mergeState, index, earlier, later, visitedPosition)) {
     return null;
   }
   // The earlier entry takes the visited place only in a backward sweep, where
   // it is `current`.
-  if (backward) {
-    index.moveWrites(records, earlierEntries, visitedPosition);
-    index.atRules.move(
-      records,
-      /** @type {BlockRecord} */ (earlier),
-      visitedPosition
-    );
-  }
+  if (backward) index.recordNode(records, earlier, visitedPosition);
   absorb(mergeState, rule, earlier, later);
   takePlaceOf(records, earlier.index, later.index);
   return backward ? 'visited' : 'current';

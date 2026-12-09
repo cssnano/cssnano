@@ -140,6 +140,7 @@ test('the groups are the merge gate and each of its runs', () => {
     'merge-cache',
     'merge-duplicates',
     'merge-links',
+    'merge-move-check',
     'merge-rules',
     'merge-selector-writers',
   ]);

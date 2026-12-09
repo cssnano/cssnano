@@ -2,17 +2,13 @@ import { childEntriesOf } from '../../../src/ir/blockChildren.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import postcss from 'postcss';
-import LastWriteIndex from '../../../src/merge/rules/lastWriteIndex.js';
+import LastWriteIndex, {
+  MOVE_CONFLICT,
+  MOVE_FREE,
+} from '../../../src/merge/rules/lastWriteIndex.js';
 import { PropertyNames } from '../../../src/ir/propertyTable.js';
 import { createRunContext } from '../../../src/run/runContext.js';
 import MergeState from '../../../src/merge/rules/mergeState.js';
-import { BlockRecords } from '../../../src/ir/blockRecords.js';
-import {
-  BlockRecord,
-  NO_AT_RULE,
-  NO_PRELUDE,
-  STYLESHEET,
-} from '../../../src/ir/blockRecord.js';
 import { entryOf, buildTestRecords } from './liveRecords.js';
 
 /** @param {string} prop */
@@ -22,15 +18,7 @@ const keys = (prop) => names.keysOf(prop);
 /** A declaration record holding the keys of a property name. */
 const decl = (prop) => ({ keys: keys(prop) });
 
-// Element keys for writes that may reach any element.
-const unknownElements = () => null;
-/** An arena for the index calls that read no nested block. */
 const write = (prop) => ({ keys: keys(prop), important: false });
-
-const noBlocks = new BlockRecords(
-  new BlockRecord(STYLESHEET, '', NO_AT_RULE, '', false, NO_PRELUDE),
-  false
-);
 
 /**
  * The first node of `css`, with the records of its stylesheet.
@@ -78,7 +66,7 @@ test('last-write index with an unknown target element counts writes to every ele
 test('last-write index reports a barrier for any target element', () => {
   const index = new LastWriteIndex();
   const { node, records } = firstNodeWithRecords('@layer x{}');
-  index.recordNode(noBlocks, entryOf(records, node), 1, unknownElements);
+  index.recordNode(records, entryOf(records, node), 1);
   assert.equal(index.conflictsSince([], 0, ['h1']), true);
 });
 
@@ -104,20 +92,10 @@ test('last-write index keeps a write at the queried position out of the answer f
 test('last-write index recordNode records each rule declaration under its element keys', () => {
   const { node, records } = firstNodeWithRecords('h2{color:red}');
   const index = new LastWriteIndex();
-  index.recordNode(records, entryOf(records, node), 1, () => ['h2']);
+  index.recordNode(records, entryOf(records, node), 1);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h1']), false);
   assert.equal(index.conflictsSince([decl('color')], 0, ['h2']), true);
 });
-
-/**
- * The element keys of a rule record: its selectors, or null for `*`, whose
- * element is unknown.
- *
- * @param {import('../../../src/ir/ruleRecord.js').RuleRecord} record
- * @return {string[] | null}
- */
-const keysOfRule = (record) =>
-  record.elementKeys?.list.length ? record.elementKeys.list : null;
 
 /**
  * The live entries of the stylesheet of `css`, with the arena that holds them,
@@ -135,41 +113,47 @@ function entriesOf(css) {
   };
 }
 
-test('last-write index conflictsSinceIn ignores a write to an element other than the rule of the declaration', () => {
+test('last-write index conflictsSinceNode ignores a write to an element other than the rule of the declaration', () => {
   const { records, entries } = entriesOf('h1{color:red}');
   const index = new LastWriteIndex();
   index.record(write('color'), 1, ['h2']);
-  assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), false);
+  assert.equal(index.conflictsSinceNode(records, entries[0], 0), MOVE_FREE);
 });
 
-test('last-write index conflictsSinceIn reports a write to the element of the rule of the declaration', () => {
+test('last-write index conflictsSinceNode reports a write to the element of the rule of the declaration', () => {
   const { records, entries } = entriesOf('h1{color:red}');
   const index = new LastWriteIndex();
   index.record(write('color'), 1, ['h1']);
-  assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), true);
+  assert.equal(index.conflictsSinceNode(records, entries[0], 0), MOVE_CONFLICT);
 });
 
-test('last-write index conflictsSinceIn reports a write to the element of any rule among the entries', () => {
-  const { records, entries } = entriesOf('h1{top:0}p{color:red}');
+test('last-write index conflictsSinceNode reports a write to the element of a rule nested in the moved block', () => {
+  const { records, entries } = entriesOf('@media print{h1{top:0}p{color:red}}');
   const index = new LastWriteIndex();
   index.record(write('color'), 1, ['p']);
-  assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), true);
+  assert.equal(index.conflictsSinceNode(records, entries[0], 0), MOVE_CONFLICT);
 });
 
-test('last-write index conflictsSinceIn counts every write when a rule among the entries has an unknown element', () => {
-  const { records, entries } = entriesOf('h1{color:red}*{top:0}');
+test('last-write index conflictsSinceNode ignores a write to the element of a rule with an unknown element in the moved block', () => {
+  const { records, entries } = entriesOf('@media print{h1{color:red}*{top:0}}');
   const index = new LastWriteIndex();
   index.record(write('color'), 1, ['h2']);
-  assert.equal(index.conflictsSinceIn(records, entries, 0, keysOfRule), true);
+  assert.equal(index.conflictsSinceNode(records, entries[0], 0), MOVE_FREE);
 });
 
-test('last-write index conflictsSinceIn counts every write for a bare declaration of a conditional block', () => {
+test('last-write index conflictsSinceNode counts every write to a declaration of a rule with an unknown element', () => {
+  const { records, entries } = entriesOf('@media print{h1{color:red}*{top:0}}');
+  const index = new LastWriteIndex();
+  index.record(write('top'), 1, ['h2']);
+  assert.equal(index.conflictsSinceNode(records, entries[0], 0), MOVE_CONFLICT);
+});
+
+test('last-write index conflictsSinceNode counts every write for a bare declaration of a conditional block', () => {
   const index = new LastWriteIndex();
   index.record(write('color'), 1, ['h2']);
   const { node, records } = firstNodeWithRecords('@media print{color:red}');
-  const entries = childEntriesOf(
-    records,
-    /** @type {BlockRecord} */ (entryOf(records, node)).index
+  assert.equal(
+    index.conflictsSinceNode(records, entryOf(records, node), 0),
+    MOVE_CONFLICT
   );
-  assert.equal(index.conflictsSinceIn(noBlocks, entries, 0, keysOfRule), true);
 });
