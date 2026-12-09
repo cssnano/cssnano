@@ -1,5 +1,29 @@
 # Change Log
 
+## 10.1.0
+
+### Minor Changes
+
+- feat(cssnano): pack `@media` blocks with the same condition into one block in more cases ([#111](https://github.com/cssnano/cssnano/issues/111))
+
+  cssnano now joins two `@media` blocks with the same condition when the rules in between cannot alter the result:
+
+  - a rule whose declarations are overridden by the later block, or whose `!important` declarations win in any order;
+  - at-rules that do not change how style rules cascade, such as `@font-face`, `@keyframes`, `@property`, `@position-try`, `@view-transition`, `@-ms-viewport` and `@layer` statements, including when those at-rules sit inside the blocks;
+  - a rule that matches other elements than a declaration nested in a conditional group, such as `div{@media print{color:red}}`.
+
+  cssnano lowercases media types and feature names, so `@media SCREEN` and `@media screen` join.
+
+### Patch Changes
+
+- fix(cssnano): do not join rules across at-rules, when the result has a different effect
+
+  cssnano no longer joins across an at-rule, such as `@custom-media` or an unknown block that holds no rule, across `@import`, `@namespace` or `@charset`, or across a declaration placed directly in an at-rule, as in `@scope (.a) { color: blue }`.
+
+- fix(cssnano): match `@keyframes` and `@counter-style` exactly
+
+  discardUnused, reduceIdents and mergeIdents transformations no longer treat an unknown at-rule whose name merely contains `keyframes` or `counter-style`, such as `@my-keyframes` or `@my-counter-style`, as defining keyframes or a counter style, so discardUnused no longer removes it. 
+
 ## 10.0.2
 
 ### Patch Changes
