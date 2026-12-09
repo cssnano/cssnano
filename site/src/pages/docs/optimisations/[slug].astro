@@ -1,7 +1,9 @@
 ---
+import { getEntry, render } from 'astro:content';
 import CodeSample from '../../../components/CodeSample.astro';
 import MainLayout from '../../../layouts/MainLayout.astro';
 import optimisations from '../../../_data/optimisations.js';
+import { page } from '../../../_data/navigation.js';
 import { optimisationSlug } from '../../../utils/navigation.js';
 
 export function getStaticPaths() {
@@ -12,10 +14,18 @@ export function getStaticPaths() {
 }
 
 const { optimisation } = Astro.props;
+const body = await getEntry('optimisations', optimisation.shortName);
+if (!body) throw new Error(`Missing optimisation body for ${optimisation.shortName}`);
+const { Content } = await render(body);
 ---
 <MainLayout title={optimisation.shortName} description={optimisation.shortDescription}>
-  <p>{optimisation.longDescription}</p>
-  {optimisation.option && <p>Preset option: <code>{optimisation.option}</code></p>}
+  <Content />
+  {optimisation.option && (
+    <p>
+      Preset option: <code>{optimisation.option}</code>. See the{' '}
+      <a href={page('docs/config-file/')}>configuration guide</a> for how to set its options.
+    </p>
+  )}
   <h2>Example</h2>
   <h3 id="example-input">Input</h3>
   <CodeSample code={optimisation.inputExample} lang="css" labelledBy="example-input" />

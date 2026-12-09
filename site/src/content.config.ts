@@ -26,6 +26,16 @@ const blog = defineCollection({
   }),
 });
 
+const optimisations = defineCollection({
+  loader: glob({
+    pattern: '*.md',
+    base: './src/optimisations',
+    // Keep the file name as the ID, so it matches each record's `shortName` (camel case included).
+    generateId: ({ entry }) => entry.replace(/\.md$/v, ''),
+  }),
+  schema: z.object({}),
+});
+
 const repositoryIds = new Map(
   Object.entries(repositoryPages).map(([id, { file }]) => [file, id])
 );
@@ -39,4 +49,4 @@ const repository = defineCollection({
   schema: z.object({}),
 });
 
-export const collections = { docs, blog, repository };
+export const collections = { docs, blog, repository, optimisations };

@@ -13,8 +13,9 @@ cssnano is a modular CSS minifier built on PostCSS, in a pnpm workspace:
     comment, whitespace, and empty-node cleanup only (`lite`).
   - `src/plugins/<postcss-plugin-name>/` holds each plugin. Its tests, perf
     files, scripts and mutation catalogs mirror that name under `test/`,
-    `perf/`, `script/` and `mutation/`, and its documentation is
-    `docs/<postcss-plugin-name>/README.md`.
+    `perf/`, `script/` and `mutation/`. Its user documentation is its page
+    under `site/src/optimisations/` and its record in
+    `site/src/_data/editorialOptimisations.js`.
   - `src/run/` holds the host plugin (`host.js`) that runs a preset's plugins
     as stages in one walk of the stylesheet: the driver, the plan, the two
     walkers (`walkDown.js`, `walkUp.js`) and the run context. Tests mirror it

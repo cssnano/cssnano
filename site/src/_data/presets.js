@@ -14,7 +14,8 @@ const presets = /** @satisfies {Preset[]} */ ([
   {
     id: 'lite',
     label: 'Preset Lite',
-    description: 'only removes comments, whitespace and empty rules.',
+    description:
+      'removes comments and empty rules and normalises whitespace, leaving selectors and at-rule parameters as written.',
   },
   {
     id: 'advanced',

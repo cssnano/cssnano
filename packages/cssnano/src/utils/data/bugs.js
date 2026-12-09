@@ -1,6 +1,7 @@
 /**
  * Browser bugs cssnano works around: the browserslist entries each bug
- * affects, and where the bug is documented.
+ * affects, and where the bug is documented. Browsers older than IE 11 are
+ * unsupported, so their bugs are not listed and they count as unaffected.
  */
 export default {
   'media-all-ie11': {

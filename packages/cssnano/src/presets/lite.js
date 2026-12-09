@@ -7,7 +7,9 @@ import { litePluginEntries } from './litePlugins.js';
 /** @typedef {import('./configurePlugins.js').PresetOptions<LitePluginOptions>} PresetOptions */
 
 /**
- * Safe and minimum transformation with just removing whitespaces, line breaks and comments
+ * Removes comments and empty rules and normalises whitespace, leaving selectors
+ * and at-rule parameters as written.
+ * @see https://cssnano.github.io/cssnano/docs/presets/
  * @type {NamedPreset<'lite', LitePluginOptions>}
  */
 const litePreset = definePreset('lite', litePluginEntries);
