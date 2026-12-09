@@ -263,9 +263,20 @@ test('the full merge pass does not walk the root, since its longhand rounds read
 test('the merge run joins an at-rule by the declarations a nested join gave its rule', () => {
   assert.equal(
     runMergePass(
+      '@media print{a{width:1px}}@media print{b{color:red}a{margin-top:1px}}@media screen{a{margin:0}}@media print{.x{margin-top:1px}}'
+    ),
+    '@media print{a{width:1px;margin-top:1px}b{color:red}}@media screen{a{margin:0}}@media print{.x{margin-top:1px}}'
+  );
+});
+
+// `a` and `b` never match one element, so the joined `a{margin-top:1px}` may
+// move down past `b{margin:0}`.
+test('the merge run moves a joined block down past a margin on another element', () => {
+  assert.equal(
+    runMergePass(
       '@media print{a{width:1px}}@media print{b{color:red}a{margin-top:1px}}@media screen{b{margin:0}}@media print{.x{margin-top:1px}}'
     ),
-    '@media print{a{width:1px;margin-top:1px}b{color:red}}@media screen{b{margin:0}}@media print{.x{margin-top:1px}}'
+    '@media screen{b{margin:0}}@media print{a{width:1px;margin-top:1px}b{color:red}.x{margin-top:1px}}'
   );
 });
 

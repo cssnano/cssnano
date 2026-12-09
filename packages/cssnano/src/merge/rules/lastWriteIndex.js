@@ -20,6 +20,15 @@ import { BARRIER, PASS, WRITES, crossingOf } from './crossing.js';
 // writes no property, unless the moved block holds one of the same kind. Any
 // other at-rule is a barrier.
 
+/** A move past the siblings and its nodes finds nothing that stops it. */
+export const MOVE_FREE = 0;
+/** A write after the position conflicts with a declaration the move carries. */
+export const MOVE_CONFLICT = 1;
+/** A transparent at-rule that the move would carry past another of its kind. */
+export const MOVE_REORDER = 2;
+/** A barrier inside the nodes the move carries, which no move may cross. */
+export const MOVE_BARRIER = 3;
+
 /**
  * A table of the latest position at which each property was declared among
  * the children of one parent, visited in sweep order. It tells whether a
@@ -47,8 +56,6 @@ export default class LastWriteIndex {
   #lastBarrier = -1;
   /** The positions of the transparent at-rules, which write no property. */
   atRules = new AtRuleOrder();
-  // Reused by conflictsSinceIn, so a check allocates no set of its own.
-  #elementScratch = /** @type {Set<string>} */ (new Set());
 
   /**
    * @param {Pick<DeclarationRecord, 'keys' | 'important'>} declaration
@@ -112,6 +119,7 @@ export default class LastWriteIndex {
         declaration = nextDeclaration(records, declaration)
       )
         this.record(declaration, position, own);
+      return;
     }
     const crossing = crossingOf(entry);
     if (crossing === BARRIER) {
@@ -188,127 +196,107 @@ export default class LastWriteIndex {
   }
 
   /**
-   * `conflictsSince` for entries that move with their rules: rule records,
-   * whose declarations take the keys `elementKeysOf` gives, and bare declarations,
-   * which count every write. Unknown keys count every write.
+   * The worst outcome of moving `node` past `position`, as `recordNode` would
+   * record it there: a barrier at any depth, a transparent at-rule that moves
+   * past another of its kind, a write that conflicts with a declaration it
+   * carries, or none of these. A barrier among the siblings past `position`
+   * counts as a conflict, which no override excuses, so the walk still finds a
+   * reorder or barrier inside `node`.
    *
    * @param {BlockRecords} records
-   * @param {(RuleRecord | DeclarationRecord)[]} entries
+   * @param {DeclarationRecord | RuleRecord | BlockRecord | NodeEntry} node
    * @param {number} position
-   * @return {boolean}
+   * @return {number} one of the `MOVE_*` outcomes
    */
-  conflictsSinceIn(records, entries, position) {
-    const elements = this.#elementScratch;
-    elements.clear();
-    for (const entry of entries) {
-      const own =
-        entry.kind === RULE ? elementKeysOf(records, entry.index) : null;
-      if (own === null)
-        return this.#conflictsIn(records, entries, position, null);
-      for (const key of own) elements.add(key);
-    }
-    return this.#conflictsIn(records, entries, position, elements);
+  conflictsSinceNode(records, node, position) {
+    const worst = this.#lastBarrier > position ? MOVE_CONFLICT : MOVE_FREE;
+    return this.#walkNode(records, node, position, null, worst);
   }
 
   /**
    * @param {BlockRecords} records
-   * @param {(RuleRecord | DeclarationRecord)[]} entries
+   * @param {DeclarationRecord | RuleRecord | BlockRecord | NodeEntry} entry
    * @param {number} position
-   * @param {Set<string> | null} elements
-   * @return {boolean}
+   * @param {readonly string[] | null} keys the element keys of the rule that
+   * nests `entry`, or null for every element
+   * @param {number} worst the outcome found so far
+   * @return {number}
    */
-  #conflictsIn(records, entries, position, elements) {
-    if (this.#lastBarrier > position) return true;
-    for (const entry of entries) {
-      if (entry.kind === RULE) {
-        if (this.#ruleConflicts(records, entry, position, elements))
-          return true;
-      } else if (this.#conflictsWith(entry, position, elements)) {
-        return true;
+  #walkNode(records, entry, position, keys, worst) {
+    if (entry.kind === RULE) {
+      const own = elementKeysOf(records, entry.index);
+      if (entry.context !== -1) {
+        return this.#walkBlock(records, entry.index, position, own, worst);
       }
-    }
-    return false;
-  }
-
-  /**
-   * Whether a write after `position` conflicts with a declaration of `rule`,
-   * which are its own declarations, or the declarations of its nested block.
-   *
-   * @param {BlockRecords} records
-   * @param {RuleRecord} rule
-   * @param {number} position
-   * @param {Set<string> | null} elements
-   * @return {boolean}
-   */
-  #ruleConflicts(records, rule, position, elements) {
-    if (rule.context === -1) {
+      // A rule without a block writes its declarations only.
+      let outcome = worst;
       for (
-        let declaration = firstDeclaration(records, rule.index);
-        declaration !== undefined;
+        let declaration = firstDeclaration(records, entry.index);
+        declaration !== undefined && outcome === MOVE_FREE;
         declaration = nextDeclaration(records, declaration)
       ) {
-        if (this.#conflictsWith(declaration, position, elements)) {
-          return true;
-        }
+        outcome = this.#walkDeclaration(declaration, position, own, outcome);
       }
-      return false;
+      return outcome;
     }
-    const { links } = records;
-    for (
-      let entry = links.firstChild(rule.index);
-      entry !== -1;
-      entry = links.nextSibling(entry)
-    ) {
-      const item = records.entry(entry);
-      if (
-        item.kind === DECLARATION &&
-        this.#conflictsWith(item, position, elements)
-      ) {
-        return true;
-      }
+    const crossing = crossingOf(entry);
+    if (crossing === BARRIER) return MOVE_BARRIER;
+    if (crossing === PASS) {
+      const reorders =
+        (entry.kind === AT_RULE_BLOCK || entry.kind === AT_RULE_STATEMENT) &&
+        this.atRules.reorders(entry, position);
+      return reorders ? Math.max(worst, MOVE_REORDER) : worst;
     }
-    return false;
+    if (entry.kind === DECLARATION) {
+      return this.#walkDeclaration(entry, position, keys, worst);
+    }
+    if (entry.kind === AT_RULE_BLOCK) {
+      return this.#walkBlock(records, entry.index, position, keys, worst);
+    }
+    return worst;
   }
 
   /**
-   * Entries that moved to `position` are written there now: each rule record
-   * writes its declarations under the element keys `elementKeysOf` gives it. Every
-   * entry only ever moves forward, so a later write to the same property
-   * is kept.
+   * Walks the live entries of a block in place, and stops at a barrier.
    *
    * @param {BlockRecords} records
-   * @param {(RuleRecord | DeclarationRecord)[]} entries
+   * @param {number} block the index of the block, or of the rule that nests
    * @param {number} position
+   * @param {readonly string[] | null} keys
+   * @param {number} worst
+   * @return {number}
    */
-  moveWrites(records, entries, position) {
+  #walkBlock(records, block, position, keys, worst) {
     const { links } = records;
-    for (const entry of entries) {
-      if (entry.kind === RULE) {
-        // `record` only reads the keys, so the record's own list is passed as is.
-        const keys = elementKeysOf(records, entry.index);
-        if (entry.context === -1) {
-          for (
-            let declaration = firstDeclaration(records, entry.index);
-            declaration !== undefined;
-            declaration = nextDeclaration(records, declaration)
-          ) {
-            this.record(declaration, position, keys);
-          }
-          continue;
-        }
-        for (
-          let item = links.firstChild(entry.index);
-          item !== -1;
-          item = links.nextSibling(item)
-        ) {
-          const declaration = records.entry(item);
-          if (declaration.kind === DECLARATION) {
-            this.record(declaration, position, keys);
-          }
-        }
-      } else {
-        this.record(entry, position);
-      }
+    let outcome = worst;
+    for (
+      let entry = links.firstChild(block);
+      entry !== -1 && outcome !== MOVE_BARRIER;
+      entry = links.nextSibling(entry)
+    ) {
+      outcome = this.#walkNode(
+        records,
+        records.entry(entry),
+        position,
+        keys,
+        outcome
+      );
     }
+    return outcome;
+  }
+
+  /**
+   * @param {DeclarationRecord} declaration
+   * @param {number} position
+   * @param {readonly string[] | null} keys
+   * @param {number} worst
+   * @return {number}
+   */
+  #walkDeclaration(declaration, position, keys, worst) {
+    // Once the move conflicts, a declaration cannot make it any worse.
+    if (worst !== MOVE_FREE) return worst;
+    return this.#conflictsWith(declaration, position, keys)
+      ? MOVE_CONFLICT
+      : MOVE_FREE;
   }
 }

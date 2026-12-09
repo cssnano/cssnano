@@ -1,4 +1,3 @@
-import { childEntriesOf } from '../../../src/ir/blockChildren.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import postcss from 'postcss';
@@ -7,16 +6,11 @@ import LastWriteIndex from '../../../src/merge/rules/lastWriteIndex.js';
 import { PropertyWrites } from '../../../src/ir/propertyWrites.js';
 import { isConflictingProp } from '../../../script/ir/lib/propertyRelations.js';
 import { PropertyNames } from '../../../src/ir/propertyTable.js';
-import { BlockRecords } from '../../../src/ir/blockRecords.js';
-import {
-  BlockRecord,
-  NO_AT_RULE,
-  NO_PRELUDE,
-  STYLESHEET,
-} from '../../../src/ir/blockRecord.js';
 import { createRunContext } from '../../../src/run/runContext.js';
 import MergeState from '../../../src/merge/rules/mergeState.js';
 import { ruleRecordOf, entryOf, buildTestRecords } from './liveRecords.js';
+
+/** @import {BlockRecords} from '../../../src/ir/blockRecords.js' */
 
 /** @param {string} prop */
 /** The keys of a property name, as a write index takes them. */
@@ -24,13 +18,6 @@ const names = new PropertyNames();
 const keys = (prop) => names.keysOf(prop);
 /** A declaration record holding the keys of a property name. */
 const decl = (prop) => ({ keys: keys(prop) });
-
-// Element keys for writes that may reach any element.
-const unknownElements = () => null;
-
-// Element keys of a rule record: its selectors.
-const keysOfSelectors = (record) =>
-  record.elementKeys?.list.length ? record.elementKeys.list : null;
 
 /**
  * The first node of `css`, with the records of its stylesheet.
@@ -55,12 +42,6 @@ function conflictsAfterWrite(written, queried) {
   index.record(decl(written), 1);
   return index.conflictsSince([decl(queried)], 0);
 }
-
-/** An arena for the index calls that read no nested block. */
-const noBlocks = new BlockRecords(
-  new BlockRecord(STYLESHEET, '', NO_AT_RULE, '', false, NO_PRELUDE),
-  false
-);
 
 // The index is an independent implementation of isConflictingProp, which stays
 // the definition of when two properties set the same underlying property.
@@ -196,55 +177,34 @@ test('last-write index: a known property conflicts with a later unknown write', 
 });
 
 /**
- * The live entries of the stylesheet of `css`, a rule's or an at-rule's
- * block being the entries of the at-rule itself.
+ * Whether a write after `position` conflicts with `width`, once a moved block
+ * that sets `width` is recorded at position 5.
  *
- * @param {string} css
+ * @param {number} position
+ * @return {boolean}
  */
-function entriesOfFirst(css) {
-  const { node, records } = firstNodeWithRecords(css);
-  return childEntriesOf(
-    records,
-    /** @type {BlockRecord} */ (entryOf(records, node)).index
-  );
-}
-
-test('last-write index: moveWrites makes the moved declarations count from the new position', () => {
+function movedBlockConflictsSince(position) {
+  const { node, records } = firstNodeWithRecords('@media print{width:1px}');
   const index = new LastWriteIndex();
   index.record(decl('color'), 1);
-  index.moveWrites(
-    noBlocks,
-    entriesOfFirst('@media print{width:1px}'),
-    5,
-    unknownElements
-  );
-  assert.equal(index.conflictsSince([decl('width')], 4), true);
-  assert.equal(index.conflictsSince([decl('width')], 5), false);
+  index.recordNode(records, entryOf(records, node), 5);
+  return index.conflictsSince([decl('width')], position);
+}
+
+test('last-write index: recordNode of a moved block counts its writes after a position before the new one', () => {
+  assert.equal(movedBlockConflictsSince(4), true);
 });
 
-test('last-write index: moveWrites keeps a later write to the same property', () => {
+test('last-write index: recordNode of a moved block does not count its writes at its new position', () => {
+  assert.equal(movedBlockConflictsSince(5), false);
+});
+
+test('last-write index: recordNode of a moved block keeps a later write to the same property', () => {
+  const { node, records } = firstNodeWithRecords('@media print{color:red}');
   const index = new LastWriteIndex();
   index.record(decl('color'), 7);
-  index.moveWrites(
-    noBlocks,
-    entriesOfFirst('@media print{color:red}'),
-    3,
-    unknownElements
-  );
+  index.recordNode(records, entryOf(records, node), 3);
   assert.equal(index.conflictsSince([decl('color')], 6), true);
-});
-
-test('last-write index: moveWrites records a rule entry under the element keys of its rule', () => {
-  const { records } = firstNodeWithRecords('h1{color:red}');
-  const index = new LastWriteIndex();
-  index.moveWrites(
-    records,
-    childEntriesOf(records, records.root.index),
-    5,
-    keysOfSelectors
-  );
-  assert.equal(index.conflictsSince([decl('color')], 4, ['h2']), false);
-  assert.equal(index.conflictsSince([decl('color')], 4, ['h1']), true);
 });
 
 test('property writes: lastConflict returns the position of the newest conflicting write', () => {
@@ -264,7 +224,7 @@ test('last-write index: recordNode records declarations inside @media, @supports
   ]) {
     const { node, records } = firstNodeWithRecords(css);
     const index = new LastWriteIndex();
-    index.recordNode(records, entryOf(records, node), 1, unknownElements);
+    index.recordNode(records, entryOf(records, node), 1);
     assert.equal(index.conflictsSince([decl('color')], 0), true, css);
     assert.equal(index.conflictsSince([decl('width')], 0), false, css);
   }
@@ -275,7 +235,7 @@ test('last-write index: recordNode records declarations of nested rules', () => 
     '.a{width:1px;& .b{color:red}}'
   );
   const index = new LastWriteIndex();
-  index.recordNode(records, entryOf(records, node), 1, unknownElements);
+  index.recordNode(records, entryOf(records, node), 1);
   assert.equal(index.conflictsSince([decl('color')], 0), true);
 });
 
@@ -284,7 +244,7 @@ test('last-write index: recordNode given the record of a rule that holds a block
     '.a{width:1px;& .b{color:red}}'
   );
   const index = new LastWriteIndex();
-  index.recordNode(records, ruleRecordOf(records, node), 1, unknownElements);
+  index.recordNode(records, ruleRecordOf(records, node), 1);
   assert.equal(index.conflictsSince([decl('color')], 0), true);
 });
 
@@ -297,7 +257,7 @@ test('last-write index: recordNode treats an at-rule it cannot analyse as a barr
   ]) {
     const { node, records } = firstNodeWithRecords(css);
     const index = new LastWriteIndex();
-    index.recordNode(records, entryOf(records, node), 1, unknownElements);
+    index.recordNode(records, entryOf(records, node), 1);
     assert.equal(index.conflictsSince([decl('width')], 0), true, css);
   }
 });
@@ -305,14 +265,14 @@ test('last-write index: recordNode treats an at-rule it cannot analyse as a barr
 test('last-write index: recordNode ignores a @layer statement, which sets only the layer order', () => {
   const { node, records } = firstNodeWithRecords('@layer base,theme;');
   const index = new LastWriteIndex();
-  index.recordNode(records, entryOf(records, node), 1, unknownElements);
+  index.recordNode(records, entryOf(records, node), 1);
   assert.equal(index.conflictsSince([decl('width')], 0), false);
 });
 
 test('last-write index: recordNode ignores comments', () => {
   const { node, records } = firstNodeWithRecords('/* note */');
   const index = new LastWriteIndex();
-  index.recordNode(records, entryOf(records, node), 1, unknownElements);
+  index.recordNode(records, entryOf(records, node), 1);
   assert.equal(index.conflictsSince([decl('color')], 0), false);
 });
 

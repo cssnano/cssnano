@@ -336,6 +336,40 @@ test(
   )
 );
 
+test(
+  // The `div` block joins the `print` block above it, so the join records its
+  // nested `color`, keyed by `div`. The last block's `span{color:green}` then
+  // crosses only writes for other elements and moves up into the first block.
+  // A `div` block that joined nothing is recorded by the sweep, so it would
+  // not test what the join records.
+  'should move an equal @media block up past a joined block whose nested declarations apply only to another element',
+  processCSS(
+    '@media (min-width:1px){span{top:0}}@media print{a{top:0}}@media print{div{@media (x){color:red}}}@media (min-width:1px){span{color:green}}',
+    '@media (min-width:1px){span{top:0;color:green}}@media print{a{top:0}div{@media (x){color:red}}}'
+  )
+);
+
+test(
+  // The first block moves down past `span{color:green}` into the second. Its
+  // nested `color` counts under `div`, so the `span` rule does not block it.
+  // The second block's `span` declaration does not override the nested
+  // `color`, so the answer comes from the moved writes alone.
+  'should move an equal @media block down past a rule it does not conflict with once its nested declarations are keyed by element',
+  processCSS(
+    '@media (min-width:1px){div{@media (x){color:red}}}span{color:green}@media (min-width:1px){span{color:blue}}',
+    'span{color:green}@media (min-width:1px){div{@media (x){color:red}}span{color:blue}}'
+  )
+);
+
+test(
+  // The crossed rule targets `div`, the same element as the nested `color`,
+  // so the move stays refused and the output is the input.
+  'should keep an equal @media block in place when it crosses a rule for the element its nested declaration targets',
+  passthroughCSS(
+    '@media (min-width:1px){div{@media (x){color:red}}}div{color:green}@media (min-width:1px){div{color:blue}}'
+  )
+);
+
 test('should produce the same output when equal @media blocks joined downward are processed again', async () => {
   const once = await postcss([plugin]).process(
     '@media print{.a{color:red}}.x{top:0}@media print{.b{top:2px}}',

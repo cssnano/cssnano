@@ -7,6 +7,14 @@ import type { DeclarationRecord } from '../../ir/declarationRecord.js';
 /** @import {BlockRecord, NodeEntry} from '../../ir/blockRecord.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 /** @import {DeclarationRecord} from '../../ir/declarationRecord.js' */
+/** A move past the siblings and its nodes finds nothing that stops it. */
+export declare const MOVE_FREE = 0;
+/** A write after the position conflicts with a declaration the move carries. */
+export declare const MOVE_CONFLICT = 1;
+/** A transparent at-rule that the move would carry past another of its kind. */
+export declare const MOVE_REORDER = 2;
+/** A barrier inside the nodes the move carries, which no move may cross. */
+export declare const MOVE_BARRIER = 3;
 /**
  * A table of the latest position at which each property was declared among
  * the children of one parent, visited in sweep order. It tells whether a
@@ -58,26 +66,18 @@ export default class LastWriteIndex {
      */
     conflictsSince(declarations: DeclarationRecord[], position: number, elements?: Iterable<string> | null): boolean;
     /**
-     * `conflictsSince` for entries that move with their rules: rule records,
-     * whose declarations take the keys `elementKeysOf` gives, and bare declarations,
-     * which count every write. Unknown keys count every write.
+     * The worst outcome of moving `node` past `position`, as `recordNode` would
+     * record it there: a barrier at any depth, a transparent at-rule that moves
+     * past another of its kind, a write that conflicts with a declaration it
+     * carries, or none of these. A barrier among the siblings past `position`
+     * counts as a conflict, which no override excuses, so the walk still finds a
+     * reorder or barrier inside `node`.
      *
      * @param {BlockRecords} records
-     * @param {(RuleRecord | DeclarationRecord)[]} entries
+     * @param {DeclarationRecord | RuleRecord | BlockRecord | NodeEntry} node
      * @param {number} position
-     * @return {boolean}
+     * @return {number} one of the `MOVE_*` outcomes
      */
-    conflictsSinceIn(records: BlockRecords, entries: (RuleRecord | DeclarationRecord)[], position: number): boolean;
-    /**
-     * Entries that moved to `position` are written there now: each rule record
-     * writes its declarations under the element keys `elementKeysOf` gives it. Every
-     * entry only ever moves forward, so a later write to the same property
-     * is kept.
-     *
-     * @param {BlockRecords} records
-     * @param {(RuleRecord | DeclarationRecord)[]} entries
-     * @param {number} position
-     */
-    moveWrites(records: BlockRecords, entries: (RuleRecord | DeclarationRecord)[], position: number): void;
+    conflictsSinceNode(records: BlockRecords, node: DeclarationRecord | RuleRecord | BlockRecord | NodeEntry, position: number): number;
 }
 //# sourceMappingURL=lastWriteIndex.d.ts.map

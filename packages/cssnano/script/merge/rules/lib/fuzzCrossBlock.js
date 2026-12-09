@@ -27,6 +27,9 @@ const rules = [
   '.e{top:0}',
   '.a{color:blue}',
   '.d{left:0}',
+  'h1{color:red}',
+  'p{top:0}',
+  'p::before{color:red}',
 ];
 // Items of a rule that has nested rules. A declaration after a nested rule
 // is a CSSNestedDeclarations rule, so moving or merging a nested rule across
@@ -39,8 +42,10 @@ const nestedItems = [
   'color:red;',
   'color:blue;',
   'top:0;',
+  '@media print{&{top:0}}',
+  '@media print{color:red}',
 ];
-const nestedParents = ['.p', '.q'];
+const nestedParents = ['.p', '.q', 'p'];
 // At-rule names are ASCII case-insensitive, so every spelling is a keyframes
 // rule. Its keyframe selectors repeat and share declarations on purpose: merging
 // them would make `from,to{…}` or repeat a selector, which is never needed.

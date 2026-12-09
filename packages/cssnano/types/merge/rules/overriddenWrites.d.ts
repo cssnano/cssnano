@@ -1,6 +1,5 @@
 import type MergeState from './mergeState.js';
 import type { BlockRecord } from '../../ir/blockRecord.js';
-import type { DeclarationRecord } from '../../ir/declarationRecord.js';
 import type { RuleRecord } from '../../ir/ruleRecord.js';
 /**
  * Whether a down-move of `earlier` to `later` may cross the writes between
@@ -11,8 +10,7 @@ import type { RuleRecord } from '../../ir/ruleRecord.js';
  * @param {MergeState} mergeState
  * @param {BlockRecord | RuleRecord} earlier
  * @param {BlockRecord} later
- * @param {(RuleRecord | DeclarationRecord)[]} moved the entries of `earlier`
  * @return {boolean}
  */
-export declare function overriddenBetween(mergeState: MergeState, earlier: BlockRecord | RuleRecord, later: BlockRecord, moved: (RuleRecord | DeclarationRecord)[]): boolean;
+export declare function overriddenBetween(mergeState: MergeState, earlier: BlockRecord | RuleRecord, later: BlockRecord): boolean;
 //# sourceMappingURL=overriddenWrites.d.ts.map

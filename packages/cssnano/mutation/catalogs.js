@@ -182,6 +182,13 @@ export const catalogs = [
   },
   {
     url: new URL(
+      './merge/rules/mutation-catalog-move-check.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
+    url: new URL(
       './merge/rules/mutation-catalog-selector-writers.js',
       import.meta.url
     ),
@@ -241,6 +248,12 @@ const mergeSelectorWriters = {
   allowUnkilled: false,
   catalogs: [catalogUrl('./merge/rules/mutation-catalog-selector-writers.js')],
 };
+// The move check's mutants must all die under the rules' own tests.
+const mergeMoveCheck = {
+  check: 'test',
+  allowUnkilled: false,
+  catalogs: [catalogUrl('./merge/rules/mutation-catalog-move-check.js')],
+};
 // The cache mutants must all die under the rules' own tests: a survivor is a
 // stale read the tests do not see.
 const mergeCache = {
@@ -265,12 +278,14 @@ export const groups = {
   'merge-duplicates': [mergeDuplicates],
   'merge-selector-writers': [mergeSelectorWriters],
   'merge-cache': [mergeCache],
+  'merge-move-check': [mergeMoveCheck],
   'merge-links': [mergeLinks],
   merge: [
     mergeRules,
     mergeDuplicates,
     mergeSelectorWriters,
     mergeCache,
+    mergeMoveCheck,
     mergeLinks,
   ],
 };
