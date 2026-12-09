@@ -1,0 +1,18 @@
+Properties affected by this transform can accept their arguments in an
+arbitrary order. This module normalizes that order, facilitating
+easier de-duplication.
+
+## Properties
+
+- `animation`, `-webkit-animation`
+- `border` and its physical and flow-relative side shorthands (`border-top`, `border-block-start`, ...)
+- `box-shadow`
+- `column-rule`
+- `columns`
+- `flex-flow`
+- `font-synthesis`
+- `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
+- `list-style`
+- `outline`
+- `text-emphasis`, `text-emphasis-style`, `-webkit-text-emphasis`, `-webkit-text-emphasis-style`
+- `transition`, `-webkit-transition`

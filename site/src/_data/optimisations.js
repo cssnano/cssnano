@@ -14,7 +14,6 @@ import { editorialOptimisations } from './editorialOptimisations.js';
  * @property {string} plugin Plugin identifier.
  * @property {string} shortName Display identifier.
  * @property {string} shortDescription Display name.
- * @property {string} longDescription
  * @property {string} inputExample
  * @property {string} outputExample
  * @property {string} [safe] Reason this optimisation may be unsafe.

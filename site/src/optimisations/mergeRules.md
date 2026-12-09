@@ -1,0 +1,1 @@
+Merges rules by selectors & overlapping property/value pairs. Rules with the same selector, and `@media`, `@supports` or `@container` blocks with the same condition, also merge across rules in between that set none of the same properties. Set `options: { merge: { rules: false } }` to turn it off.
