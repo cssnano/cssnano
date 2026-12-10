@@ -644,6 +644,11 @@ cssnano@10.1.0:
     - join-media-blocks
     - keep-rules-around-unknown-at-rules
     - keep-unknown-keyframes-like-at-rules
+cssnano@10.1.1:
+  dir: packages/cssnano
+  intents:
+    - merge-more-blocks-across-rules
+    - ordered-values-emphasis-font-synthesis
 cssnano@8.0.10:
   dir: packages/cssnano
   intents:
