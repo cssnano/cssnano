@@ -24,7 +24,7 @@
 
   `postcss-ordered-values` now normalizes unordered declarations for `text-emphasis`, `text-emphasis-style` (including `-webkit-text-emphasis` and `-webkit-text-emphasis-style`), and `font-synthesis` into canonical spec order.
 
-  In `border`, its side and logical shorthands, `outline`, `column-rule`, `box-shadow`, and `text-emphasis`, cssnano now reorders only real colors (valid hex colors, color functions, named and system colors, `currentcolor` and leaves values with other words, such as vendor color keywords like `-webkit-focus-ring-color` or `invert`, as written. cssnano no longer considers a function named like a width keyword, such as `thin(1)` a border width.
+  In `border`, its side and logical shorthands, `outline`, `column-rule`, `box-shadow`, and `text-emphasis`, cssnano now reorders only real colors (valid hex colors, color functions, named and system colors, `currentcolor`) and leaves values with other words, such as vendor color keywords like `-webkit-focus-ring-color` or `invert`, as written. cssnano no longer considers a function named like a width keyword, such as `thin(1)`, a border width.
 
 ## 10.1.0
 
@@ -48,7 +48,7 @@
 
 - fix(cssnano): match `@keyframes` and `@counter-style` exactly
 
-  discardUnused, reduceIdents and mergeIdents transformations no longer treat an unknown at-rule whose name merely contains `keyframes` or `counter-style`, such as `@my-keyframes` or `@my-counter-style`, as defining keyframes or a counter style, so discardUnused no longer removes it. 
+  discardUnused, reduceIdents and mergeIdents transformations no longer treat an unknown at-rule whose name merely contains `keyframes` or `counter-style`, such as `@my-keyframes` or `@my-counter-style`, as defining keyframes or a counter style, so discardUnused no longer removes it.
 
 ## 10.0.2
 
@@ -671,7 +671,7 @@
 
 ### Patch Changes
 
-- fix: updae browserslist, mdn-data, autoprefixer
+- fix: update browserslist, mdn-data, autoprefixer
 
 - fix(postcss-svgo): better decode encoded SVG
 
@@ -709,7 +709,7 @@
 
 - perf(postcss-minify-selectors): avoid quadratic selector scanning
 
-- pef(stylehacks): avoid rescanning the nodes when checking for compatibility hacks
+- perf(stylehacks): avoid rescanning the nodes when checking for compatibility hacks
 
 ## 9.0.0
 
@@ -815,7 +815,7 @@
 
 ### Patch Changes
 
-- fix(postcss-svgo): encode chracters in the correct order
+- fix(postcss-svgo): encode characters in the correct order
 
 - fix(postcss-svgo): do not roll our own URI encoding
 
@@ -1071,7 +1071,7 @@
 
 ### Patch Changes
 
-- 83d3268: chore: update autoprefixer and browerslist
+- 83d3268: chore: update autoprefixer and browserslist
   - cssnano-preset-default@6.0.5
 
 ## 6.0.4
@@ -1108,7 +1108,7 @@
 
 ### Patch Changes
 
-- chore: updage postcss-calc to version 9
+- chore: update postcss-calc to version 9
 - fix(postcss-merge-rules): do not merge nested rules
 - Updated dependencies
   - cssnano-preset-default@6.0.1
@@ -1130,7 +1130,7 @@
 
 ### Patch Changes
 
-- fix(postcsss-reduce-initial): fix mask-repeat conversion
+- fix(postcss-reduce-initial): fix mask-repeat conversion
   fix(postcss-colormin): don't minify colors in src declarations
   fix(postcss-merge-rules): do not merge conflicting flex and border properties
 - Updated dependencies
@@ -1287,7 +1287,7 @@
   The getMatch function allows nested arrays to emulate a map.
   It is better to replace this function with a regular Map().
   It's unlikely this function is used outside of cssnano as it requires
-  a very specific nested array struture.
+  a very specific nested array structure.
 
 - fix: update postcss-calc to 8.2
 
@@ -2096,7 +2096,7 @@ the actual release.
 
 ## 1.2.0
 
-- Better support for merging properties without the existance of a shorthand
+- Better support for merging properties without the existence of a shorthand
   override.
 - Can now 'merge forward' adjacent rules as well as the previous 'merge behind'
   behaviour, leading to better compression.
