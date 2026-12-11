@@ -200,7 +200,7 @@
     "@webref/css": "catalog:",
     "autoprefixer": "catalog:",
     "caniuse-api": "^4.0.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.1.0",
     "mdn-data": "catalog:",
     "postcss": "catalog:",
     "postcss-font-magician": "^4.0.0",
