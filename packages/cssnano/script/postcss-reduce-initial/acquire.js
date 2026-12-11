@@ -46,6 +46,21 @@ function applyKnownCorrections(groupedData) {
   // the browser versions covered by this plugin.
   delete groupedData.toInitial['color-interpolation-filters'];
 
+  // MDN lists the wrong initial value for these properties, so `initial`
+  // became a different value, or an invalid one. Use the value each spec
+  // defines (SVG 2, Filter Effects 1, CSS Speech 1, CSS Sizing 3, CSS Fonts 4).
+  groupedData.fromInitial['stop-opacity'] = '1';
+  groupedData.fromInitial['flood-opacity'] = '1';
+  groupedData.fromInitial['speak-as'] = 'normal';
+  groupedData.fromInitial['min-inline-size'] = 'auto';
+  groupedData.fromInitial['min-block-size'] = 'auto';
+  groupedData.fromInitial['font-synthesis-position'] = 'auto';
+
+  // CSS Overflow 3 defines the initial value as `visible`, which is no shorter
+  // than `initial`, so `initial` stays.
+  delete groupedData.fromInitial['overflow-block'];
+  delete groupedData.fromInitial['overflow-inline'];
+
   groupedData.toInitial = Object.fromEntries(
     Object.entries(groupedData.toInitial).toSorted(([a], [b]) =>
       a.localeCompare(b)
