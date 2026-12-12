@@ -11,6 +11,7 @@ easier de-duplication.
 - `columns`
 - `flex-flow`
 - `font-synthesis`
+- `font-variant-east-asian`, `font-variant-ligatures`
 - `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
 - `list-style`
 - `outline`
