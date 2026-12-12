@@ -155,6 +155,70 @@ test(
   processCSS('h1{min-height:initial}', 'h1{min-height:auto}', defaultTargets)
 );
 
+// mdn-data lists the wrong initial value for these properties, so the expected
+// values come from each property's spec.
+describe('Initial values corrected from the specs', () => {
+  test(
+    'stop-opacity: initial => stop-opacity: 1 (SVG 2)',
+    processCSS(
+      'stop{stop-opacity:initial}',
+      'stop{stop-opacity:1}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'flood-opacity: initial => flood-opacity: 1 (Filter Effects 1)',
+    processCSS(
+      'feFlood{flood-opacity:initial}',
+      'feFlood{flood-opacity:1}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'speak-as: initial => speak-as: normal (CSS Speech 1)',
+    processCSS('a{speak-as:initial}', 'a{speak-as:normal}', defaultTargets)
+  );
+
+  test(
+    'min-inline-size: initial => min-inline-size: auto (CSS Sizing 3)',
+    processCSS(
+      'h1{min-inline-size:initial}',
+      'h1{min-inline-size:auto}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'min-block-size: initial => min-block-size: auto (CSS Sizing 3)',
+    processCSS(
+      'h1{min-block-size:initial}',
+      'h1{min-block-size:auto}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'font-synthesis-position: initial => font-synthesis-position: auto (CSS Fonts 4)',
+    processCSS(
+      'a{font-synthesis-position:initial}',
+      'a{font-synthesis-position:auto}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'overflow-block: initial is kept, the initial value visible is not shorter',
+    passthroughCSS('div{overflow-block:initial}', defaultTargets)
+  );
+
+  test(
+    'overflow-inline: initial is kept, the initial value visible is not shorter',
+    passthroughCSS('div{overflow-inline:initial}', defaultTargets)
+  );
+});
+
 /* The correct initial value is `repeat`,
    but MDN has the wrong data so  */
 test(
