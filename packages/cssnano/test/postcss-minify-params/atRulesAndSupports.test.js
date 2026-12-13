@@ -30,7 +30,7 @@ describe('Normalise @supports queries', () => {
     'should normalise @supports with multiple conditions',
     processCSS(
       '@supports ((text-align-last: justify) or (-moz-text-align-last: justify)) {}',
-      '@supports((text-align-last:justify) or (-moz-text-align-last:justify)) {}'
+      '@supports(text-align-last:justify) or (-moz-text-align-last:justify) {}'
     )
   );
 
@@ -59,7 +59,7 @@ describe('Normalise @supports queries', () => {
     'should minimize custom properties with multiple conditions',
     processCSS(
       '@supports ((--foo:  ) or (--bar: green )){html{background:green}}',
-      '@supports((--foo: ) or (--bar:green)){html{background:green}}'
+      '@supports(--foo: ) or (--bar:green){html{background:green}}'
     )
   );
 
@@ -67,7 +67,7 @@ describe('Normalise @supports queries', () => {
     'should preserve the empty custom-property fallback space only',
     processCSS(
       '@supports ((--empty:  ) or (--value: green )) {}',
-      '@supports((--empty: ) or (--value:green)) {}'
+      '@supports(--empty: ) or (--value:green) {}'
     )
   );
 
@@ -139,6 +139,67 @@ describe('Normalise @supports queries', () => {
   test(
     'should strip whitespace after uppercase @SUPPORTS when prelude begins with parenthesis',
     processCSS('@SUPPORTS (display: flex) {}', '@SUPPORTS(display:flex) {}')
+  );
+
+  test(
+    'should drop parentheses around a nested or chain in @supports',
+    processCSS(
+      '@supports (transform-style: preserve-3d) or ((-moz-transform-style: preserve-3d) or ((-o-transform-style: preserve-3d) or (-webkit-transform-style: preserve-3d))) {}',
+      '@supports(transform-style:preserve-3d) or (-moz-transform-style:preserve-3d) or (-o-transform-style:preserve-3d) or (-webkit-transform-style:preserve-3d) {}'
+    )
+  );
+
+  test(
+    'should drop parentheses around a nested and chain in @supports',
+    processCSS(
+      '@supports (display: grid) and ((color: red) and (background: blue)) {}',
+      '@supports(display:grid) and (color:red) and (background:blue) {}'
+    )
+  );
+
+  test(
+    'should drop doubled parentheses around a feature in @supports',
+    processCSS('@supports ((display: grid)) {}', '@supports(display:grid) {}')
+  );
+
+  test(
+    'should drop parentheses around a lone not condition in @supports',
+    processCSS(
+      '@supports (not (display: grid)) {}',
+      '@supports not (display:grid) {}'
+    )
+  );
+
+  test(
+    'should keep parentheses around an or chain after not in @supports, because not binds to one parenthesised condition',
+    processCSS(
+      '@supports not ((display: grid) or (display: flex)) {}',
+      '@supports not ((display:grid) or (display:flex)) {}'
+    )
+  );
+
+  test(
+    'should keep parentheses around an or chain inside an and chain in @supports, because and and or cannot mix at one level',
+    processCSS(
+      '@supports (display: grid) and ((color: red) or (color: blue)) {}',
+      '@supports(display:grid) and ((color:red) or (color:blue)) {}'
+    )
+  );
+
+  test(
+    'should keep parentheses around a not condition inside an or chain in @supports, because or must be followed by a parenthesised condition',
+    processCSS(
+      '@supports (display: flex) or (not (display: grid)) {}',
+      '@supports(display:flex) or (not (display:grid)) {}'
+    )
+  );
+
+  test(
+    'should keep the parentheses of a feature in @supports, because a feature needs them',
+    processCSS(
+      '@supports (width: calc(1px + 2px)) {}',
+      '@supports(width:calc(1px + 2px)) {}'
+    )
   );
 });
 
