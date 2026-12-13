@@ -5,6 +5,7 @@ import minifyMediaAll, {
   dropRedundantRangeFeatures,
   lowercaseMediaNames,
 } from './media.js';
+import { dropRedundantSupportsParens } from './supports.js';
 import {
   minifyAspectRatios,
   minifyWhitespace,
@@ -102,6 +103,9 @@ export default function reduceParams(legacy, ruleName, buffer) {
   if (ruleName === 'media') {
     dropRedundantRangeFeatures(structure, queries, changes);
     lowercaseMediaNames(structure, queries, changes);
+  }
+  if (ruleName === 'supports') {
+    dropRedundantSupportsParens(structure, ancestry, changes);
   }
   minifyWhitespace(structure, ancestry, changes);
   minifyAspectRatios(ruleName === 'supports', structure, ancestry, changes);
