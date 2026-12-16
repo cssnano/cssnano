@@ -71,7 +71,7 @@ function listLength(tokenLists, ids) {
 // linear in the rules, at the cost of joins with farther groups. A group that
 // fails the subset check counts too: otherwise a run of such groups would make
 // the walk quadratic.
-export const GROUP_REACH = 2;
+const GROUP_REACH = 2;
 
 /**
  * @typedef {object} Group
