@@ -76,6 +76,17 @@ describe('built presets return plugins', () => {
     assert.equal(result.css, 'a{border-radius:.5em ;}');
   });
 
+  test('keeps the line breaks, indentation and spaces of a rule, because whitespace normalization and rawCache are disabled (#832)', async () => {
+    const css = 'body {\n  background-color: red;\n}\n';
+    const result = await postcss(
+      defaultPreset({
+        browserslist: { query: testTargets },
+        disable: ['normalizeWhitespace', 'rawCache'],
+      })
+    ).process(css, { from: undefined });
+    assert.equal(result.css, css);
+  });
+
   test('disabling uniqueSelectors keeps the duplicate selector that the preset removes', async () => {
     const css = 'a,a{color:red}';
     const kept = await postcss(
