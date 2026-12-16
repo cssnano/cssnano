@@ -27,6 +27,19 @@ function omitTrailingZeros(lengths) {
 }
 
 /**
+ * Two to four lengths that are contiguous in the argument. The lengths are one
+ * component, so a color or inset cannot split them.
+ *
+ * @param {import('../lib/tokenize.js').Term[]} arg
+ * @param {import('../lib/tokenize.js').Term[]} lengths
+ */
+function isLengthRun(arg, lengths) {
+  if (lengths.length < 2 || lengths.length > 4) return false;
+  const first = arg.indexOf(lengths[0]);
+  return lengths.every((term, index) => arg[first + index] === term);
+}
+
+/**
  * @param {import('../lib/tokenize.js').Term[][]} args
  * @return {import('../lib/tokenize.js').Term[][] | null}
  */
@@ -73,7 +86,7 @@ function normalize(args) {
       }
     }
 
-    if (val.length < 2 || val.length > 4 || state.color.length > 1) {
+    if (!isLengthRun(arg, val) || state.color.length > 1) {
       return null;
     }
 

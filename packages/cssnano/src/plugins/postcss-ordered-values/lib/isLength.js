@@ -1,5 +1,5 @@
 import cssnanoUtils from '#utils';
-import { parseMath } from './isTime.js';
+import { parseMath } from './mathType.js';
 import { isDimension, isFunction, isNumber, name } from './tokenize.js';
 
 const { asciiLowerCase, lengthUnits, mathFunctions, vendorUnprefixed } =

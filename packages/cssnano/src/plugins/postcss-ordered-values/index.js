@@ -5,6 +5,7 @@ import {
   tokenizeValue,
 } from './lib/tokenize.js';
 import { normalizeGridColumnRow } from './rules/grid.js';
+import keywordGroups from './rules/keywordGroups.json' with { type: 'json' };
 import animation from './rules/animation.js';
 import { normalizeBorder, normalizeOutline } from './rules/border.js';
 import boxShadow from './rules/boxShadow.js';
@@ -91,29 +92,7 @@ const rules = new Map([
       ['nowrap', 'wrap', 'wrap-reverse'],
     ]),
   ],
-  [
-    'font-synthesis',
-    keywordRule([['weight'], ['style'], ['small-caps'], ['position']]),
-  ],
-  [
-    'font-variant-east-asian',
-    keywordRule([
-      ['jis78', 'jis83', 'jis90', 'jis04', 'simplified', 'traditional'],
-      ['full-width', 'proportional-width'],
-      ['ruby'],
-    ]),
-  ],
-  [
-    'font-variant-ligatures',
-    keywordRule([
-      ['common-ligatures', 'no-common-ligatures'],
-      ['discretionary-ligatures', 'no-discretionary-ligatures'],
-      ['historical-ligatures', 'no-historical-ligatures'],
-      ['contextual', 'no-contextual'],
-    ]),
-  ],
   ['text-emphasis-style', keywordRule([emphasisFills, emphasisShapes])],
-  ['grid-auto-flow', keywordRule([['row', 'column'], ['dense']])],
   ['grid-column', gridLineRule],
   ['grid-row', gridLineRule],
   ['grid-row-start', gridLonghandRule],
@@ -125,6 +104,9 @@ const rules = new Map([
   ['text-emphasis', byTerms(normalizeTextEmphasis)],
 ]);
 for (const property of borderLikeProperties) rules.set(property, borderRule);
+for (const [property, groups] of Object.entries(keywordGroups)) {
+  rules.set(property, keywordRule(groups));
+}
 
 /**
  * The reducer of one rule. A value with fewer than two terms, a comment, a bad

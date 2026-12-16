@@ -1,13 +1,12 @@
 import type { CSSToken } from '@csstools/css-tokenizer';
 export type Term = {
-    raw: string;
     tokens: import('@csstools/css-tokenizer').CSSToken[];
 };
 /**
- * A raw top-level component. Its source is intentionally never reserialized:
- * CSS escapes and malformed-but-tokenizable input must survive a rewrite.
+ * A top-level component of a value, kept as its tokens so that CSS escapes
+ * and malformed-but-tokenizable input survive a rewrite.
  *
- * @typedef {{ raw: string, tokens: import('@csstools/css-tokenizer').CSSToken[] }} Term
+ * @typedef {{ tokens: import('@csstools/css-tokenizer').CSSToken[] }} Term
  */
 /** @param {Term} term */
 declare function name(term: Term): string;
@@ -31,8 +30,7 @@ declare function isPercentage(term: Term): boolean;
 declare function isDelim(term: Term, char?: string): boolean;
 /**
  * Splits the tokens of a declaration at top-level whitespace, commas, and
- * structural slashes. A term's raw text is the text of its tokens, so terms
- * built from tokens an earlier stage made still read back as their text.
+ * structural slashes.
  *
  * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} value the tokens of the value
  * @return {{ arguments: Term[][], terms: Term[], abort: boolean }}

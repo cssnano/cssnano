@@ -55,6 +55,9 @@ function isGridLine(line) {
   if (kinds.includes('auto')) return line.length === 1;
 
   if (kinds.includes('span')) {
+    // The integer and the name are one component, so span cannot split them.
+    if (line.length === 3 && kinds[1] === 'span') return false;
+
     const integerCount = kinds.filter((kind) => kind === 'integer').length;
     const identCount = kinds.filter((kind) => kind === 'ident').length;
     if (

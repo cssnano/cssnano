@@ -8,12 +8,10 @@ import {
   reservedIdentKeywords,
   argumentTokens,
 } from '../lib/tokenize.js';
-import { easingKeywords, easingFunctionNames } from '../lib/easingSets.js';
+import { isEasingFunction } from '../lib/easingSets.js';
 import classifyTime from '../lib/isTime.js';
 
 // animation: [ none | <keyframes-name> ] || <time> || <single-timing-function> || <time> || <single-animation-iteration-count> || <single-animation-direction> || <single-animation-fill-mode> || <single-animation-play-state>
-const timingFunctions = new Set([...easingFunctionNames, 'frames']);
-const timingKeywords = easingKeywords;
 
 const directions = new Set([
   'normal',
@@ -29,9 +27,9 @@ const playStates = new Set(['running', 'paused']);
  * @return {boolean}
  */
 const isTimingFunction = (value, node) => {
+  // The legacy frames() function is still accepted here, unlike in transition.
   return (
-    (isFunction(node) && timingFunctions.has(value)) ||
-    (isIdent(node) && timingKeywords.has(value))
+    isEasingFunction(node, value) || (isFunction(node) && value === 'frames')
   );
 };
 /** @param {string} value @param {import('../lib/tokenize.js').Term} node */

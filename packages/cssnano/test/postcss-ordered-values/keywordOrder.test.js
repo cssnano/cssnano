@@ -97,3 +97,18 @@ describe('font-variant-ligatures order', () => {
     )
   );
 });
+
+describe('font-variant-numeric order', () => {
+  test(
+    'orders one keyword from each of the five groups into grammar order',
+    processCSS(
+      'p{font-variant-numeric:slashed-zero ordinal stacked-fractions tabular-nums oldstyle-nums}',
+      'p{font-variant-numeric:oldstyle-nums tabular-nums stacked-fractions ordinal slashed-zero}'
+    )
+  );
+
+  test(
+    'leaves lining-nums oldstyle-nums in place because two figure keywords make the value invalid',
+    passthroughCSS('p{font-variant-numeric:lining-nums oldstyle-nums}')
+  );
+});

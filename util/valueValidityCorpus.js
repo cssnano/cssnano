@@ -167,6 +167,13 @@ export const syntheticCorpus = {
     'grid-column:header / footer',
     '-webkit-box-shadow:red 1px 1px',
     'border:solid calc(1px + 1px) red',
+    'box-shadow:1px red 1px',
+    'box-shadow:1px inset 1px red',
+    'box-shadow:1px 1px red 2px',
+    'grid-column:2 span foo',
+    'grid-row:foo span 2',
+    'text-emphasis:filled red dot',
+    'text-emphasis:dot red open',
   ]
     .map((declaration) => `a{${declaration}}`)
     .join('\n'),

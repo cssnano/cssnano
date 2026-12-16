@@ -13,6 +13,11 @@ import {
   serialize as serializeEasingFunctions,
   validate as validateEasingFunctions,
 } from './lib/webrefEasingFunctions.js';
+import {
+  buildKeywordGroups,
+  serialize as serializeKeywordGroups,
+  validate as validateKeywordGroups,
+} from './lib/webrefKeywordGroups.js';
 
 /**
  * @param {{ webref: any }} inputs
@@ -23,6 +28,8 @@ export function acquire({ webref }) {
   validateEasingFunctions(easing);
   const cssWide = buildCssWideKeywords(webref);
   validateCssWideKeywords(cssWide);
+  const keywordGroups = buildKeywordGroups(webref);
+  validateKeywordGroups(keywordGroups);
 
   return {
     files: {
@@ -30,9 +37,12 @@ export function acquire({ webref }) {
         serializeEasingFunctions(easing),
       'src/plugins/postcss-ordered-values/rules/cssWideKeywords.json':
         serializeCssWideKeywords(cssWide),
+      'src/plugins/postcss-ordered-values/rules/keywordGroups.json':
+        serializeKeywordGroups(keywordGroups),
     },
     summary:
-      `${easing.functions.length} easing functions and ` +
-      `${cssWide.keywords.length} CSS-wide keywords`,
+      `${easing.functions.length} easing functions, ` +
+      `${cssWide.keywords.length} CSS-wide keywords and ` +
+      `${Object.keys(keywordGroups).length} keyword group lists`,
   };
 }

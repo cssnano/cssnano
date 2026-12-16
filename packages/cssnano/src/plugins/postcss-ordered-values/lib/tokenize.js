@@ -1,7 +1,6 @@
 import cssnanoUtils from '#utils';
 import cssWideKeywords from '../rules/cssWideKeywords.json' with { type: 'json' };
 import { comma, whitespace } from '../../../values/punctuationTokens.js';
-import { tokensText } from '../../../values/tokensText.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 
@@ -11,10 +10,10 @@ const { TokenType, asciiLowerCase, closeForOpening, decoded } = cssnanoUtils;
 const cssLoaderImportMarker = '___CSS_LOADER_IMPORT___';
 
 /**
- * A raw top-level component. Its source is intentionally never reserialized:
- * CSS escapes and malformed-but-tokenizable input must survive a rewrite.
+ * A top-level component of a value, kept as its tokens so that CSS escapes
+ * and malformed-but-tokenizable input survive a rewrite.
  *
- * @typedef {{ raw: string, tokens: import('@csstools/css-tokenizer').CSSToken[] }} Term
+ * @typedef {{ tokens: import('@csstools/css-tokenizer').CSSToken[] }} Term
  */
 
 /** @param {Term} term */
@@ -105,8 +104,7 @@ function isDelim(term, char) {
 
 /**
  * Splits the tokens of a declaration at top-level whitespace, commas, and
- * structural slashes. A term's raw text is the text of its tokens, so terms
- * built from tokens an earlier stage made still read back as their text.
+ * structural slashes.
  *
  * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} value the tokens of the value
  * @return {{ arguments: Term[][], terms: Term[], abort: boolean }}
@@ -125,7 +123,6 @@ function tokenizeValue(value) {
   const pushTerm = () => {
     if (current.length === 0) return;
     const term = {
-      raw: tokensText(current),
       tokens: current,
     };
     argumentsList[argumentsList.length - 1].push(term);

@@ -254,3 +254,10 @@ describe('Grid', () => {
     )
   );
 });
+
+describe('Split grid lines', () => {
+  test(
+    'leaves an integer and span split by an identifier in place because the grid-line is invalid',
+    passthroughCSS('a{grid-column:2 span foo;grid-row:foo span 2}')
+  );
+});

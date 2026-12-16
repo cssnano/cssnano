@@ -51,6 +51,8 @@ function normalizeTextEmphasis(terms) {
   ) {
     return null;
   }
+  // The fill and shape are one component, so a color cannot split them.
+  if (terms.length === 3 && slots[3] === terms[1].tokens) return null;
   return joinSlots(slots);
 }
 
