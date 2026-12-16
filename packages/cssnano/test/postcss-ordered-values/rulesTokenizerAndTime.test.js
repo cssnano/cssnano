@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import classifyTime from '../../src/plugins/postcss-ordered-values/lib/isTime.js';
 import isColor from '../../src/plugins/postcss-ordered-values/lib/isColor.js';
+import { tokensText } from '../../src/values/tokensText.js';
 import {
   isDelim,
   isPercentage,
@@ -19,7 +20,7 @@ describe('Tokenization', () => {
   test('does not treat non-CSS whitespace as a value delimiter', () => {
     const parsed = tokenizeValue(`1px${String.fromCharCode(160)}2px`);
     assert.deepEqual(
-      parsed.terms.map((term) => term.raw),
+      parsed.terms.map((term) => tokensText(term.tokens)),
       [`1px${String.fromCharCode(160)}2px`]
     );
   });
@@ -28,7 +29,9 @@ describe('Tokenization', () => {
     const parsed = tokenizeValue('opacity 1s v\\61r(--x, min(1s, 2s))');
 
     assert.deepEqual(
-      parsed.arguments.map((argument) => argument.map((term) => term.raw)),
+      parsed.arguments.map((argument) =>
+        argument.map((term) => tokensText(term.tokens))
+      ),
       [['opacity', '1s', 'v\\61r(--x, min(1s, 2s))']]
     );
     assert.strictEqual(parsed.abort, true);
@@ -38,7 +41,7 @@ describe('Tokenization', () => {
     const parsed = tokenizeValue('[line name] url("a,b") 1fr');
 
     assert.deepEqual(
-      parsed.terms.map((term) => term.raw),
+      parsed.terms.map((term) => tokensText(term.tokens)),
       ['[line name]', 'url("a,b")', '1fr']
     );
   });
@@ -262,7 +265,7 @@ describe('Tokenizer boundary invariants', () => {
   test('splits consecutive and leading/trailing top-level slashes cleanly', () => {
     const parsed = tokenizeValue('10px / / 20px');
     assert.deepEqual(
-      parsed.terms.map((term) => term.raw),
+      parsed.terms.map((term) => tokensText(term.tokens)),
       ['10px', '/', '/', '20px']
     );
   });
@@ -270,7 +273,7 @@ describe('Tokenizer boundary invariants', () => {
   test('preserves inner function whitespace and nested separators byte-for-byte', () => {
     const parsed = tokenizeValue('calc( 10px  +  20px ) rgb(0 0 0 / 50%)');
     assert.deepEqual(
-      parsed.terms.map((term) => term.raw),
+      parsed.terms.map((term) => tokensText(term.tokens)),
       ['calc( 10px  +  20px )', 'rgb(0 0 0 / 50%)']
     );
   });

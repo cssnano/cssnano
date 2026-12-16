@@ -8,25 +8,10 @@ import {
   reservedIdentKeywords,
   argumentTokens,
 } from '../lib/tokenize.js';
-import { easingKeywords, easingFunctionNames } from '../lib/easingSets.js';
+import { isEasingFunction } from '../lib/easingSets.js';
 import classifyTime from '../lib/isTime.js';
 
 // transition: [ none | <single-transition-property> ] || <time> || <single-transition-timing-function> || <time>
-
-const timingFunctions = easingKeywords;
-const timingFunctionNames = easingFunctionNames;
-
-/**
- * @param {string} value
- * @param {import('../lib/tokenize.js').Term} node
- * @return {boolean}
- */
-function isTimingFunction(value, node) {
-  return (
-    (isFunction(node) && timingFunctionNames.has(value)) ||
-    (isIdent(node) && timingFunctions.has(value))
-  );
-}
 
 /**
  * @param {import('../lib/tokenize.js').Term} node
@@ -71,7 +56,7 @@ function normalizeArg(arg) {
     const time = classifyTime(node);
     if (time.isMath && time.dimension !== 'time') return null;
 
-    if (isTimingFunction(value, node)) {
+    if (isEasingFunction(node, value)) {
       if (state.timingFunction.length) return null;
       state.timingFunction.push(node);
     } else if (!state.time1.length && time.isNonNegative) {

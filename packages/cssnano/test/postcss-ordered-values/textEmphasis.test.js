@@ -13,7 +13,7 @@ describe('Text-emphasis order', () => {
   test(
     'should order text-emphasis fill, shape, and color',
     processCSS(
-      'h1{text-emphasis:red open dot;text-emphasis:dot #abc filled;text-emphasis:rgb(1 2 3) filled triangle}',
+      'h1{text-emphasis:red open dot;text-emphasis:#abc dot filled;text-emphasis:rgb(1 2 3) filled triangle}',
       'h1{text-emphasis:open dot red;text-emphasis:filled dot #abc;text-emphasis:filled triangle rgb(1 2 3)}'
     )
   );
@@ -105,6 +105,15 @@ describe('Text-emphasis order', () => {
     processCSS(
       'h1{text-emphasis:currentcolor open;text-emphasis:canvastext dot}',
       'h1{text-emphasis:open currentcolor;text-emphasis:dot canvastext}'
+    )
+  );
+});
+
+describe('Split text-emphasis components', () => {
+  test(
+    'leaves the fill and shape split by a color in place because the value is invalid',
+    passthroughCSS(
+      'h1{text-emphasis:filled red dot;text-emphasis:dot red open}'
     )
   );
 });

@@ -326,3 +326,20 @@ describe('Pass through', () => {
     )
   );
 });
+
+describe('Split lengths', () => {
+  test(
+    'leaves lengths split by a color in place because the value is invalid',
+    passthroughCSS('h1{box-shadow:1px red 1px}')
+  );
+
+  test(
+    'leaves lengths split by inset in place because the value is invalid',
+    passthroughCSS('h1{box-shadow:1px inset 1px red}')
+  );
+
+  test(
+    'leaves a trailing length split from the blur and spread by a color in place because the value is invalid',
+    passthroughCSS('h1{box-shadow:1px 1px red 2px}')
+  );
+});
