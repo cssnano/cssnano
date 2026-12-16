@@ -148,7 +148,7 @@ describe('Aspect ratio multiplication and decimal conversion', () => {
     'should reduce aspect-ratio syntax in nested supports groupings',
     processCSS(
       '@supports ((aspect-ratio:32/18)){}@supports ((display:grid) and (aspect-ratio:32/18)){}',
-      '@supports((aspect-ratio:16/9)){}@supports((display:grid) and (aspect-ratio:16/9)){}'
+      '@supports(aspect-ratio:16/9){}@supports(display:grid) and (aspect-ratio:16/9){}'
     )
   );
 

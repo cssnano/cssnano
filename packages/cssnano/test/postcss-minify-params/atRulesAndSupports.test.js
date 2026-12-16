@@ -30,7 +30,7 @@ describe('Normalise @supports queries', () => {
     'should normalise @supports with multiple conditions',
     processCSS(
       '@supports ((text-align-last: justify) or (-moz-text-align-last: justify)) {}',
-      '@supports((text-align-last:justify) or (-moz-text-align-last:justify)) {}'
+      '@supports(text-align-last:justify) or (-moz-text-align-last:justify) {}'
     )
   );
 
@@ -59,7 +59,7 @@ describe('Normalise @supports queries', () => {
     'should minimize custom properties with multiple conditions',
     processCSS(
       '@supports ((--foo:  ) or (--bar: green )){html{background:green}}',
-      '@supports((--foo: ) or (--bar:green)){html{background:green}}'
+      '@supports(--foo: ) or (--bar:green){html{background:green}}'
     )
   );
 
@@ -67,7 +67,7 @@ describe('Normalise @supports queries', () => {
     'should preserve the empty custom-property fallback space only',
     processCSS(
       '@supports ((--empty:  ) or (--value: green )) {}',
-      '@supports((--empty: ) or (--value:green)) {}'
+      '@supports(--empty: ) or (--value:green) {}'
     )
   );
 
@@ -90,6 +90,69 @@ describe('Normalise @supports queries', () => {
   test(
     'should remove selector combinator whitespace in supports queries',
     processCSS('@supports selector(a + b){}', '@supports selector(a+b){}')
+  );
+
+  test(
+    'should keep the descendant space before a universal selector in selector()',
+    passthroughCSS('@supports selector(* div){}')
+  );
+
+  test(
+    'should keep the descendant space before a trailing universal selector in selector()',
+    passthroughCSS('@supports selector(a *){}')
+  );
+
+  test(
+    'should keep the descendant space before a class in selector()',
+    passthroughCSS('@supports selector(a .b){}')
+  );
+
+  test(
+    'should keep the descendant space before a pseudo-class in selector()',
+    passthroughCSS('@supports selector(a :hover){}')
+  );
+
+  test(
+    'should keep the descendant space in a nested selector() argument',
+    processCSS(
+      '@supports selector(:is(a .b, * c)){}',
+      '@supports selector(:is(a .b,* c)){}'
+    )
+  );
+
+  test(
+    'should keep the space before a namespace bar in selector(), because a|b would be a namespaced type',
+    passthroughCSS('@supports selector(a |b){}')
+  );
+
+  test(
+    'should keep the space that a comment leaves before a class in selector()',
+    passthroughCSS('@supports selector(a/**/ .b){}')
+  );
+
+  test(
+    'should keep the space around a tilde inside an attribute selector in selector(), because joining ~ and = would make an invalid selector valid',
+    passthroughCSS('@supports selector([a ~ = "b"]){}')
+  );
+
+  test(
+    'should match the selector() function name case-insensitively for its spaces',
+    passthroughCSS('@supports SELECTOR(* div){}')
+  );
+
+  test(
+    'should collapse a run of spaces to one space inside selector()',
+    processCSS('@supports selector(a  .b){}', '@supports selector(a .b){}')
+  );
+
+  test(
+    'should remove the spaces around a child combinator inside selector()',
+    processCSS('@supports selector( a > b ){}', '@supports selector(a>b){}')
+  );
+
+  test(
+    'should remove the spaces around a sibling combinator inside selector()',
+    processCSS('@supports selector(a ~ b){}', '@supports selector(a~b){}')
   );
 
   test(

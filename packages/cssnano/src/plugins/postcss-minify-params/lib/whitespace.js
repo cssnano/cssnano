@@ -30,7 +30,17 @@ const { numeric } = cssnanoUtils;
  * @property {(number|undefined)[]} parents the nearest opening token around each token
  * @property {(number|undefined)[]} functions the nearest enclosing function token
  * @property {boolean[]} plainGroups whether every enclosing token is a `(` group
+ * @property {boolean[]} selectors whether a `selector()` function encloses each token, at any depth
+ * @property {boolean[]} attributes whether a `[` attribute selector encloses each token, at any depth
  */
+
+/** @param {CSSToken} token @return {boolean} */
+function isSelectorFunction(token) {
+  return (
+    token[0] === TokenType.Function &&
+    String(decoded(token)).toLowerCase() === 'selector'
+  );
+}
 
 /**
  * @param {ReturnType<typeof cssnanoUtils.balancedTokens>} structure
@@ -38,9 +48,15 @@ const { numeric } = cssnanoUtils;
  */
 export function parentIndexes(structure) {
   /** @type {Ancestry} */
-  const ancestry = { parents: [], functions: [], plainGroups: [] };
+  const ancestry = {
+    parents: [],
+    functions: [],
+    plainGroups: [],
+    selectors: [],
+    attributes: [],
+  };
   if (!structure) return ancestry;
-  const { parents, functions, plainGroups } = ancestry;
+  const { parents, functions, plainGroups, selectors, attributes } = ancestry;
   const { tokens: input } = structure;
   const stack = [];
   for (let i = 0; i < input.length; i++) {
@@ -53,22 +69,55 @@ export function parentIndexes(structure) {
     plainGroups[i] =
       parent === undefined ||
       (input[parent][0] === TokenType.OpenParen && plainGroups[parent]);
+    selectors[i] =
+      parent !== undefined &&
+      (selectors[parent] || isSelectorFunction(input[parent]));
+    attributes[i] =
+      parent !== undefined &&
+      (attributes[parent] || input[parent][0] === TokenType.OpenSquare);
     if (openingTypes.has(type)) stack.push(i);
     else if (closingTypes.has(type)) stack.pop();
   }
   return ancestry;
 }
 
-/** @param {Tokens} input @param {number} index @return {boolean} */
-function isTightWhitespace(input, index) {
+/** @param {CSSToken | undefined} token @return {boolean} */
+function isSelectorCombinator(token) {
+  return (
+    token?.[0] === TokenType.Delim &&
+    (token[1] === '>' || token[1] === '+' || token[1] === '~')
+  );
+}
+
+/**
+ * Whether the whitespace at `index` may be removed. Inside `selector()` a
+ * space is a descendant combinator unless it sits beside `(`, `)`, a comma, or
+ * a `>`, `+` or `~` combinator.
+ *
+ * @param {Tokens} input
+ * @param {number} index
+ * @param {Ancestry} ancestry
+ * @return {boolean}
+ */
+function isTightWhitespace(input, index, ancestry) {
   const previous = input[index - 1];
   const next = input[index + 1];
-  return [
+  const bounds = [
     previous?.[0] === TokenType.Function,
     previous?.[0] === TokenType.OpenParen,
     next?.[0] === TokenType.CloseParen,
     previous?.[0] === TokenType.Comma,
     next?.[0] === TokenType.Comma,
+  ];
+  if (ancestry.selectors[index]) {
+    // Inside `[…]` a `~` is a match operator, not a combinator.
+    const combinator =
+      (isSelectorCombinator(previous) || isSelectorCombinator(next)) &&
+      !ancestry.attributes[index];
+    return combinator || bounds.some(Boolean);
+  }
+  return [
+    ...bounds,
     previous?.[0] === TokenType.Colon,
     next?.[0] === TokenType.Colon,
     previous?.[0] === TokenType.Delim,
@@ -141,7 +190,7 @@ function isAspectRatioFeature(input, name, left, slash, right, after, close) {
 function whitespaceReplacement(structure, index, ancestry) {
   const input = structure.tokens;
   const next = input[index + 1];
-  const tight = isTightWhitespace(input, index);
+  const tight = isTightWhitespace(input, index, ancestry);
   const open = ancestry.parents[index];
   const emptyCustomProperty =
     next?.[0] === TokenType.CloseParen &&
