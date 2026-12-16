@@ -13,7 +13,7 @@ import {
  * The properties whose keyword groups are generated. The grammar cannot say
  * whether order has meaning, so this list is typed by hand.
  */
-export const generatedProperties = [
+const generatedProperties = [
   'font-synthesis',
   'font-variant-east-asian',
   'font-variant-ligatures',
