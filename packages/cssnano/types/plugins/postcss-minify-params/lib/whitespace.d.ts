@@ -14,16 +14,15 @@ export type Ancestry = {
      * whether every enclosing token is a `(` group
      */
     plainGroups: boolean[];
+    /**
+     * whether a `selector()` function encloses each token, at any depth
+     */
+    selectors: boolean[];
+    /**
+     * whether a `[` attribute selector encloses each token, at any depth
+     */
+    attributes: boolean[];
 };
-/** @typedef {Exclude<ReturnType<typeof cssnanoUtils.balancedTokens>, undefined>['tokens']} Tokens */
-/**
- * The ancestors of each token, so a walk up the brackets is one lookup.
- *
- * @typedef {object} Ancestry
- * @property {(number|undefined)[]} parents the nearest opening token around each token
- * @property {(number|undefined)[]} functions the nearest enclosing function token
- * @property {boolean[]} plainGroups whether every enclosing token is a `(` group
- */
 /**
  * @param {ReturnType<typeof cssnanoUtils.balancedTokens>} structure
  * @return {Ancestry}
