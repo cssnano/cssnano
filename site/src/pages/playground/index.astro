@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import presets from '../../_data/presets.js';
 import { page } from '../../_data/navigation.js';
 ---
+
 <BaseLayout
   title="Playground"
   wide
@@ -14,24 +15,46 @@ import { page } from '../../_data/navigation.js';
       <div class="preset-picker">
         <label for="presetSelector">Choose a preset</label>
         <select id="presetSelector" aria-describedby="presetDescription">
-          {presets.map((preset) => <option value={preset.id}>{preset.label}</option>)}
+          {presets.map((preset) => (
+            <option value={preset.id}>{preset.label}</option>
+          ))}
         </select>
       </div>
-      <button id="runButton" class="button" disabled>Minify</button>
+      <button id="runButton" class="button" disabled>
+        Minify
+      </button>
       <p id="playgroundStatus" role="status" class="playground-status"></p>
     </div>
     <p id="presetDescription" class="preset-description">
-      {presets.map((preset, index) => (<>{index > 0 && ' '}<strong>{preset.label}</strong> {preset.description}</>))}
+      {presets.map((preset, index) => (
+        <>
+          {index > 0 && ' '}
+          <strong>{preset.label}</strong> {preset.description}
+        </>
+      ))}
       <a href={page('docs/presets/')}> Read about presets</a>.
     </p>
     <div id="editors" class="grid editors">
       <div class="editor">
-        <label class="editor-label" for="input">Write or paste your CSS (Cascading Style Sheet) below</label>
-        <textarea id="input" class="editor-textarea" spellcheck="false"></textarea>
+        <label class="editor-label" for="input">
+          Write or paste your CSS (Cascading Style Sheet) below
+        </label>
+        <textarea
+          id="input"
+          class="editor-textarea"
+          spellcheck="false"
+        ></textarea>
       </div>
       <div class="editor">
-        <label class="editor-label" for="output">Minified output appears here</label>
-        <textarea id="output" class="editor-textarea" readonly spellcheck="false"></textarea>
+        <label class="editor-label" for="output">
+          Minified output appears here
+        </label>
+        <textarea
+          id="output"
+          class="editor-textarea"
+          readonly
+          spellcheck="false"
+        ></textarea>
       </div>
     </div>
   </div>

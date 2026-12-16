@@ -33,6 +33,7 @@ const { entry, title, description, showTitle } = Astro.props;
 const { Content } = await render(entry);
 const date = getLastModified(entry.filePath);
 ---
+
 <MainLayout
   title={title}
   description={description}

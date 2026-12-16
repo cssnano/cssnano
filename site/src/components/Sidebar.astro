@@ -2,18 +2,29 @@
 import { currentLink } from '../utils/navigation.js';
 import { sidebarSections } from '../_data/navigation.js';
 
-const current = currentLink(Astro.url.pathname, sidebarSections.flatMap(({ links }) => links));
+const current = currentLink(
+  Astro.url.pathname,
+  sidebarSections.flatMap(({ links }) => links)
+);
 ---
+
 <div class="sidebar">
   <nav aria-label="Documentation">
     <ul class="stack list-reset sidebar-groups">
       {sidebarSections.map(({ heading, links }, index) => (
         <li>
-          <p class="nav-heading" id={`sidebar-group-${index}`}>{heading}</p>
+          <p class="nav-heading" id={`sidebar-group-${index}`}>
+            {heading}
+          </p>
           <ul class="list-reset" aria-labelledby={`sidebar-group-${index}`}>
             {links.map((link) => (
               <li class="nav-link">
-                <a href={link.href} aria-current={link === current ? 'page' : undefined}>{link.label}</a>
+                <a
+                  href={link.href}
+                  aria-current={link === current ? 'page' : undefined}
+                >
+                  {link.label}
+                </a>
               </li>
             ))}
           </ul>
@@ -44,7 +55,9 @@ const current = currentLink(Astro.url.pathname, sidebarSections.flatMap(({ links
       text-decoration: underline;
       text-underline-offset: 0.2em;
       display: block;
-      transition: background-color var(--transition-fast), color var(--transition-fast);
+      transition:
+        background-color var(--transition-fast),
+        color var(--transition-fast);
     }
 
     .nav-link a:hover,
@@ -55,7 +68,8 @@ const current = currentLink(Astro.url.pathname, sidebarSections.flatMap(({ links
     .nav-link a[aria-current='page'] {
       color: var(--theme-accent);
       background-color: var(--theme-accent-light);
-      border-inline-start: var(--theme-active-bar-width) solid var(--theme-accent);
+      border-inline-start: var(--theme-active-bar-width) solid
+        var(--theme-accent);
       font-weight: var(--font-weight-strong);
     }
   }

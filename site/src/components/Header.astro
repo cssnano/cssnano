@@ -5,18 +5,29 @@ import { headerExternalLinks, headerLinks, page } from '../_data/navigation.js';
 
 const current = currentLink(Astro.url.pathname, headerLinks);
 ---
+
 <header class="navbar full-bleed">
-  <a href="#main" class="skiplink sr-only">Skip to Content</a>
+  <a href="#main" class="skiplink sr-only">
+    Skip to Content
+  </a>
   <nav class="cluster" aria-label="Main">
     <a href={page('')}>
       <LogoAlt width={160} role="img" aria-label="cssnano home" />
     </a>
     <span class="cluster">
       {headerLinks.map((link) => (
-        <a href={link.href} aria-current={link === current ? 'page' : undefined}>{link.label}</a>
+        <a
+          href={link.href}
+          aria-current={link === current ? 'page' : undefined}
+        >
+          {link.label}
+        </a>
       ))}
       {headerExternalLinks.map((link) => (
-        <a href={link.href} class:list={{ 'external-link': link.external }}>{link.label}{link.external && <span class="sr-only"> (external)</span>}</a>
+        <a href={link.href} class:list={{ 'external-link': link.external }}>
+          {link.label}
+          {link.external && <span class="sr-only"> (external)</span>}
+        </a>
       ))}
     </span>
   </nav>

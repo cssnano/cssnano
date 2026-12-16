@@ -15,20 +15,34 @@ export function getStaticPaths() {
 
 const { optimisation } = Astro.props;
 const body = await getEntry('optimisations', optimisation.shortName);
-if (!body) throw new Error(`Missing optimisation body for ${optimisation.shortName}`);
+if (!body)
+  throw new Error(`Missing optimisation body for ${optimisation.shortName}`);
 const { Content } = await render(body);
 ---
-<MainLayout title={optimisation.shortName} description={optimisation.shortDescription}>
+
+<MainLayout
+  title={optimisation.shortName}
+  description={optimisation.shortDescription}
+>
   <Content />
   {optimisation.option && (
     <p>
       Preset option: <code>{optimisation.option}</code>. See the{' '}
-      <a href={page('docs/config-file/')}>configuration guide</a> for how to set its options.
+      <a href={page('docs/config-file/')}>configuration guide</a> for how to set
+      its options.
     </p>
   )}
   <h2>Example</h2>
   <h3 id="example-input">Input</h3>
-  <CodeSample code={optimisation.inputExample} lang="css" labelledBy="example-input" />
+  <CodeSample
+    code={optimisation.inputExample}
+    lang="css"
+    labelledBy="example-input"
+  />
   <h3 id="example-output">Output</h3>
-  <CodeSample code={optimisation.outputExample} lang="css" labelledBy="example-output" />
+  <CodeSample
+    code={optimisation.outputExample}
+    lang="css"
+    labelledBy="example-output"
+  />
 </MainLayout>

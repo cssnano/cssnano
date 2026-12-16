@@ -10,7 +10,11 @@ interface Props {
 }
 
 const { title, home = false, description, type } = Astro.props;
-const { pageTitle, description: pageDescription, type: pageType } = pageMeta({
+const {
+  pageTitle,
+  description: pageDescription,
+  type: pageType,
+} = pageMeta({
   title,
   home,
   description,
@@ -18,6 +22,7 @@ const { pageTitle, description: pageDescription, type: pageType } = pageMeta({
 });
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
+
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />

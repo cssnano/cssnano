@@ -5,7 +5,13 @@ interface Props {
 
 const { enabled } = Astro.props;
 ---
-<span class:list={['checkmark', enabled ? 'opt-enabled' : 'opt-disabled']} aria-hidden="true">{enabled ? '✓' : '✗'}</span>
+
+<span
+  class:list={['checkmark', enabled ? 'opt-enabled' : 'opt-disabled']}
+  aria-hidden="true"
+>
+  {enabled ? '✓' : '✗'}
+</span>
 {/* The symbol is hidden from assistive tech, so the state is read from this span. */}
 <span class="sr-only">{enabled ? 'enabled' : 'disabled'}</span>
 

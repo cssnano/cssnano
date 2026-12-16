@@ -2,6 +2,7 @@
 import { footerColumns } from '../_data/navigation.js';
 import cssnanoPackage from '../../../packages/cssnano/package.json';
 ---
+
 <footer class="dark-panel full-bleed">
   <div class="cluster">
     {footerColumns.map(({ heading, links }) => (
@@ -10,14 +11,22 @@ import cssnanoPackage from '../../../packages/cssnano/package.json';
         <ul class="stack list-reset footer-links">
           {links.map((link) => (
             <li>
-              <a href={link.href} class:list={{ 'external-link': link.external }}>{link.label}{link.external && <span class="sr-only"> (external)</span>}</a>
+              <a
+                href={link.href}
+                class:list={{ 'external-link': link.external }}
+              >
+                {link.label}
+                {link.external && <span class="sr-only"> (external)</span>}
+              </a>
             </li>
           ))}
         </ul>
       </div>
     ))}
   </div>
-  <p class="text-center">Latest release {cssnanoPackage.version} · Distributed under the MIT License.</p>
+  <p class="text-center">
+    Latest release {cssnanoPackage.version} · Distributed under the MIT License.
+  </p>
 </footer>
 
 <style>
