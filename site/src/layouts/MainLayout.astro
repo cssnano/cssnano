@@ -12,13 +12,25 @@ interface Props {
   type?: 'website' | 'article';
 }
 
-const { title, date, showTitle = true, sidebar = false, description, type } = Astro.props;
+const {
+  title,
+  date,
+  showTitle = true,
+  sidebar = false,
+  description,
+  type,
+} = Astro.props;
 ---
+
 <BaseLayout title={title} description={description} type={type}>
   {sidebar && <Sidebar slot="sidebar" />}
   <article class="stack prose">
     {showTitle && <h1>{title}</h1>}
     <slot />
-    {date && <p class="annotation">Last updated on <FormattedDate date={date} /></p>}
+    {date && (
+      <p class="annotation">
+        Last updated on <FormattedDate date={date} />
+      </p>
+    )}
   </article>
 </BaseLayout>

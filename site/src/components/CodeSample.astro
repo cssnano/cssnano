@@ -11,4 +11,5 @@ interface Props {
 
 const { code, lang, labelledBy } = Astro.props;
 ---
+
 <Code code={code} lang={lang} {...shikiOptions} aria-labelledby={labelledBy} />

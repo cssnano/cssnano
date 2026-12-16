@@ -1,21 +1,28 @@
 ---
-import {getCollection} from 'astro:content';
+import { getCollection } from 'astro:content';
 import MainLayout from '../../layouts/MainLayout.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import { page } from '../../_data/navigation.js';
 
 const posts = (await getCollection('blog')).toSorted(
-  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
 );
 ---
-<MainLayout title="Blog" description="News and migration notes from the cssnano team.">
+
+<MainLayout
+  title="Blog"
+  description="News and migration notes from the cssnano team."
+>
   <ul class="stack list-reset blog-list">
-    {posts.map((post) =>
+    {posts.map((post) => (
       <li>
-        <h2><a href={page(`blog/${post.id}/`)}>{post.data.title}</a></h2>
+        <h2>
+          <a href={page(`blog/${post.id}/`)}>{post.data.title}</a>
+        </h2>
         <FormattedDate date={post.data.publishedAt} />
         <p>{post.data.excerpt}</p>
-      </li>)}
+      </li>
+    ))}
   </ul>
 </MainLayout>
 
@@ -31,7 +38,7 @@ const posts = (await getCollection('blog')).toSorted(
     .blog-list > li {
       display: grid;
       gap: var(--space-sm) var(--space-xl);
-      grid-template-areas: "date" "title" "excerpt";
+      grid-template-areas: 'date' 'title' 'excerpt';
     }
 
     /* A post title is a list entry, not a section heading. */
@@ -55,7 +62,7 @@ const posts = (await getCollection('blog')).toSorted(
     @container (width > 48rem) {
       .blog-list > li {
         grid-template-columns: var(--sidebar) minmax(0, 1fr);
-        grid-template-areas: "date title" "date excerpt";
+        grid-template-areas: 'date title' 'date excerpt';
         align-items: start;
       }
     }
