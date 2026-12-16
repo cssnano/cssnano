@@ -51,3 +51,49 @@ describe('font-synthesis order', () => {
     passthroughCSS('h1{font-synthesis:weight var(--fs)}')
   );
 });
+
+describe('font-variant-east-asian order', () => {
+  test(
+    'orders the variant, width and ruby while preserving spelling',
+    processCSS(
+      'p{font-variant-east-asian:ruby full-width JIS04}',
+      'p{font-variant-east-asian:JIS04 full-width ruby}'
+    )
+  );
+
+  test(
+    'leaves conflicting regional variants in place',
+    passthroughCSS('p{font-variant-east-asian:ruby traditional simplified}')
+  );
+
+  test(
+    'leaves conflicting widths in place',
+    passthroughCSS(
+      'p{font-variant-east-asian:ruby proportional-width full-width}'
+    )
+  );
+});
+
+describe('font-variant-ligatures order', () => {
+  test(
+    'orders enabled and disabled features by ligature group',
+    processCSS(
+      'p{font-variant-ligatures:no-contextual historical-ligatures no-discretionary-ligatures common-ligatures}',
+      'p{font-variant-ligatures:common-ligatures no-discretionary-ligatures historical-ligatures no-contextual}'
+    )
+  );
+
+  test(
+    'leaves conflicting settings for the same feature in place',
+    passthroughCSS(
+      'p{font-variant-ligatures:contextual no-common-ligatures common-ligatures}'
+    )
+  );
+
+  test(
+    'does not move a feature past a variable',
+    passthroughCSS(
+      'p{font-variant-ligatures:contextual var(--features) common-ligatures}'
+    )
+  );
+});

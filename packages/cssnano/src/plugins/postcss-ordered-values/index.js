@@ -95,6 +95,23 @@ const rules = new Map([
     'font-synthesis',
     keywordRule([['weight'], ['style'], ['small-caps'], ['position']]),
   ],
+  [
+    'font-variant-east-asian',
+    keywordRule([
+      ['jis78', 'jis83', 'jis90', 'jis04', 'simplified', 'traditional'],
+      ['full-width', 'proportional-width'],
+      ['ruby'],
+    ]),
+  ],
+  [
+    'font-variant-ligatures',
+    keywordRule([
+      ['common-ligatures', 'no-common-ligatures'],
+      ['discretionary-ligatures', 'no-discretionary-ligatures'],
+      ['historical-ligatures', 'no-historical-ligatures'],
+      ['contextual', 'no-contextual'],
+    ]),
+  ],
   ['text-emphasis-style', keywordRule([emphasisFills, emphasisShapes])],
   ['grid-auto-flow', keywordRule([['row', 'column'], ['dense']])],
   ['grid-column', gridLineRule],
