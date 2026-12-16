@@ -51,6 +51,14 @@ test(
 );
 
 test(
+  'should join a later rule to a group split from two adjacent rules, across a rule that does not set the shared declaration (#1004)',
+  processCSS(
+    '#app{text-align:center;margin-top:60px;transform:scale(0.5)}#app p{margin-top:60px;width:100%;height:50px}#app p.t{color:green}div{margin-top:60px}',
+    '#app{text-align:center;transform:scale(0.5)}#app,#app p,div{margin-top:60px}#app p{width:100%;height:50px}#app p.t{color:green}'
+  )
+);
+
+test(
   'should keep an unprefixed group from absorbing a later ::-webkit-scrollbar rule, because merging would drop the unprefixed selectors from engines that reject the prefixed one',
   processCSS(
     '.a{color:red}.x{height:1px}.b{color:red}.y{height:2px}::-webkit-scrollbar{color:red}',
