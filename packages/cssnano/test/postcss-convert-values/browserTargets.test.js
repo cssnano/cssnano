@@ -13,6 +13,31 @@ const { processCSS, passthroughCSS } = processCSSFactory(plugin);
 const input = 'a{height:0%;min-width:0%}';
 
 describe('convert-values browser targets', () => {
+  test(
+    'shortens text-overflow ellipsis for firefox, which accepts a string',
+    processCSS(
+      'a{text-overflow:ellipsis}',
+      'a{text-overflow:"…"}',
+      withTargets('last 1 firefox version')
+    )
+  );
+
+  test(
+    'keeps text-overflow ellipsis for chrome, which rejects a string',
+    passthroughCSS(
+      'a{text-overflow:ellipsis}',
+      withTargets('last 1 chrome version')
+    )
+  );
+
+  test(
+    'keeps other text-overflow values for firefox',
+    passthroughCSS(
+      'a{text-overflow:clip}',
+      withTargets('last 1 firefox version')
+    )
+  );
+
   // IE 11 needs the unit on 0% for height and min-width.
   test(
     'keeps 0% for ie 11, because an IE target needs the unit',
