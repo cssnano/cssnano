@@ -7,6 +7,7 @@ import {
 } from '../../run/context.js';
 import { findReplacements, stripVendorPrefix } from './lib/findReplacements.js';
 import { containsUnicodeRange } from './lib/unicodeRange.js';
+import { stringToken } from '../../values/tokenConstructors.js';
 
 /** @import {Reducer, Stage, StageEntry} from '../../run/host.js' */
 /** @import {ReplacementFlags} from './lib/findReplacements.js' */
@@ -163,6 +164,36 @@ function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
 }
 
 /**
+ * Whether every target accepts a string for `text-overflow`, as in
+ * `text-overflow: "…"`. Only Firefox and Safari do, so the shorter
+ * form of `ellipsis` is only safe for those targets.
+ *
+ * @param {readonly string[] | undefined} browsers
+ * @return {boolean}
+ */
+function supportsTextOverflowString(browsers) {
+  if (!browsers || browsers.length === 0) {
+    return false;
+  }
+
+  return browsers.every((browser) => {
+    const separator = browser.indexOf(' ');
+    const name = browser.slice(0, separator);
+    const version = Number.parseFloat(browser.slice(separator + 1));
+
+    if (name === 'firefox' || name === 'and_ff') {
+      return version >= 9;
+    }
+
+    if (name === 'safari' || name === 'ios_saf') {
+      return version >= 27.3;
+    }
+
+    return false;
+  });
+}
+
+/**
  * The stage for one run. It converts the lengths, times, angles and frequencies
  * of every property it does not skip, with the target support for IE zero units.
  *
@@ -171,6 +202,7 @@ function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
  * @return {Stage}
  */
 function compileConvertValues(options, browsers) {
+  const shortenEllipsis = supportsTextOverflowString(browsers);
   const supportsIE = anyAffected(
     /** @type {readonly string[]} */ (browsers),
     'ie-zero-unit-retention'
@@ -182,6 +214,16 @@ function compileConvertValues(options, browsers) {
       if (skipsTransformation(strippedProp, options)) return null;
       /** @type {Reducer} */
       const reduce = (buffer, context) => {
+        if (
+          shortenEllipsis &&
+          strippedProp === 'text-overflow' &&
+          buffer.text().trim().toLowerCase() === 'ellipsis'
+        ) {
+          buffer.replace(0, buffer.tokens().length, [
+            stringToken('"…"', '…'),
+          ]);
+          return;
+        }
         // Before an edit the text is the source, so a digit check costs no
         // serialization; after one, the tokens hold the digits.
         if (!buffer.isEdited() && !/[0-9]/v.test(buffer.text())) return;
