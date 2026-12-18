@@ -1,9 +1,12 @@
 import { TokenType } from '@csstools/css-tokenizer';
+import cssnanoUtils from '#utils';
 import { RULE } from '../../ir/blockRecord.js';
 import { writeSelectorIds } from '../../ir/selectorEdits.js';
 import { commentProvidesWhitespace } from '../../values/selectorComments.js';
 import { renumber } from '../../values/renumber.js';
 import { tokensText } from '../../values/tokensText.js';
+
+const { trimCSSWhitespace } = cssnanoUtils;
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {ArenaIndex} from '../../ir/blockRecord.js' */
@@ -25,7 +28,7 @@ function selectorKey(tokens) {
     if (token[0] !== TokenType.Comment) key += token[1];
     else if (commentProvidesWhitespace(tokens, index)) key += ' ';
   }
-  return key.trim();
+  return trimCSSWhitespace(key);
 }
 
 /**

@@ -1,3 +1,7 @@
+import cssnanoUtils from '#utils';
+
+const { asciiLowerCase } = cssnanoUtils;
+
 /**
  * @typedef {'length' | 'time' | 'angle' | 'frequency'} ConvertOption
  * @typedef {object} ConvertOptions
@@ -317,7 +321,7 @@ function shouldUseConverted(converted, value, decimalLength, lowerCaseUnit) {
  * @return {Spelling}
  */
 const convert = function (number, unit, options = {}) {
-  const lowerCaseUnit = unit.toLowerCase();
+  const lowerCaseUnit = asciiLowerCase(unit);
   const group = unitGroupByUnit.get(lowerCaseUnit);
   if (group?.option !== undefined && options[group.option] === false) {
     // Disabling conversion must not disable exponent formatting, so 1e-6s stays short.

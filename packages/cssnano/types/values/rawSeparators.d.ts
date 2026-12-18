@@ -1,5 +1,5 @@
-/** Whitespace characters that CSS treats as whitespace in raws. */
 export declare const whitespaceRegex: RegExp;
+export declare const nonWhitespaceRegex: RegExp;
 /**
  * Drop whole whitespace tokens; character-level replacement would reach
  * preserved comments.

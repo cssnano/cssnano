@@ -1,18 +1,3 @@
-/**
- * @typedef {'length' | 'time' | 'angle' | 'frequency'} ConvertOption
- * @typedef {object} ConvertOptions
- * @property {boolean} [time] Converts between `ms` and `s`. (default: true)
- * @property {boolean} [length] Converts among `px`, `pt`, `pc` and `in`; `cm` and `mm` always convert. The default preset sets it to false. (default: true)
- * @property {boolean} [angle] Converts between `deg` and `turn`. (default: true)
- * @property {boolean} [frequency] Converts between `Hz` and `kHz`. (default: true)
- * @typedef {{
- *   option?: ConvertOption,
- *   factors: Map<string, number>,
- *   sourceOnly?: Set<string>,
- *   zeroOnly?: Map<string, string>,
- *   requiresZeroUnit?: boolean
- * }} UnitGroup
- */
 export type ConvertOption = 'length' | 'time' | 'angle' | 'frequency';
 export type ConvertOptions = {
     /**

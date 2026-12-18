@@ -300,6 +300,8 @@ export function discardOverriddenInList(
   trustedProperties,
   crossPropertyRule
 ) {
+  // One declaration has nothing to override it.
+  if (positions.length < 2) return;
   const frontier = new OverrideFrontier(
     list,
     features,

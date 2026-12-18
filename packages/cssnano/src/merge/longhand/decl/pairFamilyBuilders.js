@@ -3,7 +3,7 @@ import { isCssWideKeyword } from '../isCssWideKeyword.js';
 import { isUnresolved } from '../../../ir/unresolved.js';
 import { splitValue } from '../valueComponents.js';
 
-const { asciiLowerCase } = cssnanoUtils;
+const { asciiLowerCase, trimCSSWhitespace } = cssnanoUtils;
 
 /** @import {Parser, PairFamily} from './pairForms.js'; */
 
@@ -13,7 +13,7 @@ const { asciiLowerCase } = cssnanoUtils;
  */
 export function keywordParser(keywords) {
   return (decl) => {
-    const trimmed = decl.value.trim();
+    const trimmed = trimCSSWhitespace(decl.value);
     const lower = asciiLowerCase(trimmed);
     return keywords.has(lower) || isCssWideKeyword(trimmed) ? trimmed : null;
   };
@@ -77,7 +77,7 @@ export function family(shorthand, longhands, rest) {
  */
 export function ruleComponent(is) {
   return (decl) => {
-    const trimmed = decl.value.trim();
+    const trimmed = trimCSSWhitespace(decl.value);
     if (isCssWideKeyword(trimmed)) return trimmed;
     const component = singleComponent(decl);
     if (

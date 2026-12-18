@@ -4,6 +4,7 @@
  * @return {boolean}
  */
 export default function important(value) {
+  if (!value.includes('!')) return false;
   const match = value.match(/!\w/v);
   return Boolean(match?.index);
 }

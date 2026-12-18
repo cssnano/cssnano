@@ -14,6 +14,7 @@ import {
   writeStatementRaws,
 } from '../../../ir/rawEdits.js';
 import {
+  nonWhitespaceRegex,
   normalizeAfterName,
   trimCustomPropertySeparator,
   trimSeparator,
@@ -147,7 +148,9 @@ export function normalizeEntry(records, tokenLists, index) {
   const record = records.entry(index);
   if (record.kind === COMMENT) return;
   if (record.before) {
-    const before = record.before.replaceAll(whitespaceRegex, '');
+    const before = nonWhitespaceRegex.test(record.before)
+      ? record.before.replaceAll(whitespaceRegex, '')
+      : '';
     writeBefore(records, index, before);
   }
   if (record.kind === DECLARATION) {

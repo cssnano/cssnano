@@ -17,8 +17,17 @@ export const mutations = [
       '../../src/plugins/postcss-normalize-whitespace/lib/normalizeRaws.js',
       import.meta.url
     ).href,
-    find: "const before = record.before.replaceAll(whitespaceRegex, '');",
-    replace: 'const before = record.before;',
+    find: "? record.before.replaceAll(whitespaceRegex, '')",
+    replace: '? record.before',
+  },
+  {
+    name: 'preserve whitespace before an entry without a hack',
+    target: new URL(
+      '../../src/plugins/postcss-normalize-whitespace/lib/normalizeRaws.js',
+      import.meta.url
+    ).href,
+    find: ": '';\n    writeBefore(records, index, before);",
+    replace: ': record.before;\n    writeBefore(records, index, before);',
   },
   {
     name: 'trim custom properties as standard declarations',

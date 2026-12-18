@@ -10,7 +10,7 @@ import { closeParen } from '../../values/punctuationTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 
-const { asciiLowerCase, isCSSWhitespace } = cssnanoUtils;
+const { asciiLowerCase, trimCSSWhitespace } = cssnanoUtils;
 
 const singleQuoteStringEscapeChars = /[\\\n\r\f']/gv;
 const doubleQuoteStringEscapeChars = /[\\\n\r\f"]/gv;
@@ -32,20 +32,6 @@ export function escapeForString(value, quote) {
   const pattern =
     quote === "'" ? singleQuoteStringEscapeChars : doubleQuoteStringEscapeChars;
   return value.replace(pattern, replaceEscapeChar);
-}
-
-/**
- * Trim CSS whitespace only; String.prototype.trim also removes characters
- * such as U+00A0 that are part of the URL.
- * @param {string} value
- * @return {string}
- */
-function trimCSSWhitespace(value) {
-  let start = 0;
-  let end = value.length;
-  while (start < end && isCSSWhitespace(value.charCodeAt(start))) start++;
-  while (end > start && isCSSWhitespace(value.charCodeAt(end - 1))) end--;
-  return value.slice(start, end);
 }
 
 /**
