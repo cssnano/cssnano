@@ -111,6 +111,33 @@ A configuration file has these limits:
 * Add other PostCSS plugins to the PostCSS configuration. A `plugins` key
   throws.
 
+### My changes have no effect
+
+Restart your development server or watch process after you edit
+`cssnano.config.js`. Node.js only loads the file once.
+
+If you use webpack with `cache.type: 'filesystem'`, you can still get the old CSS
+after a restart, because webpack does not know that the file changed. Either pass
+your cssnano options inline, in your PostCSS or webpack configuration, or add the
+file to [`cache.buildDependencies`](https://webpack.js.org/configuration/cache/#cachebuilddependencies):
+
+```js
+// webpack.config.js
+import { fileURLToPath } from 'node:url';
+
+export default {
+  cache: {
+    type: 'filesystem',
+    buildDependencies: {
+      config: [
+        fileURLToPath(import.meta.url),
+        fileURLToPath(new URL('cssnano.config.js', import.meta.url)),
+      ],
+    },
+  },
+};
+```
+
 ## Options
 
 cssnano takes these options inline and in a configuration file. The
