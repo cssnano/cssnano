@@ -77,8 +77,10 @@ describe('convertValues by declaration context', () => {
 
   test('converts a 0% below a rule nested in @property, since only direct declarations keep their context', async () => {
     assert.equal(
-      await convert('@property --f{syntax:"<length>";@media (x){width:0%}}'),
-      '@property --f{syntax:"<length>";@media (x){width:0}}'
+      await convert(
+        '@property --f{syntax:"<length>";@media (x){margin-left:0%}}'
+      ),
+      '@property --f{syntax:"<length>";@media (x){margin-left:0}}'
     );
   });
 
@@ -89,7 +91,7 @@ describe('convertValues by declaration context', () => {
       '@property --a{syntax:"<length-percentage>";initial-value:0%}',
       "@property --b{initial-value:0%;syntax:'<length>'}",
       '@property --c{syntax:"<length>";initial-value:0px}',
-      'a{opacity:1.2;width:0%;stroke-width:0%}',
+      'a{opacity:1.2;margin-left:0%;stroke-width:0%}',
     ].join('\n');
     assert.equal(
       await convert(css),
@@ -99,7 +101,7 @@ describe('convertValues by declaration context', () => {
         '@property --a{syntax:"<length-percentage>";initial-value:0%}',
         "@property --b{initial-value:0;syntax:'<length>'}",
         '@property --c{syntax:"<length>";initial-value:0px}',
-        'a{opacity:1;width:0;stroke-width:0%}',
+        'a{opacity:1;margin-left:0;stroke-width:0%}',
       ].join('\n')
     );
   });

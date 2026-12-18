@@ -73,6 +73,24 @@ describe('Flex properties and unitless zeroes', () => {
   );
 });
 
+describe('Percentage sizes with an indefinite containing block', () => {
+  test(
+    'keeps percentage sizes that can resolve to auto during layout',
+    passthroughCSS(
+      'a{width:0%;height:0%;inline-size:0%;block-size:0%}',
+      withTargets('last 1 chrome version')
+    )
+  );
+
+  test(
+    'keeps percentage limits that can leave the size unconstrained',
+    passthroughCSS(
+      'a{max-width:0%;max-height:0%;max-inline-size:0%;max-block-size:0%}',
+      withTargets('last 1 chrome version')
+    )
+  );
+});
+
 describe('Height, min-width, and Browserslist zero-percentage', () => {
   test(
     'should strip trailing zeroes from percentage heights',
@@ -117,10 +135,10 @@ describe('Height, min-width, and Browserslist zero-percentage', () => {
   );
 
   test(
-    'should strip the percentage from 0 in max-height, height, and min-width props based on Browserslist config [modern] env',
+    'should strip the percentage only from min-width in the modern Browserslist env',
     processCSS(
       'h1{height:0%;max-height:0%;min-width:0%}',
-      'h1{height:0;max-height:0;min-width:0}',
+      'h1{height:0%;max-height:0%;min-width:0}',
       {
         ...withTargets(undefined, { env: 'modern' }),
         from: join(testDir, 'browserslist/example.css'),
@@ -129,10 +147,10 @@ describe('Height, min-width, and Browserslist zero-percentage', () => {
   );
 
   test(
-    'should strip the percentage from 0 in max-height, height, and min-width props based on Browserslist config [modern] env using webpack file path',
+    'should strip the percentage only from min-width in the modern Browserslist env using webpack file path',
     processCSS(
       'h1{height:0%;max-height:0%;min-width:0%}',
-      'h1{height:0;max-height:0;min-width:0}',
+      'h1{height:0%;max-height:0%;min-width:0}',
       {
         ...withTargets(undefined, { env: 'modern' }),
         file: join(testDir, 'browserslist/example.css'),
@@ -141,10 +159,10 @@ describe('Height, min-width, and Browserslist zero-percentage', () => {
   );
 
   test(
-    'should strip the percentage from 0 in max-height, height, and min-width props based on Browserslist config [modern] env using custom path',
+    'should strip the percentage only from min-width in the modern Browserslist env using custom path',
     processCSS(
       'h1{height:0%;max-height:0%;min-width:0%}',
-      'h1{height:0;max-height:0;min-width:0}',
+      'h1{height:0%;max-height:0%;min-width:0}',
       {
         ...withTargets(undefined, { env: 'modern' }),
         from: join(join(testDir, 'browserslist'), 'input.css'),
