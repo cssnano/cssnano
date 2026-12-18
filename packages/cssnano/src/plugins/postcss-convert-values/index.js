@@ -29,6 +29,16 @@ const alphaProperties = new Set([
 ]);
 
 const zeroPercentRetention = new Set([
+  // With an indefinite containing block, 0% can act like auto or none.
+  // https://www.w3.org/TR/css-sizing-3/#cyclic-percentage-contribution
+  'width',
+  'height',
+  'inline-size',
+  'block-size',
+  'max-width',
+  'max-height',
+  'max-inline-size',
+  'max-block-size',
   'descent-override',
   'ascent-override',
   'font-stretch',
@@ -46,7 +56,7 @@ const zeroPercentRetention = new Set([
 ]);
 
 const zeroUnitRetention = {
-  ie11Percent: new Set(['max-height', 'height', 'min-width']),
+  ie11Percent: new Set(['min-width']),
   keyframePercent: new Set([
     'border-image-width',
     'stroke-dasharray',
