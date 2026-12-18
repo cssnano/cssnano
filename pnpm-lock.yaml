@@ -202,8 +202,8 @@ catalogs:
       specifier: ^4.29.6
       version: 4.29.6
     caniuse-lite:
-      specifier: ^1.0.30001832
-      version: 1.0.30001832
+      specifier: ^1.0.30001835
+      version: 1.0.30001835
     mdn-data:
       specifier: 2.38.1
       version: 2.38.1
@@ -247,7 +247,7 @@ importers:
         version: 4.29.6
       caniuse-lite:
         specifier: 'catalog:'
-        version: 1.0.30001832
+        version: 1.0.30001835
       postcss-calc:
         specifier: ^11.3.0
         version: 11.3.0(postcss@8.5.35)
@@ -984,8 +984,8 @@ packages:
   caniuse-api@4.0.0:
     resolution: {integrity: sha512-B0hQ1OLyJuHTQSOWXvwibWqM6DCoqJdvBA6X1S/53bd4XU7LJ1yurIPlrsouol3mw1jh9pGI4ivubSpmJeIqCA==}
 
-  caniuse-lite@1.0.30001832:
-    resolution: {integrity: sha512-0KbDOsXFf/+Ix/qEevRwpAiXFlsOzDcLU0dJsM9uc8G4q+6lzuJ60mz0qZoRPmdXD4lrd6Vl5iC1fn1zw8Qgvw==}
+  caniuse-lite@1.0.30001835:
+    resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
 
   character-entities@2.0.2:
     resolution: {integrity: sha512-shx7oQ0Awen/BRIdkjkvz54PnEEI/EjwXDSIZp86/KKdbafHh1Df/RYGBhn4hbe2+uKC9FnT5UCEdyPz3ai9hQ==}
@@ -1712,7 +1712,7 @@ snapshots:
   autoprefixer@10.7.1(postcss@8.5.35):
     dependencies:
       browserslist: 4.29.6
-      caniuse-lite: 1.0.30001832
+      caniuse-lite: 1.0.30001835
       fraction.js: 5.3.4
       picocolors: 1.1.1
       postcss: 8.5.35
@@ -1741,7 +1741,7 @@ snapshots:
   browserslist@4.29.6:
     dependencies:
       baseline-browser-mapping: 2.11.42
-      caniuse-lite: 1.0.30001832
+      caniuse-lite: 1.0.30001835
       electron-to-chromium: 1.5.501
       node-releases: 2.0.67
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
@@ -1749,9 +1749,9 @@ snapshots:
   caniuse-api@4.0.0:
     dependencies:
       browserslist: 4.29.6
-      caniuse-lite: 1.0.30001832
+      caniuse-lite: 1.0.30001835
 
-  caniuse-lite@1.0.30001832: {}
+  caniuse-lite@1.0.30001835: {}
 
   character-entities@2.0.2: {}
 
