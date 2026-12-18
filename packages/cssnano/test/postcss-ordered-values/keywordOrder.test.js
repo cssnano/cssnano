@@ -9,6 +9,67 @@ const plugin = oneStagePlugin(orderedValues);
 
 const { processCSS, passthroughCSS } = processCSSFactory(plugin);
 
+describe('touch-action order', () => {
+  test(
+    'orders horizontal panning, vertical panning and zoom',
+    processCSS(
+      'a{touch-action:pinch-zoom pan-y pan-x}',
+      'a{touch-action:pan-x pan-y pinch-zoom}'
+    )
+  );
+
+  test(
+    'orders individual directions while preserving case',
+    processCSS(
+      'a{touch-action:pan-down PAN-LEFT}',
+      'a{touch-action:PAN-LEFT pan-down}'
+    )
+  );
+
+  test(
+    'keeps conflicting directions on the same axis',
+    passthroughCSS('a{touch-action:pan-y pan-left pan-right}')
+  );
+
+  test(
+    'leaves a standalone keyword combined with a direction invalid',
+    passthroughCSS('a{touch-action:pan-y none}')
+  );
+
+  test(
+    'leaves a substituted direction in place',
+    passthroughCSS('a{touch-action:pinch-zoom var(--pan)}')
+  );
+});
+
+describe('text-underline-position order', () => {
+  test(
+    'places the underline position before the side',
+    processCSS(
+      'a{text-underline-position:right under}',
+      'a{text-underline-position:under right}'
+    )
+  );
+
+  test(
+    'places the font position before the side',
+    processCSS(
+      'a{text-underline-position:left from-font}',
+      'a{text-underline-position:from-font left}'
+    )
+  );
+
+  test(
+    'keeps conflicting sides in place',
+    passthroughCSS('a{text-underline-position:right left under}')
+  );
+
+  test(
+    'keeps conflicting positions in place',
+    passthroughCSS('a{text-underline-position:left under from-font}')
+  );
+});
+
 describe('font-synthesis order', () => {
   test(
     'should order font-synthesis keywords',

@@ -102,6 +102,21 @@ const rules = new Map([
   ['list-style', byTerms(listStyle)],
   ['outline', byTerms(normalizeOutline)],
   ['text-emphasis', byTerms(normalizeTextEmphasis)],
+  [
+    'text-underline-position',
+    keywordRule([
+      ['from-font', 'under'],
+      ['left', 'right'],
+    ]),
+  ],
+  [
+    'touch-action',
+    keywordRule([
+      ['pan-x', 'pan-left', 'pan-right'],
+      ['pan-y', 'pan-up', 'pan-down'],
+      ['pinch-zoom'],
+    ]),
+  ],
 ]);
 for (const property of borderLikeProperties) rules.set(property, borderRule);
 for (const [property, groups] of Object.entries(keywordGroups)) {
