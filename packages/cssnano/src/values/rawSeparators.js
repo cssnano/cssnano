@@ -3,8 +3,9 @@ import { TokenType } from '@csstools/css-tokenizer';
 
 const { tokens: tokenizeValue } = cssnanoUtils;
 
-/** Whitespace characters that CSS treats as whitespace in raws. */
+/* CSS whitespace only: `\s` would also match U+00A0, which CSS keeps. */
 export const whitespaceRegex = /[ \t\n\r\f]/gv;
+export const nonWhitespaceRegex = /[^ \t\n\r\f]/v;
 const plainSeparatorRegex = /^[ \t\n\r\f]*:[ \t\n\r\f]*$/v;
 
 /**

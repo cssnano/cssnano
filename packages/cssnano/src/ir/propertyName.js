@@ -39,5 +39,9 @@ export function propertyNameKey(prop) {
  * @return {boolean}
  */
 export function isAllName(prop) {
-  return propertyNameKey(prop) === 'all';
+  // Without an escape, only a three-letter name can be `all`.
+  return (
+    (prop.length === 3 || prop.includes('\\')) &&
+    propertyNameKey(prop) === 'all'
+  );
 }

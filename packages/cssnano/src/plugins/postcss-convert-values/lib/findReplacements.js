@@ -12,6 +12,7 @@ import { numeric as numericToken } from '../../../values/tokenConstructors.js';
 
 const {
   TokenType,
+  asciiLowerCase,
   calcSumFunctions,
   closeForOpening,
   decoded,
@@ -93,7 +94,7 @@ function parseNumber(
   hasDecimal
 ) {
   if (raw.includes('\\')) return undefined;
-  const lowerCasedUnit = unit.toLowerCase();
+  const lowerCasedUnit = asciiLowerCase(unit);
   if (
     unit !== '' &&
     unit !== '%' &&
@@ -307,7 +308,7 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
     ? clampOpacity(spelling, source.number, source.unit, opts, flags.clampAlpha)
     : spelling;
   const isConvertibleZero =
-    source.number === 0 && requiresZeroUnit(source.unit.toLowerCase());
+    source.number === 0 && requiresZeroUnit(asciiLowerCase(source.unit));
 
   return shouldReplace(replacement, source.raw, isAlpha, isConvertibleZero)
     ? replacement

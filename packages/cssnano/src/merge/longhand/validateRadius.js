@@ -5,7 +5,8 @@ import { isLengthValue } from './lengthGrammar.js';
 import { isFunctionOfType } from './mathType.js';
 import { closingTokens, splitValue } from './valueComponents.js';
 
-const { TokenType, closeForOpening, numeric, tokens } = cssnanoUtils;
+const { TokenType, closeForOpening, numeric, tokens, trimCSSWhitespace } =
+  cssnanoUtils;
 
 /** @import {Component} from './valueComponents.js' */
 
@@ -168,5 +169,5 @@ export function parseRadiusShorthand(value, list = tokens(value)) {
  * @return {boolean}
  */
 export function isGlobalKeyword(value) {
-  return isCssWideKeyword(value.trim());
+  return isCssWideKeyword(trimCSSWhitespace(value));
 }

@@ -7,7 +7,7 @@ import { withoutVendorPrefix } from '../../../ir/vendorPrefix.js';
 import { decodedPropertyName } from './importanceLanes.js';
 import shorthandData from '../data/shorthandIdentities.json' with { type: 'json' };
 
-const { asciiLowerCase } = cssnanoUtils;
+const { asciiLowerCase, trimCSSWhitespace } = cssnanoUtils;
 
 /** @import {DeclarationItem} from '../blockDeclarations.js'; */
 
@@ -101,7 +101,7 @@ function needsTokenSplit(text) {
  * @return {[string, string] | null}
  */
 function parseAlignmentShorthand(family, decl) {
-  const trimmed = decl.value.trim();
+  const trimmed = trimCSSWhitespace(decl.value);
   const lower = asciiLowerCase(trimmed);
   // A set member has one ASCII space between its words, so the trimmed text
   // is the joined raw components that the token path below would return.
@@ -149,7 +149,7 @@ function parseAlignmentShorthand(family, decl) {
  * @return {[string | null, string | null] | null}
  */
 export function parseAlignmentDeclaration(family, decl) {
-  const value = decl.value?.trim();
+  const value = trimCSSWhitespace(decl.value ?? '');
   if (!value) return null;
   const prop = asciiLowerCase(decl.prop);
   if (prop === family.shorthand) {

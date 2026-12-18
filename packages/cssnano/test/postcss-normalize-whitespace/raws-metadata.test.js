@@ -42,3 +42,11 @@ test('should print the trimmed value when decl.raws.value holds boundary-only wh
   await processor.process(root, { from: undefined });
   assert.equal(root.toString(), 'a{width:10px}');
 });
+
+test(
+  'should remove whitespace before a leading-star hack declaration',
+  processCSSFactory(normalizeWhitespacePlugins()).processCSS(
+    'a{color:red;\n  *zoom:1}',
+    'a{color:red;*zoom:1}'
+  )
+);

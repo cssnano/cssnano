@@ -5,6 +5,7 @@ import rawCache from './rawCache.js';
 import isAnonymousLayer from './isAnonymousLayer.js';
 import isCSSNewline from './isCSSNewline.js';
 import isCSSWhitespace from './isCSSWhitespace.js';
+import trimCSSWhitespace from './trimCSSWhitespace.js';
 import isAsciiDigit from './isAsciiDigit.js';
 import isHexColorDigits from './isHexColorDigits.js';
 import isHexDigitCode from './isHexDigitCode.js';
@@ -24,6 +25,7 @@ declare const moduleExports: {
     isAnonymousLayer: typeof isAnonymousLayer;
     isCSSNewline: typeof isCSSNewline;
     isCSSWhitespace: typeof isCSSWhitespace;
+    trimCSSWhitespace: typeof trimCSSWhitespace;
     isAsciiDigit: typeof isAsciiDigit;
     isHexColorDigits: typeof isHexColorDigits;
     isHexDigitCode: typeof isHexDigitCode;

@@ -9,7 +9,7 @@ import {
 /** @import {PairFamily, Parser} from './pairForms.js'; */
 /** @import {CSSToken} from '@csstools/css-tokenizer'; */
 
-const { asciiLowerCase, TokenType } = cssnanoUtils;
+const { asciiLowerCase, TokenType, trimCSSWhitespace } = cssnanoUtils;
 
 /**
  * Identifiers that a `<counter-style-name>` may not be: the position keywords
@@ -24,7 +24,7 @@ const reservedTypes = new Set(['inside', 'outside', 'auto', 'default']);
  * @type {Parser}
  */
 function listStyleType(decl) {
-  const trimmed = decl.value.trim();
+  const trimmed = trimCSSWhitespace(decl.value);
   if (isCssWideKeyword(trimmed)) return trimmed;
   const component = singleComponent(decl);
   if (component?.tokens.length !== 1) return null;

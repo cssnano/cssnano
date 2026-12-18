@@ -101,3 +101,8 @@ test(
   'should keep an empty selector item when a selector ends with a comma',
   processCSS('a,{color:red}', ',a{color:red}')
 );
+
+test(
+  'should keep a selector that differs by a trailing no-break space, which is not CSS whitespace',
+  processCSS('a,a\u00A0{color:red}', 'a,a\u00A0{color:red}')
+);

@@ -5,7 +5,7 @@ import { componentTokens, family } from './pairFamilyBuilders.js';
 /** @import {PairFamily, Parser} from './pairForms.js'; */
 /** @import {CSSToken} from '@csstools/css-tokenizer'; */
 
-const { asciiLowerCase, TokenType, tokens } = cssnanoUtils;
+const { asciiLowerCase, TokenType, tokens, trimCSSWhitespace } = cssnanoUtils;
 
 /** Identifiers that are not `<custom-ident>`s in a `<grid-line>`. */
 const reservedIdents = new Set(['auto', 'span', 'default']);
@@ -88,7 +88,7 @@ function isGridLine(list) {
  * @type {Parser}
  */
 function gridLine(decl) {
-  const trimmed = decl.value.trim();
+  const trimmed = trimCSSWhitespace(decl.value);
   if (isCssWideKeyword(trimmed)) return trimmed;
   const list = componentTokens(decl);
   if (list === undefined) return null;
