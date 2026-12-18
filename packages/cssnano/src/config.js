@@ -232,13 +232,19 @@ function validatedFromFile(configFile) {
         `Cannot find cssnano configuration file "${configFile}".`
       );
     }
-    return validatedFromConfigFile(configFile, configPath);
+    return {
+      options: validatedFromConfigFile(configFile, configPath),
+      filePath: configPath,
+    };
   }
   assertNoRetiredFile();
   const found = discoveredPath();
   return found === undefined
-    ? {}
-    : validatedFromConfigFile(found.fileName, found.filePath);
+    ? { options: {}, filePath: undefined }
+    : {
+        options: validatedFromConfigFile(found.fileName, found.filePath),
+        filePath: found.filePath,
+      };
 }
 
 /**
@@ -251,6 +257,20 @@ function validatedFromFile(configFile) {
  * @param {Options} options
  * @returns {AcceptedPlugin[]}
  */
+function dependencyPlugin(filePath) {
+  return {
+    postcssPlugin: 'cssnano-config-dependency',
+    Once(root, { result }) {
+      result.messages.push({
+        type: 'dependency',
+        plugin: 'cssnano',
+        file: filePath,
+        parent: result.opts.from,
+      });
+    },
+  };
+}
+
 export function resolveOptions(options) {
   if (!isRecord(options)) {
     throw new TypeError('The cssnano options must be an object.');
@@ -268,5 +288,9 @@ export function resolveOptions(options) {
     }
     return pluginsFromOptions(inline);
   }
-  return pluginsFromOptions(validatedFromFile(configFile));
+  const { options: fileOptions, filePath } = validatedFromFile(configFile);
+  const plugins = pluginsFromOptions(fileOptions);
+  return filePath === undefined
+    ? plugins
+    : [dependencyPlugin(filePath), ...plugins];
 }
