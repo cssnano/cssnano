@@ -16,4 +16,6 @@ easier de-duplication.
 - `list-style`
 - `outline`
 - `text-emphasis`, `text-emphasis-style`, `-webkit-text-emphasis`, `-webkit-text-emphasis-style`
+- `text-underline-position`
+- `touch-action`
 - `transition`, `-webkit-transition`

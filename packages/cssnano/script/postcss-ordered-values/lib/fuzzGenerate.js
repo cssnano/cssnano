@@ -71,6 +71,19 @@ const properties = [
     ['dot filled', 'triangle open', 'filled circle', 'sesame'],
   ],
   [
+    'text-underline-position',
+    ['right under', 'left from-font', 'under left', 'auto'],
+  ],
+  [
+    'touch-action',
+    [
+      'pinch-zoom pan-y pan-x',
+      'pan-down pan-left',
+      'pan-right pan-up',
+      'manipulation',
+    ],
+  ],
+  [
     'list-style',
     [
       'inside url(icon.svg) none',
@@ -183,6 +196,8 @@ const extraValues = new Map([
   ['font-synthesis', 'position weight'],
   ['text-emphasis', 'currentColor open sesame'],
   ['text-emphasis-style', 'circle open'],
+  ['text-underline-position', 'right under'],
+  ['touch-action', 'pinch-zoom pan-y pan-x'],
   ['list-style', 'circle outside'],
   ['transition', 'ease-in 500ms background-color'],
   ['animation', '2s ease-out 2 normal forwards bounce'],
