@@ -108,7 +108,7 @@ You can use cssnano explicitly with [postcss-loader].
 
 [postcss-loader]: https://github.com/postcss/postcss-loader
 
-You can also use the cssnano with [webpack plugin](https://github.com/webpack-contrib/css-minimizer-webpack-plugin)
+You can also use cssnano with [minimizer-webpack-plugin](https://github.com/webpack/minimizer-webpack-plugin#cssnano).
 
 ### Others
 
