@@ -208,8 +208,8 @@ catalogs:
       specifier: 2.38.1
       version: 2.38.1
     postcss:
-      specifier: ^8.5.34
-      version: 8.5.34
+      specifier: ^8.5.35
+      version: 8.5.35
 
 importers:
 
@@ -229,7 +229,7 @@ importers:
         version: 1.98.0
       postcss:
         specifier: 'catalog:'
-        version: 8.5.34
+        version: 8.5.35
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -250,7 +250,7 @@ importers:
         version: 1.0.30001832
       postcss-calc:
         specifier: ^11.3.0
-        version: 11.3.0(postcss@8.5.34)
+        version: 11.3.0(postcss@8.5.35)
     devDependencies:
       '@mdn/browser-compat-data':
         specifier: 'catalog:'
@@ -260,7 +260,7 @@ importers:
         version: 8.7.10(css-tree@3.2.1)
       autoprefixer:
         specifier: 'catalog:'
-        version: 10.7.1(postcss@8.5.34)
+        version: 10.7.1(postcss@8.5.35)
       caniuse-api:
         specifier: ^4.0.0
         version: 4.0.0
@@ -272,19 +272,19 @@ importers:
         version: 2.38.1
       postcss:
         specifier: 'catalog:'
-        version: 8.5.34
+        version: 8.5.35
       postcss-font-magician:
         specifier: ^4.0.0
-        version: 4.0.0(postcss@8.5.34)
+        version: 4.0.0(postcss@8.5.35)
       postcss-scss:
         specifier: ^4.0.9
-        version: 4.0.9(postcss@8.5.34)
+        version: 4.0.9(postcss@8.5.35)
       postcss-selector-parser:
         specifier: ^7.2.1
         version: 7.2.1
       postcss-simple-vars:
         specifier: ^7.0.1
-        version: 7.0.1(postcss@8.5.34)
+        version: 7.0.1(postcss@8.5.35)
       postcss-svgo:
         specifier: workspace:^
         version: link:../postcss-svgo
@@ -300,7 +300,7 @@ importers:
     devDependencies:
       postcss:
         specifier: 'catalog:'
-        version: 8.5.34
+        version: 8.5.35
 
 packages:
 
@@ -1245,8 +1245,8 @@ packages:
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
 
-  postcss@8.5.34:
-    resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
+  postcss@8.5.35:
+    resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
   punycode@2.3.1:
@@ -1709,13 +1709,13 @@ snapshots:
     dependencies:
       css-tree: 3.2.1
 
-  autoprefixer@10.7.1(postcss@8.5.34):
+  autoprefixer@10.7.1(postcss@8.5.35):
     dependencies:
       browserslist: 4.29.6
       caniuse-lite: 1.0.30001832
       fraction.js: 5.3.4
       picocolors: 1.1.1
-      postcss: 8.5.34
+      postcss: 8.5.35
       postcss-value-parser: 4.2.0
 
   b3b@0.0.1: {}
@@ -1849,9 +1849,9 @@ snapshots:
     dependencies:
       picomatch: 4.0.7
 
-  google-fonts-complete@2.2.3(postcss@8.5.34):
+  google-fonts-complete@2.2.3(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.34
+      postcss: 8.5.35
 
   html-encoding-sniffer@7.0.0:
     dependencies:
@@ -2052,32 +2052,32 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  postcss-calc@11.3.0(postcss@8.5.34):
+  postcss-calc@11.3.0(postcss@8.5.35):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
-      postcss: 8.5.34
+      postcss: 8.5.35
 
-  postcss-font-magician@4.0.0(postcss@8.5.34):
+  postcss-font-magician@4.0.0(postcss@8.5.35):
     dependencies:
       directory-fonts-complete: 1.2.0
-      google-fonts-complete: 2.2.3(postcss@8.5.34)
-      postcss: 8.5.34
+      google-fonts-complete: 2.2.3(postcss@8.5.35)
+      postcss: 8.5.35
 
-  postcss-scss@4.0.9(postcss@8.5.34):
+  postcss-scss@4.0.9(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.34
+      postcss: 8.5.35
 
   postcss-selector-parser@7.2.1:
     dependencies:
       util-deprecate: 1.0.2
 
-  postcss-simple-vars@7.0.1(postcss@8.5.34):
+  postcss-simple-vars@7.0.1(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.34
+      postcss: 8.5.35
 
   postcss-value-parser@4.2.0: {}
 
-  postcss@8.5.34:
+  postcss@8.5.35:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
