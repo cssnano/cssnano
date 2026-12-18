@@ -649,6 +649,17 @@ cssnano@10.1.1:
   intents:
     - merge-more-blocks-across-rules
     - ordered-values-emphasis-font-synthesis
+cssnano@10.2.0:
+  dir: packages/cssnano
+  intents:
+    - font-variant-numeric-order
+    - font-variant-order
+    - ordered-values-split-components
+    - polite-bees-fetch
+    - quick-lamps-build
+    - supports-redundant-parens
+    - supports-selector-spaces
+    - weak-tigers-raise
 cssnano@8.0.10:
   dir: packages/cssnano
   intents:
