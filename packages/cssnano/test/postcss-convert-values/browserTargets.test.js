@@ -13,7 +13,7 @@ const { processCSS, passthroughCSS } = processCSSFactory(plugin);
 const input = 'a{height:0%;min-width:0%}';
 
 describe('convert-values browser targets', () => {
-  // IE 11 needs the unit on 0% for height and min-width.
+  // Only min-width depends on the IE target.
   test(
     'keeps 0% for ie 11, because an IE target needs the unit',
     passthroughCSS(input, withTargets('ie 11'))
@@ -27,16 +27,16 @@ describe('convert-values browser targets', () => {
     'op_mini all',
   ]) {
     test(
-      `drops the unit from 0% for ${query}, which has no IE target`,
-      processCSS(input, 'a{height:0;min-width:0}', withTargets(query))
+      `drops the unit only from min-width for ${query}, which has no IE target`,
+      processCSS(input, 'a{height:0%;min-width:0}', withTargets(query))
     );
   }
 
   test(
-    'drops the unit from 0% when stats select only chrome 150',
+    'drops the unit only from min-width when stats select only chrome 150',
     processCSS(
       input,
-      'a{height:0;min-width:0}',
+      'a{height:0%;min-width:0}',
       withTargets('> 1%', { stats: { chrome: { 150: 100 } } })
     )
   );
