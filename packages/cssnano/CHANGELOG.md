@@ -1,5 +1,27 @@
 # Change Log
 
+## 10.2.0
+
+### Minor Changes
+
+- feat(postcss-ordered-values): order numeric font variants
+
+- feat(postcss-ordered-values): order East Asian and ligature font variants
+
+### Patch Changes
+
+- fix(postcss-ordered-values): leave values with split components as written
+
+- fix(cssnano): update postcss dependency
+
+- fix(cssnano): update browser support data
+
+- fix(postcss-minify-params): drop redundant parentheses in `@supports` preludes
+
+- fix(postcss-minify-params): keep the spaces that separate selectors inside `selector()` in `@supports`
+
+- fix(cssnano): update colordx dependency
+
 ## 10.1.1
 
 ### Patch Changes
