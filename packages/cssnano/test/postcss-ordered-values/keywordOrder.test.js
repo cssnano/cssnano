@@ -173,3 +173,20 @@ describe('font-variant-numeric order', () => {
     passthroughCSS('p{font-variant-numeric:lining-nums oldstyle-nums}')
   );
 });
+
+describe('text-decoration-line order', () => {
+  test(
+    'orders multiple line keywords while preserving case',
+    processCSS(
+      'p{text-decoration-line:blink line-through OVERLINE underline}',
+      'p{text-decoration-line:underline OVERLINE line-through blink}'
+    )
+  );
+
+  test(
+    'preserves standalone, duplicate, and substituted values',
+    passthroughCSS(
+      'p{text-decoration-line:none underline;text-decoration-line:spelling-error underline;text-decoration-line:underline underline;text-decoration-line:overline var(--tdl)}'
+    )
+  );
+});

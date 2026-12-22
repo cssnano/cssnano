@@ -7,6 +7,10 @@ import {
 import { normalizeGridColumnRow } from './rules/grid.js';
 import keywordGroups from './rules/keywordGroups.json' with { type: 'json' };
 import animation from './rules/animation.js';
+import {
+  normalizeTextDecoration,
+  textDecorationLineGroups,
+} from './rules/textDecoration.js';
 import { normalizeBorder, normalizeOutline } from './rules/border.js';
 import boxShadow from './rules/boxShadow.js';
 import transition from './rules/transition.js';
@@ -101,6 +105,8 @@ const rules = new Map([
   ['grid-column-end', gridLonghandRule],
   ['list-style', byTerms(listStyle)],
   ['outline', byTerms(normalizeOutline)],
+  ['text-decoration', byTerms(normalizeTextDecoration)],
+  ['text-decoration-line', keywordRule(textDecorationLineGroups)],
   ['text-emphasis', byTerms(normalizeTextEmphasis)],
   [
     'text-underline-position',
