@@ -287,6 +287,11 @@ class FrameStack {
  * @return {Spelling | undefined} the new spelling, or undefined to keep the source
  */
 function processNumericToken(source, isLineHeight, frames, opts, flags) {
+  const isAlpha = flags.isAlpha && frames.isTopLevel;
+  // An alpha value is a <number> or a <percentage>, so a dimension makes the
+  // declaration invalid. Clamping it or dropping a zero's unit would make it
+  // valid, so it stays as written.
+  if (isAlpha && source.unit !== '' && source.unit !== '%') return undefined;
   const currentKeepZeroPercent = frames.keepZeroPercent || isLineHeight;
   const currentKeepZeroLength = frames.keepZeroLength || isLineHeight;
 
@@ -299,7 +304,6 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
     currentKeepZeroLength,
     source.hasDecimal
   );
-  const isAlpha = flags.isAlpha && frames.isTopLevel;
   // Only opacity can still change a kept number, by clamping it, so only
   // that path builds a spelling for the source.
   if (converted === undefined && !isAlpha) return undefined;
