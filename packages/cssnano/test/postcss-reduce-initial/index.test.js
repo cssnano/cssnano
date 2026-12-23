@@ -180,6 +180,20 @@ test(
   passthroughCSS('a{-webkit-line-clamp: initial;}')
 );
 
+// The initial value in the spec is shorter, but browsers drop a declaration
+// that spells it out.
+describe('Initial values that browsers do not parse', () => {
+  test(
+    'should preserve initial outline-color, since no browser parses auto',
+    passthroughCSS('a{outline-color:initial}', defaultTargets)
+  );
+
+  test(
+    'should preserve initial text-emphasis-position, since Chrome and Safari do not parse auto',
+    passthroughCSS('em{text-emphasis-position:initial}', defaultTargets)
+  );
+});
+
 describe('Ignore', () => {
   test(
     'should ignore the data present in the ignore options',
