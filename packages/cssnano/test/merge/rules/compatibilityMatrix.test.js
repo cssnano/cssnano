@@ -149,7 +149,7 @@ const compatibilityCases = [
     name: 'raw pseudo case spelling',
     first: ':HOVER',
     browsers: 'Chrome 120',
-    expected: 'first',
+    expected: 'merged',
   },
   {
     name: 'raw pseudo escape spelling',

@@ -97,7 +97,7 @@ function isPseudoSupported(state, type, value, name, browsers) {
   }
   // A colon must be followed directly by an identifier or function name.
   if (!rawName) return false;
-  const pseudo = `${pseudoPrefix}${rawName}`;
+  const pseudo = `${pseudoPrefix}${asciiLowerCase(rawName)}`;
   const entry =
     pseudoElements[/** @type {keyof typeof pseudoElements} */ (pseudo)];
   if (entry) return supportsAll(browsers, entry);
