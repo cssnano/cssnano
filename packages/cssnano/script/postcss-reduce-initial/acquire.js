@@ -38,6 +38,14 @@ function applyKnownCorrections(groupedData) {
   // but browsers do not consistently support that value yet.
   delete groupedData.fromInitial['-webkit-line-clamp'];
 
+  // CSS UI 4 changed the initial value to `auto`, but no browser parses that
+  // keyword yet.
+  delete groupedData.fromInitial['outline-color'];
+
+  // CSS Text Decoration 4 changed the initial value to `auto`, which only
+  // Firefox parses.
+  delete groupedData.fromInitial['text-emphasis-position'];
+
   // Keep the shorthand entry until all supported browsers expose its
   // individual logical longhands consistently.
   groupedData.toInitial['border-block-color'] = 'currentcolor';
