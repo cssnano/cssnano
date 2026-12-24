@@ -33,7 +33,8 @@ import {
 /**
  * The head of a pseudo, `:name(` or `:name`, interned with the tokens that
  * spell it. Tokens are built only for a text not yet interned. The name keeps
- * its source token unless dropping a hex escape terminator changed it.
+ * its source token unless lowercasing it or dropping a hex escape terminator
+ * changed it.
  * @param {OutputPool} pool
  * @param {SelectorArena} arena
  * @param {import('./arena.js').PseudoPayload} payload
@@ -47,7 +48,10 @@ function pseudoHead(pool, arena, payload, prefix, name, opening) {
   const cached = pool.texts.get(text);
   if (cached) return cached;
   const source = arena.tokens[payload.nameToken];
-  const { value } = /** @type {{value: string}} */ (source[4]);
+  const value =
+    name === payload.name
+      ? name
+      : /** @type {{value: string}} */ (source[4]).value;
   const sourceText = opening ? `${name}(` : name;
   let nameToken;
   if (source[1] === sourceText) nameToken = source;
@@ -147,12 +151,20 @@ function structuralPseudoOutput(arena, pool, node, normalized, prefix, name) {
   );
 }
 
-/** @param {SelectorArena} arena @param {import('./arena.js').PseudoPayload} payload */
+/**
+ * Pseudo names are ASCII case-insensitive, so they are output in lowercase.
+ * Custom selector names are case-sensitive, and escaped names stay as written.
+ *
+ * @param {SelectorArena} arena
+ * @param {import('./arena.js').PseudoPayload} payload
+ */
 export function formatPseudoPrefixAndName(arena, payload) {
   const raw = arena.tokens[payload.nameToken][1];
-  const name = dropHexEscapeTerminator(
+  const written = dropHexEscapeTerminator(
     raw.endsWith('(') ? raw.slice(0, -1) : raw
   );
+  const name =
+    written.includes('\\') || written.startsWith('--') ? written : payload.name;
   const prefix =
     payload.colonCount === 2 && !legacyPseudoElements.has(payload.name)
       ? '::'

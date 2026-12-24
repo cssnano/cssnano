@@ -97,7 +97,7 @@ suite('comments and pseudo-elements', () => {
 
   test(
     'should transform ::before to :before (2)',
-    processCSS('h1::BEFORE{color:blue}', 'h1:BEFORE{color:blue}')
+    processCSS('h1::BEFORE{color:blue}', 'h1:before{color:blue}')
   );
 
   test(

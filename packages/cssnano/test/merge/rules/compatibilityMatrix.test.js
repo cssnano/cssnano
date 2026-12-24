@@ -11,12 +11,27 @@ const { processCSS } = processCSSFactory(plugin);
 
 const pseudoKeys = Object.keys(pseudoElements);
 
+/** `:hover` as `:HOVER` and `:\68 over`: the same name to a browser. */
+const respellings = pseudoKeys.flatMap((pseudo) => {
+  const [, colons, initial, rest] = /^(:+)(.)(.*)$/v.exec(pseudo);
+  return [
+    colons + (initial + rest).toUpperCase(),
+    `${colons}\\${initial.codePointAt(0).toString(16)} ${rest}`,
+  ];
+});
+
 const compatibilityCases = [
   ...pseudoKeys.map((pseudo) => ({
     name: `recognized pseudo ${pseudo}`,
     first: pseudo,
     browsers: 'IE 6',
     expected: 'first',
+  })),
+  ...respellings.map((pseudo) => ({
+    name: `respelled pseudo ${pseudo}`,
+    first: pseudo,
+    browsers: 'Chrome 120',
+    expected: 'merged',
   })),
   {
     name: 'unknown pseudo',
@@ -144,18 +159,6 @@ const compatibilityCases = [
     first: ':not(:is(a > b))',
     browsers: 'IE 6',
     expected: 'first',
-  },
-  {
-    name: 'raw pseudo case spelling',
-    first: ':HOVER',
-    browsers: 'Chrome 120',
-    expected: 'merged',
-  },
-  {
-    name: 'raw pseudo escape spelling',
-    first: ':ho\\76 er',
-    browsers: 'Chrome 120',
-    expected: 'merged',
   },
   {
     name: 'mixin selector',

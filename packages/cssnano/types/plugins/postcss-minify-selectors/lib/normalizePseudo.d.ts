@@ -4,7 +4,13 @@ export type SelectorArena = import('./arena.js').SelectorArena;
 export type ArenaNode = import('./arena.js').ArenaNode;
 export type Normalized = import('./normalizeOutput.js').Normalized;
 export type Part = import('./normalizeOutput.js').Part;
-/** @param {SelectorArena} arena @param {import('./arena.js').PseudoPayload} payload */
+/**
+ * Pseudo names are ASCII case-insensitive, so they are output in lowercase.
+ * Custom selector names are case-sensitive, and escaped names stay as written.
+ *
+ * @param {SelectorArena} arena
+ * @param {import('./arena.js').PseudoPayload} payload
+ */
 export declare function formatPseudoPrefixAndName(arena: SelectorArena, payload: import('./arena.js').PseudoPayload): {
     name: string;
     prefix: string;

@@ -22,6 +22,16 @@ async function minify(plugins, css = fixture) {
   return result.css;
 }
 
+test('the default preset merges rules whose selectors differ only in pseudo-class name case', async () => {
+  assert.strictEqual(
+    await minify(
+      defaultPreset({ browserslist: { query: testTargets } }),
+      'a:HOVER{color:red}a:hover{top:0}'
+    ),
+    'a:hover{color:red;top:0}'
+  );
+});
+
 describe('preset resolution', () => {
   test('uses the default preset when no preset is given', async () => {
     assert.strictEqual(
