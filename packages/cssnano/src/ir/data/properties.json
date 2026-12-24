@@ -299,7 +299,6 @@
       "side": "physical"
     },
     "background-size": {},
-    "background-tbd": {},
     "baseline-shift": {},
     "baseline-source": {},
     "block-ellipsis": {},
@@ -975,9 +974,20 @@
     "d": {},
     "direction": {},
     "display": {},
+    "display-visibility": {},
     "dominant-baseline": {},
     "dynamic-range-limit": {},
     "empty-cells": {},
+    "environment": {
+      "writes": [
+        "environment-intensity",
+        "environment-map",
+        "environment-rotate"
+      ]
+    },
+    "environment-intensity": {},
+    "environment-map": {},
+    "environment-rotate": {},
     "event-trigger": {},
     "event-trigger-name": {},
     "event-trigger-source": {},
@@ -1085,6 +1095,7 @@
     "footnote-policy": {},
     "forced-color-adjust": {},
     "frame-sizing": {},
+    "front-limit": {},
     "gap": {
       "writes": ["column-gap", "row-gap"]
     },
@@ -1164,8 +1175,9 @@
     "inline-sizing": {},
     "input-security": {},
     "inset": {
-      "writes": ["bottom", "left", "right", "top"]
+      "writes": ["bottom", "inset-back", "inset-front", "left", "right", "top"]
     },
+    "inset-back": {},
     "inset-block": {
       "writes": ["inset-block-end", "inset-block-start"]
     },
@@ -1177,6 +1189,10 @@
       "group": "inset",
       "side": "flow-relative"
     },
+    "inset-bottom": {
+      "aliasOf": "bottom"
+    },
+    "inset-front": {},
     "inset-inline": {
       "writes": ["inset-inline-end", "inset-inline-start"]
     },
@@ -1187,6 +1203,15 @@
     "inset-inline-start": {
       "group": "inset",
       "side": "flow-relative"
+    },
+    "inset-left": {
+      "aliasOf": "left"
+    },
+    "inset-right": {
+      "aliasOf": "right"
+    },
+    "inset-top": {
+      "aliasOf": "top"
     },
     "interactivity": {},
     "interest-delay": {
@@ -1483,6 +1508,7 @@
       "group": "overscroll-behavior",
       "side": "physical"
     },
+    "overscroll-container-type": {},
     "padding": {
       "writes": [
         "padding-bottom",
@@ -1546,10 +1572,10 @@
       "writes": ["align-content", "justify-content"]
     },
     "place-items": {
-      "writes": ["align-items", "justify-items"]
+      "writes": ["align-items", "justify-items", "z-align-items"]
     },
     "place-self": {
-      "writes": ["align-self", "justify-self"]
+      "writes": ["align-self", "justify-self", "z-align-self"]
     },
     "pointer-events": {},
     "pointer-timeline": {
@@ -1557,9 +1583,13 @@
     },
     "pointer-timeline-axis": {},
     "pointer-timeline-name": {},
+    "portal-action": {},
+    "portal-stage": {},
+    "portal-transform": {},
     "position": {},
     "position-anchor": {},
     "position-area": {},
+    "position-context": {},
     "position-try": {
       "writes": ["position-try-fallbacks", "position-try-order"]
     },
@@ -1811,6 +1841,7 @@
       "writes": ["height", "width"]
     },
     "slider-orientation": {},
+    "spatial": {},
     "spatial-navigation-action": {},
     "spatial-navigation-contain": {},
     "spatial-navigation-function": {},
@@ -2020,6 +2051,8 @@
     "writing-mode": {},
     "x": {},
     "y": {},
+    "z-align-items": {},
+    "z-align-self": {},
     "z-index": {},
     "zoom": {}
   }
