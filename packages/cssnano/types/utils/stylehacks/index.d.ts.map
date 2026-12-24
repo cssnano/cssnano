@@ -1,1 +1,1 @@
-{"version":3,"file":"index.d.ts","sourceRoot":"","sources":["../../../src/utils/stylehacks/index.js"],"names":[],"mappings":"AAKA;;;;;;;;;GASG;AACH,wBAAgB,OAAO,CAAC,MAAM,EALnB,MAAM,GAAG,SAKU,EAAE,IAAI,EAJzB,MAIyB,EAAE,KAAK,EAHhC,MAGgC,GAF/B,OAAO,CASlB"}
+{"version":3,"file":"index.d.ts","sources":["../../../src/utils/stylehacks/index.js"],"names":[],"mappings":"AAKA;;;;;;;;;GASG;AACH,wBAAgB,OAAO,CAAC,MAAM,EALnB,MAAM,GAAG,SAKU,EAAE,IAAI,EAJzB,MAIyB,EAAE,KAAK,EAHhC,MAGgC,GAF/B,OAAO,CASlB"}
