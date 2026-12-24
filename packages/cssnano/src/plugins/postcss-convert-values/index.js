@@ -7,6 +7,7 @@ import {
 } from '../../run/context.js';
 import { findReplacements, stripVendorPrefix } from './lib/findReplacements.js';
 import { containsUnicodeRange } from './lib/unicodeRange.js';
+import zeroUnits from './data/zeroUnits.json' with { type: 'json' };
 
 /** @import {Reducer, Stage, StageEntry} from '../../run/host.js' */
 /** @import {ReplacementFlags} from './lib/findReplacements.js' */
@@ -22,6 +23,15 @@ const alphaProperties = new Set([
 ]);
 
 const keepsZeroPercent = new Set([
+  ...zeroUnits.keepsZeroPercent,
+  // The grammar allows a percentage, but Chromium rejects one.
+  'column-width',
+  'columns',
+  'size',
+  // IE's integer-only -ms-flex-order, which webref does not define.
+  'flex-order',
+  // The number-only -webkit-box-flex, which webref does not define.
+  'box-flex',
   // If the containing block's size depends on its content, 0% can behave as
   // auto or none, while 0 is a definite length.
   // https://www.w3.org/TR/css-sizing-3/#cyclic-percentage-contribution
@@ -100,6 +110,9 @@ const keepsZeroPercent = new Set([
 ]);
 
 const keepsZeroLength = new Set([
+  ...zeroUnits.keepsZeroLength,
+  // The grammar allows a length, but Chromium rejects the unitless 0.
+  'overflow-clip-margin',
   'line-height',
   'flex',
   'flex-basis',
@@ -107,6 +120,7 @@ const keepsZeroLength = new Set([
   'flex-preferred-size',
   'columns',
   'flex-order',
+  'box-flex',
 ]);
 
 /**
