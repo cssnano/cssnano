@@ -12,13 +12,6 @@ import { containsUnicodeRange } from './lib/unicodeRange.js';
 /** @import {ReplacementFlags} from './lib/findReplacements.js' */
 /** @typedef {import('./lib/findReplacements.js').Options} Options */
 
-const flexBasisProperties = new Set([
-  'flex',
-  'flex-basis',
-  'flex-basic',
-  'flex-preferred-size',
-]);
-
 const alphaProperties = new Set([
   'opacity',
   'shape-image-threshold',
@@ -28,9 +21,15 @@ const alphaProperties = new Set([
   'flood-opacity',
 ]);
 
-const zeroPercentRetention = new Set([
-  // With an indefinite containing block, 0% can act like auto or none.
+const keepsZeroPercent = new Set([
+  // If the containing block's size depends on its content, 0% can behave as
+  // auto or none, while 0 is a definite length.
   // https://www.w3.org/TR/css-sizing-3/#cyclic-percentage-contribution
+  'line-height',
+  'flex',
+  'flex-basis',
+  'flex-basic',
+  'flex-preferred-size',
   'width',
   'height',
   'inline-size',
@@ -39,6 +38,41 @@ const zeroPercentRetention = new Set([
   'max-height',
   'max-inline-size',
   'max-block-size',
+  'logical-width',
+  'logical-height',
+  'max-logical-width',
+  'max-logical-height',
+  'grid',
+  'grid-template',
+  'grid-template-rows',
+  'grid-template-columns',
+  'grid-auto-rows',
+  'grid-auto-columns',
+  // IE's -ms-grid-rows and -ms-grid-columns, once unprefixed.
+  'grid-rows',
+  'grid-columns',
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'inset',
+  'inset-block',
+  'inset-inline',
+  'inset-block-start',
+  'inset-block-end',
+  'inset-inline-start',
+  'inset-inline-end',
+  'inset-top',
+  'inset-right',
+  'inset-bottom',
+  'inset-left',
+  // Old Firefox spellings of the logical insets; the last two were -moz-.
+  'offset-block-start',
+  'offset-block-end',
+  'offset-inline-start',
+  'offset-inline-end',
+  'offset-start',
+  'offset-end',
   'descent-override',
   'ascent-override',
   'font-stretch',
@@ -50,20 +84,30 @@ const zeroPercentRetention = new Set([
   'superscript-position-override',
   'subscript-size-override',
   'superscript-size-override',
+  // 0 is a <number> here, which does not interpolate with a percentage.
+  'border-image',
+  'border-image-width',
+  'border-image-slice',
+  'mask-box-image',
+  'mask-box-image-width',
+  'mask-box-image-slice',
+  'mask-border',
+  'mask-border-width',
+  'mask-border-slice',
   'stroke-dasharray',
   'stroke-dashoffset',
   'stroke-width',
 ]);
 
-const zeroUnitRetention = {
-  ie11Percent: new Set(['min-width']),
-  keyframePercent: new Set([
-    'border-image-width',
-    'stroke-dasharray',
-    'stroke-dashoffset',
-    'stroke-width',
-  ]),
-};
+const keepsZeroLength = new Set([
+  'line-height',
+  'flex',
+  'flex-basis',
+  'flex-basic',
+  'flex-preferred-size',
+  'columns',
+  'flex-order',
+]);
 
 /**
  * @param {string} property the lowercased property, without a vendor prefix
@@ -78,59 +122,6 @@ function skipsTransformation(property, opts) {
 }
 
 /**
- * @param {string} strippedProp
- * @param {boolean} isLineHeight
- * @param {boolean} isFlexBasis
- * @param {boolean} hasIESupport
- * @param {boolean} inKeyframes
- * @param {boolean} isKeyframeProp
- * @param {boolean} allowsAtPropertyPercentage
- * @return {boolean}
- */
-function shouldKeepZeroPercent(
-  strippedProp,
-  isLineHeight,
-  isFlexBasis,
-  hasIESupport,
-  inKeyframes,
-  isKeyframeProp,
-  allowsAtPropertyPercentage
-) {
-  if (isLineHeight || isFlexBasis || zeroPercentRetention.has(strippedProp)) {
-    return true;
-  }
-  if (hasIESupport && zeroUnitRetention.ie11Percent.has(strippedProp)) {
-    return true;
-  }
-  if (inKeyframes && isKeyframeProp) {
-    return true;
-  }
-  return allowsAtPropertyPercentage;
-}
-
-/**
- * @param {string} strippedProp
- * @param {boolean} isLineHeight
- * @param {boolean} isFlexBasis
- * @param {boolean} isAtProperty
- * @return {boolean}
- */
-function shouldKeepZeroLength(
-  strippedProp,
-  isLineHeight,
-  isFlexBasis,
-  isAtProperty
-) {
-  return (
-    isLineHeight ||
-    isFlexBasis ||
-    strippedProp === 'columns' ||
-    strippedProp === 'flex-order' ||
-    isAtProperty
-  );
-}
-
-/**
  * @param {string} lowerCasedProp
  * @param {string} strippedProp
  * @param {number} context the context bits of the declaration
@@ -138,33 +129,17 @@ function shouldKeepZeroLength(
  * @return {ReplacementFlags}
  */
 function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
-  const isLineHeight = strippedProp === 'line-height';
-  const isFlexBasis = flexBasisProperties.has(strippedProp);
   const isAtProperty =
     lowerCasedProp === 'initial-value' && hasContextBit(context, IN_PROPERTY);
   const isAlpha = alphaProperties.has(strippedProp);
-  const isKeyframeProp = zeroUnitRetention.keyframePercent.has(strippedProp);
-  const inKeyframes =
-    (isKeyframeProp || isAlpha) && hasContextBit(context, IN_KEYFRAMES);
-  const allowsAtPropertyPercentage =
-    isAtProperty && hasContextBit(context, PERCENTAGE_SYNTAX);
+  const inKeyframes = hasContextBit(context, IN_KEYFRAMES);
 
   return {
-    keepZeroPercent: shouldKeepZeroPercent(
-      strippedProp,
-      isLineHeight,
-      isFlexBasis,
-      supportsIE,
-      inKeyframes,
-      isKeyframeProp,
-      allowsAtPropertyPercentage
-    ),
-    keepZeroLength: shouldKeepZeroLength(
-      strippedProp,
-      isLineHeight,
-      isFlexBasis,
-      isAtProperty
-    ),
+    keepZeroPercent:
+      keepsZeroPercent.has(strippedProp) ||
+      (supportsIE && strippedProp === 'min-width') ||
+      (isAtProperty && hasContextBit(context, PERCENTAGE_SYNTAX)),
+    keepZeroLength: keepsZeroLength.has(strippedProp) || isAtProperty,
     clampAlpha: !inKeyframes,
     isAlpha,
     isFont: strippedProp === 'font',
