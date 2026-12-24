@@ -8,47 +8,11 @@ import convert, {
 import { keepJoiningSign } from './keepJoiningSign.js';
 import { unitlessJoinsNext } from './unitlessJoinsNext.js';
 import { numericSource } from './numericSource.js';
+import { zeroUnitsKeptIn } from './zeroUnitFunctions.js';
 import { numeric as numericToken } from '../../../values/tokenConstructors.js';
 
-const {
-  TokenType,
-  asciiLowerCase,
-  calcSumFunctions,
-  closeForOpening,
-  decoded,
-  lengthUnits,
-  mathFunctions,
-} = cssnanoUtils;
-
-/* Functions in which a zero cannot lose its unit. Every math function qualifies
- * because `calc(0%)` and `calc(0)` differ in type; the rest are listed per
- * grammar, e.g. conic-gradient stops take an <angle-percentage>, which no
- * unitless zero represents, while linear-gradient stops take a
- * <length-percentage>, which it does. */
-const functionsPreservingZeroUnits = new Set([
-  ...mathFunctions.keys(),
-  ...calcSumFunctions,
-  'anchor',
-  'anchor-size',
-  'contrast-color',
-  'view',
-  'color-mix',
-  'hsl',
-  'hsla',
-  'hwb',
-  'linear',
-  'conic-gradient',
-  'repeating-conic-gradient',
-  'cross-fade',
-  'rgb',
-  'rgba',
-  'oklch',
-  'oklab',
-  'lab',
-  'lch',
-  'color',
-  'palette-mix',
-]);
+const { TokenType, asciiLowerCase, closeForOpening, decoded, lengthUnits } =
+  cssnanoUtils;
 
 /** @typedef {Parameters<typeof convert>[2]} ConvertOptions */
 /** @typedef {{precision?: false | number, transformCustomProperties?: boolean} & ConvertOptions} Options */
@@ -200,7 +164,8 @@ class FrameStack {
   #closeStack = [];
   #keepZeroPercent;
   #keepZeroLength;
-  #keepZeroUnitsDepth = -1;
+  #keepZeroPercentDepth = -1;
+  #keepZeroLengthDepth = -1;
   #skippedDepth = -1;
 
   /**
@@ -221,11 +186,27 @@ class FrameStack {
   }
 
   get keepZeroPercent() {
-    return this.#keepZeroPercent || this.#keepZeroUnitsDepth !== -1;
+    return this.#keepZeroPercent || this.#keepZeroPercentDepth !== -1;
   }
 
   get keepZeroLength() {
-    return this.#keepZeroLength || this.#keepZeroUnitsDepth !== -1;
+    return this.#keepZeroLength || this.#keepZeroLengthDepth !== -1;
+  }
+
+  /** @param {string} name the lowercased name, without a vendor prefix */
+  #enterFunction(name) {
+    this.#closeStack.push(TokenType.CloseParen);
+    const depth = this.#closeStack.length;
+    const kept = zeroUnitsKeptIn.get(name);
+    if (kept?.percent && this.#keepZeroPercentDepth === -1) {
+      this.#keepZeroPercentDepth = depth;
+    }
+    if (kept?.length && this.#keepZeroLengthDepth === -1) {
+      this.#keepZeroLengthDepth = depth;
+    }
+    if (name === 'url' && this.#skippedDepth === -1) {
+      this.#skippedDepth = depth;
+    }
   }
 
   /**
@@ -235,16 +216,7 @@ class FrameStack {
   advance(token) {
     const type = token[0];
     if (type === TokenType.Function) {
-      const name = stripVendorPrefix(decoded(token).toLowerCase());
-      const keepInFunction = functionsPreservingZeroUnits.has(name);
-      const depth = this.#closeStack.length + 1;
-      this.#closeStack.push(TokenType.CloseParen);
-      if (keepInFunction && this.#keepZeroUnitsDepth === -1) {
-        this.#keepZeroUnitsDepth = depth;
-      }
-      if (name === 'url' && this.#skippedDepth === -1) {
-        this.#skippedDepth = depth;
-      }
+      this.#enterFunction(stripVendorPrefix(decoded(token).toLowerCase()));
       return true;
     }
     if (
@@ -266,7 +238,10 @@ class FrameStack {
         this.#closeStack[this.#closeStack.length - 1] === type
       ) {
         const depth = this.#closeStack.length;
-        if (depth === this.#keepZeroUnitsDepth) this.#keepZeroUnitsDepth = -1;
+        if (depth === this.#keepZeroPercentDepth) {
+          this.#keepZeroPercentDepth = -1;
+        }
+        if (depth === this.#keepZeroLengthDepth) this.#keepZeroLengthDepth = -1;
         if (depth === this.#skippedDepth) this.#skippedDepth = -1;
         this.#closeStack.pop();
       }

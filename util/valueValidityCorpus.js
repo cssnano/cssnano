@@ -1,3 +1,68 @@
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+// @webref/css is a dependency of the cssnano package, not of the root.
+const { resolve } = createRequire(
+  new URL('../packages/cssnano/package.json', import.meta.url)
+);
+const { default: webrefCss } = await import(
+  pathToFileURL(resolve('@webref/css')).href
+);
+const { properties } = await webrefCss.listAll();
+
+// Zeros that some properties accept only with their unit, or not at all.
+const unitValues = [
+  '0px',
+  '0%',
+  '0px 0px',
+  '0% 0%',
+  '0% 0% red',
+  '0% solid red',
+  '10px',
+  '2deg',
+];
+const everyPropertyWithUnits = properties
+  .filter(({ name }) => name !== '--*')
+  .flatMap(({ name }) => unitValues.map((value) => `a{${name}:${value}}`));
+
+const functionsWithZeros = [
+  ...[
+    'rotate(0px)',
+    'rotatex(0px)',
+    'rotatey(0px)',
+    'rotatez(0px)',
+    'rotate3d(0px,0,1,0deg)',
+    'skew(0px)',
+    'skewx(0px)',
+    'skewy(0px)',
+    'scale(0px)',
+    'scalex(0px)',
+    'scaley(0px)',
+    'scalez(0px)',
+    'scale3d(0px,1,1)',
+    'matrix(0px,0,0,1,0,0)',
+    'matrix3d(0px,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)',
+  ].map((value) => `transform:${value}`),
+  'transition-timing-function:cubic-bezier(0px,0,1,1)',
+  'transition-timing-function:steps(2,0px)',
+  ...[
+    'brightness(0px)',
+    'contrast(0px)',
+    'grayscale(0px)',
+    'invert(0px)',
+    'opacity(0px)',
+    'saturate(0px)',
+    'sepia(0px)',
+    'hue-rotate(0px)',
+  ].map((value) => `filter:${value}`),
+  'transform:scale(0%)',
+  'filter:opacity(0%)',
+  'transform:perspective(0%)',
+  'transform:translateZ(0%)',
+  'filter:blur(0%)',
+  'filter:drop-shadow(0% 0% red)',
+].map((declaration) => `a{${declaration}}`);
+
 /**
  * Values the frameworks lack. Invalid inputs matter most: a stage must leave
  * them ignored.
@@ -242,5 +307,7 @@ export const syntheticCorpus = {
     '@property --x{syntax:"<length>";initial-value:0px}',
     '@property --y{syntax:"<length-percentage>";initial-value:0%}',
     '@property --z{syntax:"<length>";initial-value:0%}',
+    ...everyPropertyWithUnits,
+    ...functionsWithZeros,
   ].join('\n'),
 };
