@@ -212,7 +212,6 @@ export function canReuseSourceNode(
     node.kind === 'compound'
   )
     return canReuseContainer(arena, nodeIndex, normalized, children);
-  if (node.kind === 'pseudo') return canReusePseudo(arena, node, normalized);
   return false;
 }
 

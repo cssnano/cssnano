@@ -1,6 +1,11 @@
 Removes unnecessary qualified universal selectors, unquotes attribute selectors,
 trims & normalizes selector strings, and sorts selector lists.
 
+Pseudo-class and pseudo-element names are lowercased, so `a:HOVER` becomes
+`a:hover`. Their arguments, type selectors, custom selector names such as
+`:--Heading` and names written with escapes keep their spelling.
+Unknown functional pseudos and invalid selectors are left as written.
+
 ## Options
 
 Set options under `minifySelectors` in the cssnano configuration.
