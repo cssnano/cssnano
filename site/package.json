@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@astrojs/sitemap": "^3.7.8",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "cssnano": "link:../packages/cssnano",
     "typescript": "~7.1.2"
   },
