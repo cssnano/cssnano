@@ -1,5 +1,10 @@
 {
-  "font-synthesis": [["weight"], ["style"], ["small-caps"], ["position"]],
+  "font-synthesis": [
+    ["weight"],
+    ["style", "oblique-only"],
+    ["small-caps"],
+    ["position"]
+  ],
   "font-variant-east-asian": [
     ["jis78", "jis83", "jis90", "jis04", "simplified", "traditional"],
     ["full-width", "proportional-width"],

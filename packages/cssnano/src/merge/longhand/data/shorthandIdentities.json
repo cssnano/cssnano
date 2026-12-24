@@ -29,6 +29,7 @@
       "unsafe start"
     ],
     "place-items": [
+      "anchor-origin",
       "baseline",
       "center",
       "end",
@@ -64,6 +65,7 @@
     ],
     "place-self": [
       "anchor-center",
+      "anchor-origin",
       "auto",
       "baseline",
       "center",
@@ -168,6 +170,7 @@
       "unsafe start"
     ],
     "align-items": [
+      "anchor-origin",
       "baseline",
       "center",
       "end",
@@ -202,6 +205,7 @@
       "unsafe start"
     ],
     "justify-items": [
+      "anchor-origin",
       "baseline",
       "center",
       "center legacy",
@@ -250,6 +254,7 @@
     ],
     "align-self": [
       "anchor-center",
+      "anchor-origin",
       "auto",
       "baseline",
       "center",
@@ -288,6 +293,7 @@
     ],
     "justify-self": [
       "anchor-center",
+      "anchor-origin",
       "auto",
       "baseline",
       "center",
