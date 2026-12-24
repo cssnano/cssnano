@@ -128,7 +128,7 @@ const supportDependentInput = [
   'a{color:rgba(255,0,0,.5)}',
   'b{align-items:center;justify-items:start}',
   'c{top:0;right:0;bottom:0;left:0}',
-  'd{height:0%}',
+  'd{min-width:0%}',
   'e:is(f){color:red}g{color:red}',
   'h[a=b i]{color:red}i{color:red}',
   '@media all{j{color:red}}',

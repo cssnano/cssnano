@@ -7,14 +7,14 @@ hoistWorkspacePackages: false
 
 catalog:
   autoprefixer: ^10.7.1
-  browserslist: ^4.29.6
+  browserslist: ^4.30.0
   caniuse-lite: ^1.0.30001835
   '@csstools/css-tokenizer': ^4.0.3
   postcss: ^8.5.35
-  '@webref/css': 8.7.10
-  mdn-data: 2.38.1
+  '@webref/css': 8.8.4
+  mdn-data: 2.39.0
   '@colordx/core': ^7.6.0
-  '@mdn/browser-compat-data': ^8.1.12
+  '@mdn/browser-compat-data': ^8.1.14
 
 minimumReleaseAgeExclude:
   - postcss-calc

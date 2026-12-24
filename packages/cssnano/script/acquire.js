@@ -16,6 +16,7 @@ import css from '@webref/css';
 import { acquire as acquireLonghands } from './merge/longhand/acquire.js';
 import { acquire as acquireProperties } from './ir/acquire.js';
 import { acquire as acquireColormin } from './postcss-colormin/acquire.js';
+import { acquire as acquireConvertValues } from './postcss-convert-values/acquire.js';
 import { acquire as acquireMergeIdents } from './postcss-merge-idents/acquire.js';
 import { acquire as acquireFontValues } from './postcss-minify-font-values/acquire.js';
 import { acquire as acquireOrderedValues } from './postcss-ordered-values/acquire.js';
@@ -40,6 +41,7 @@ export async function acquireAll() {
     longhandsBuild,
     acquireProperties({ webref, longhands }),
     acquireColormin({ webref }),
+    acquireConvertValues({ webref }),
     acquireMergeIdents({ webref }),
     acquireFontValues({ webref }),
     acquireOrderedValues({ webref }),

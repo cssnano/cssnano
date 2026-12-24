@@ -332,3 +332,28 @@ test('should drop a declaration repeated in a sibling @media block with identica
     '@media(max-width:767px){.a{display:none}#header{position:fixed}.b{color:red}}'
   );
 });
+
+// A target that supports inset, which IE 11 does not.
+const withModern = processCSSFactory(
+  preset({ browserslist: { query: 'last 1 chrome version' } })
+);
+
+describe('Zero percentages kept through merging', () => {
+  test(
+    'merges four insets into inset and keeps the unit on the zero percentage side',
+    withModern.processCSS(
+      'a{top:0%;right:0;bottom:10px;left:0}',
+      'a{inset:0% 0 10px}'
+    )
+  );
+
+  test(
+    'merges four 0% insets into inset:0%',
+    withModern.processCSS('a{top:0%;right:0%;bottom:0%;left:0%}', 'a{inset:0%}')
+  );
+
+  test(
+    'keeps height:0% and height:0 in separate rules, since they can lay out differently',
+    withModern.passthroughCSS('a{height:0%}b{height:0}')
+  );
+});

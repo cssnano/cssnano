@@ -5,6 +5,7 @@
  * `script/acquire.js` writes them, and `pnpm test` checks that the committed
  * copies match.
  */
+import { correctProperties } from './lib/webrefCorrections.js';
 import {
   buildProperties,
   buildPropertyGroups,
@@ -20,7 +21,7 @@ import {
  * @return {{ files: Record<string, string>, summary: string }}
  */
 export function acquire({ webref, longhands }) {
-  const { properties } = webref;
+  const properties = correctProperties(webref.properties);
 
   const entries = buildProperties(properties);
   validateProperties(entries, {

@@ -1,1 +1,1 @@
-{"version":3,"file":"columns.d.ts","sourceRoot":"","sources":["../../../../src/plugins/postcss-ordered-values/rules/columns.js"],"names":[],"mappings":";AAgDA;;;GAGG;0BACa,OAAO,EAHZ,OAAO,oBAAoB,EAAE,IAAI,EAGrB,GAFX,OAAO,yBAAyB,EAAE,QAAQ,EAAE,GAAG,IAAI"}
+{"version":3,"file":"columns.d.ts","sources":["../../../../src/plugins/postcss-ordered-values/rules/columns.js"],"names":[],"mappings":"AAoDA,wBAqCE;AAzCF;;;GAGG;0BACa,OAAO,EAHZ,OAAO,oBAAoB,EAAE,IAAI,EAGrB,GAFX,OAAO,yBAAyB,EAAE,QAAQ,EAAE,GAAG,IAAI"}
