@@ -58,3 +58,20 @@ test(
     withTargets('safari 8')
   )
 );
+
+test(
+  'merges rules whose standard pseudo names are uppercase, because pseudo names are ASCII case-insensitive',
+  processCSS(
+    'a:HOVER{color:red} b::Before{color:red}',
+    'a:HOVER,b::Before{color:red}',
+    withTargets('last 1 chrome version')
+  )
+);
+
+test(
+  'keeps an uppercase :FOCUS-VISIBLE apart for ie 11, which lacks it',
+  passthroughCSS(
+    'a:FOCUS-VISIBLE{color:red} b{color:red}',
+    withTargets('ie 11')
+  )
+);

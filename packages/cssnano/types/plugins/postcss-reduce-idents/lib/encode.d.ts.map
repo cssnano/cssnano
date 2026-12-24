@@ -1,1 +1,1 @@
-{"version":3,"file":"encode.d.ts","sourceRoot":"","sources":["../../../../src/plugins/postcss-reduce-idents/lib/encode.js"],"names":[],"mappings":"AAuGA;;;;;GAKG;AACH,iBAAS,MAAM,CAAC,GAAG,EAHR,MAGQ,GAFP,MAAM,CASjB;eAEc,MAAM"}
+{"version":3,"file":"encode.d.ts","sources":["../../../../src/plugins/postcss-reduce-idents/lib/encode.js"],"names":[],"mappings":"AAuGA;;;;;GAKG;AACH,iBAAS,MAAM,CAAC,GAAG,EAHR,MAGQ,GAFP,MAAM,CASjB;AAED,eAAe,MAAM,CAAC"}

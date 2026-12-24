@@ -66,6 +66,20 @@ const cases = [
   // CSS Box Alignment defines `place-*` as alignment shorthands, not insets
   ['offset-block-end', 'place-content', false],
   ['offset-inline-start', 'place-self', false],
+  // CSS Spatial defines these as legacy name aliases of the physical insets
+  ['inset-top', 'top', true],
+  ['inset-right', 'right', true],
+  ['inset-bottom', 'bottom', true],
+  ['inset-left', 'left', true],
+  ['inset-left', 'inset', true],
+  ['inset-left', 'inset-inline-start', true],
+  ['inset-left', 'top', false],
+  ['inset-left', 'inset-right', false],
+  // CSS Spatial adds z-axis longhands to these shorthands
+  ['inset', 'inset-back', true],
+  ['inset', 'inset-front', true],
+  ['place-items', 'z-align-items', true],
+  ['place-self', 'z-align-self', true],
   ['margin-inline-start', 'margin-block-start', false],
   ['margin', 'margin-inline-start', true],
   // `all` resets everything but these two

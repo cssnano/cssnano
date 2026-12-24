@@ -1,1 +1,1 @@
-{"version":3,"file":"browserslistOptions.d.ts","sourceRoot":"","sources":["../src/browserslistOptions.js"],"names":[],"mappings":"AAwCA;;;;;GAKG;AACH,wBAAgB,oBAAoB,CAAC,YAAY,EAHtC,MAAM,CAAC,MAAM,EAAE,OAAO,CAGgB,GAFpC,MAAM,CAAC,MAAM,EAAE,OAAO,CAAC,CAmBnC"}
+{"version":3,"file":"browserslistOptions.d.ts","sources":["../src/browserslistOptions.js"],"names":[],"mappings":"AAwCA;;;;;GAKG;AACH,wBAAgB,oBAAoB,CAAC,YAAY,EAHtC,MAAM,CAAC,MAAM,EAAE,OAAO,CAGgB,GAFpC,MAAM,CAAC,MAAM,EAAE,OAAO,CAAC,CAmBnC"}
