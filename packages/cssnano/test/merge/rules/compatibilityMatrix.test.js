@@ -155,7 +155,7 @@ const compatibilityCases = [
     name: 'raw pseudo escape spelling',
     first: ':ho\\76 er',
     browsers: 'Chrome 120',
-    expected: 'first',
+    expected: 'merged',
   },
   {
     name: 'mixin selector',

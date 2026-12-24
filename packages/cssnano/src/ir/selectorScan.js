@@ -74,12 +74,11 @@ function trackVendor(state, vendor) {
 /**
  * @param {ScanState} state
  * @param {TokenType} type
- * @param {string} value
  * @param {string} name the unescaped identifier or function name
  * @param {readonly string[]} browsers
  * @return {boolean}
  */
-function isPseudoSupported(state, type, value, name, browsers) {
+function isPseudoSupported(state, type, name, browsers) {
   if (type === TokenType.Colon) {
     // `:::` is not a valid pseudo-class or pseudo-element.
     if (state.pseudoPrefix === '::') return false;
@@ -89,20 +88,14 @@ function isPseudoSupported(state, type, value, name, browsers) {
   const { pseudoPrefix } = state;
   state.pseudoPrefix = undefined;
   if (!pseudoPrefix) return true;
-  let rawName = '';
-  if (type === TokenType.Function) {
-    rawName = value.slice(0, -1);
-  } else if (type === TokenType.Ident) {
-    rawName = value;
-  }
   // A colon must be followed directly by an identifier or function name.
-  if (!rawName) return false;
-  const pseudo = `${pseudoPrefix}${asciiLowerCase(rawName)}`;
+  if (!name) return false;
+  // Pseudo names are ASCII case-insensitive and may be written with escapes.
+  const unescaped = asciiLowerCase(name);
+  const pseudo = `${pseudoPrefix}${unescaped}`;
   const entry =
     pseudoElements[/** @type {keyof typeof pseudoElements} */ (pseudo)];
   if (entry) return supportsAll(browsers, entry);
-  // Pseudo names are ASCII case-insensitive and may be written with escapes.
-  const unescaped = asciiLowerCase(name);
   const vendor = vendorPrefixOf(unescaped);
   if (vendor === '') return false;
   trackVendor(state, vendor);
@@ -131,7 +124,7 @@ function isSelectorTokenSupported(state, type, value, name, browsers) {
     const feature = combinatorFeatures.get(value);
     if (feature && !supportsAll(browsers, feature)) return false;
   }
-  return isPseudoSupported(state, type, value, name, browsers);
+  return isPseudoSupported(state, type, name, browsers);
 }
 
 /**
