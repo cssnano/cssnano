@@ -63,6 +63,26 @@ describe('Preserve', () => {
   );
 
   test(
+    'should preserve an empty initial-value, which registers an empty value',
+    passthroughCSS('@property --a{syntax:"*";inherits:false;initial-value: ;}')
+  );
+
+  test(
+    'should preserve an empty INITIAL-VALUE, since names ignore case',
+    passthroughCSS('@property --a{syntax:"*";inherits:false;INITIAL-VALUE: ;}')
+  );
+
+  test(
+    'should preserve an empty result, which makes a function return nothing',
+    passthroughCSS('@function --a(){result: ;}')
+  );
+
+  test(
+    'should preserve an empty nested result, which overrides the one before it',
+    passthroughCSS('@function --a(){result:1px;@media print{result: ;}}')
+  );
+
+  test(
     'should preserve empty layers',
     passthroughCSS(`@layer a {}
 @layer b {}

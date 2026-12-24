@@ -4,6 +4,7 @@ import {
   DECLARATION,
   RULE,
 } from '../../ir/blockRecord.js';
+import { propertyNameKey } from '../../ir/propertyName.js';
 import { remove } from '../../ir/treeEdits.js';
 import {
   joinKey,
@@ -22,6 +23,13 @@ import { isBlankTokens } from '../../values/tokensText.js';
 
 /** The name that the discardEmpty messages carry. */
 export const DISCARD_PLUGIN = 'postcss-discard-empty';
+
+/**
+ * The descriptors whose value may be empty: `initial-value` of `@property` and
+ * `result` of `@function`. Leaving one out means the guaranteed-invalid value
+ * instead. No property has these names, so the at-rule need not be checked.
+ */
+const EMPTY_VALUE_DESCRIPTORS = new Set(['initial-value', 'result']);
 
 /**
  * A per-entry transform that shares the discard walk. `enter` runs before the
@@ -48,7 +56,8 @@ function shouldDiscard(context, record, childCount, isLayer, isRedundantLayer) {
   if (record.kind === DECLARATION) {
     return (
       isBlankTokens(tokenLists.get(record.valueList)) &&
-      !record.prop.startsWith('--')
+      !record.prop.startsWith('--') &&
+      !EMPTY_VALUE_DESCRIPTORS.has(propertyNameKey(record.prop))
     );
   }
   if (record.kind === RULE) {
