@@ -107,6 +107,19 @@ test('the serializer corpus has exactly 1 emit without tokens, the rewritten <an
   assert.equal(count, 1);
 });
 
+for (const [input, expected] of [
+  ['a:HOVER', 'a:hover'],
+  ['a:NOT(.b)', 'a:not(.b)'],
+]) {
+  test(`the name token of ${input} has the lowercase name as its text and value`, () => {
+    const { arena, root } = normalizedRoot(input);
+    assert.deepEqual(
+      withoutPositions(serializeNormalizedTokens(arena, root).tokens),
+      withoutPositions(tokens(expected))
+    );
+  });
+}
+
 test("normalizeList's emits carry tokens", () => {
   for (const [input] of serializerCorpus) {
     const { root } = normalizedRoot(input);
