@@ -58,6 +58,24 @@ const properties = [
     ['style weight', 'position small-caps weight', 'small-caps style', 'none'],
   ],
   [
+    'text-decoration',
+    [
+      '2px red dashed overline underline',
+      'from-font currentColor wavy line-through',
+      '50% rgb(1 2 3) dotted none',
+      'auto blue solid',
+    ],
+  ],
+  [
+    'text-decoration-line',
+    [
+      'line-through overline underline',
+      'blink underline',
+      'spelling-error',
+      'none',
+    ],
+  ],
+  [
     'text-emphasis',
     [
       'red open dot',
@@ -194,6 +212,8 @@ const extraValues = new Map([
   ['box-shadow', '2px 3px 4px #123'],
   ['flex-flow', 'wrap row-reverse'],
   ['font-synthesis', 'position weight'],
+  ['text-decoration', 'from-font #123 wavy line-through underline'],
+  ['text-decoration-line', 'blink line-through overline underline'],
   ['text-emphasis', 'currentColor open sesame'],
   ['text-emphasis-style', 'circle open'],
   ['text-underline-position', 'right under'],

@@ -15,6 +15,7 @@ easier de-duplication.
 - `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
 - `list-style`
 - `outline`
+- `text-decoration`, `text-decoration-line`
 - `text-emphasis`, `text-emphasis-style`, `-webkit-text-emphasis`, `-webkit-text-emphasis-style`
 - `text-underline-position`
 - `touch-action`
