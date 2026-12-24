@@ -39,7 +39,54 @@ const ADDED_LONGHANDS = new Map([
 ]);
 
 /**
- * Throws once webref no longer has an error, so that its correction is removed.
+ * Properties a shorthand resets by a sentence in the spec's prose only, which
+ * webref leaves out.
+ * https://drafts.csswg.org/css-multicol-2/#propdef-columns
+ *
+ * @type {Map<string, string[]>}
+ */
+const ADDED_RESETS = new Map([['columns', ['column-wrap']]]);
+
+/**
+ * Adds the resets webref leaves out. Throws once webref lists one, so that its
+ * correction is removed.
+ *
+ * @template {{ name: string, resetLonghands?: string[] }} T
+ * @param {T[]} properties
+ * @return {T[]}
+ */
+export function addMissingResets(properties) {
+  const pending = new Set(ADDED_RESETS.keys());
+
+  const corrected = properties.map((property) => {
+    const { name, resetLonghands = [] } = property;
+    const added = ADDED_RESETS.get(name);
+    if (added?.every((reset) => !resetLonghands.includes(reset))) {
+      pending.delete(name);
+      return { ...property, resetLonghands: [...resetLonghands, ...added] };
+    }
+    return property;
+  });
+
+  assertNonePending(pending);
+  return corrected;
+}
+
+/**
+ * @param {Set<string>} pending the properties whose error webref no longer has
+ * @return {void}
+ */
+function assertNonePending(pending) {
+  if (pending.size > 0) {
+    throw new Error(
+      `webref changed ${[...pending].join(', ')}; review webrefCorrections.js`
+    );
+  }
+}
+
+/**
+ * Corrects the properties that css-spatial-1 adds or extends. Throws once
+ * webref no longer has an error, so that its correction is removed.
  *
  * @param {WebrefProperty[]} properties
  * @return {WebrefProperty[]}
@@ -62,10 +109,6 @@ export function correctProperties(properties) {
     return property;
   });
 
-  if (pending.size > 0) {
-    throw new Error(
-      `webref changed ${[...pending].join(', ')}; review webrefCorrections.js`
-    );
-  }
+  assertNonePending(pending);
   return corrected;
 }

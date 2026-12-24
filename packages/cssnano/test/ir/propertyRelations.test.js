@@ -34,6 +34,7 @@ const cases = [
   // Shorthands that reset a longhand they cannot set
   ['border', 'border-image-source', true],
   ['font', 'font-feature-settings', true],
+  ['columns', 'column-wrap', true],
   ['background', 'background-blend-mode', true],
   // Independent properties in the same family
   ['font-family', 'font-feature-settings', false],

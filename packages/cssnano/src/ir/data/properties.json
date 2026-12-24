@@ -765,7 +765,7 @@
     "column-width": {},
     "column-wrap": {},
     "columns": {
-      "writes": ["column-count", "column-height", "column-width"]
+      "writes": ["column-count", "column-height", "column-width", "column-wrap"]
     },
     "contain": {},
     "contain-intrinsic-block-size": {

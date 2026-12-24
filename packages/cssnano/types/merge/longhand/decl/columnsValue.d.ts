@@ -47,6 +47,7 @@ export declare function parseColumns(parsed: ReturnType<typeof tokenizeColumns>,
 /**
  * Check if a declaration sets column properties beyond column-width/count.
  * The `columns: <width> / <height>` form sets column-height via top-level slash.
+ * The shorthand resets column-wrap but cannot set it.
  *
  * @param {DeclarationItem} declaration
  * @return {boolean}

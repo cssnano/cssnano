@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { correctProperties } from '../lib/webrefCorrections.js';
+import {
+  addMissingResets,
+  correctProperties,
+} from '../lib/webrefCorrections.js';
 
 const upstream = [
   { name: 'event-trigger' },
@@ -50,5 +53,20 @@ test('correctProperties adds the longhands of a shorthand webref lists without a
   assert.deepStrictEqual(
     corrected.find(({ name }) => name === 'text-box')?.longhands,
     ['text-box-trim', 'text-box-edge']
+  );
+});
+
+test('addMissingResets adds column-wrap to the resets of columns', () => {
+  assert.deepStrictEqual(
+    addMissingResets([{ name: 'columns' }, { name: 'color' }]),
+    [{ name: 'columns', resetLonghands: ['column-wrap'] }, { name: 'color' }]
+  );
+});
+
+test('addMissingResets rejects a shorthand whose resets webref has completed', () => {
+  assert.throws(
+    () =>
+      addMissingResets([{ name: 'columns', resetLonghands: ['column-wrap'] }]),
+    /webref changed columns;/v
   );
 });

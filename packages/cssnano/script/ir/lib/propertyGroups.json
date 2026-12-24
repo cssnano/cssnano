@@ -1219,7 +1219,7 @@
       "column-rule-inset-cap-start",
       "column-rule-inset-junction-start"
     ],
-    "columns": ["column-count", "column-height", "column-width"],
+    "columns": ["column-count", "column-height", "column-width", "column-wrap"],
     "contain-intrinsic-size": [
       "contain-intrinsic-height",
       "contain-intrinsic-width"

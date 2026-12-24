@@ -74,6 +74,18 @@ describe('column-height merge blocking', () => {
   );
 });
 
+describe('column-wrap merge blocking', () => {
+  test(
+    'should not merge longhands past a column wrap, which columns resets',
+    passthroughCSS('h1{column-wrap:wrap;column-width:20em;column-count:2}')
+  );
+
+  test(
+    'should not merge longhands when another rule sets a column wrap',
+    passthroughCSS('h1{column-wrap:wrap}h2{column-width:20em;column-count:2}')
+  );
+});
+
 describe('column-height merge blocking', () => {
   test(
     'should not merge longhands when another rule sets a column height with a slash',

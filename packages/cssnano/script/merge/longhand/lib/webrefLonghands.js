@@ -160,11 +160,11 @@ export function buildLonghands(data) {
       throw new Error(`webref does not define ${name}`);
     }
 
+    const resets = property.resetLonghands ?? [];
+
     shorthands.set(name, {
       longhands: property.longhands ?? [],
-      resets: leavesOf(property.resetLonghands ?? []).concat(
-        property.resetLonghands ?? []
-      ),
+      resets: [...new Set([...leavesOf(resets), ...resets])],
     });
   }
 

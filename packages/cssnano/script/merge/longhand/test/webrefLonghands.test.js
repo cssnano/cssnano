@@ -170,6 +170,18 @@ describe('buildLonghands', () => {
     ]);
   });
 
+  test('lists a reset that is not a shorthand once', () => {
+    const data = webref();
+    const properties = data.properties.map((property) =>
+      property.name === 'columns'
+        ? { ...property, resetLonghands: ['column-wrap'] }
+        : property
+    );
+    const { shorthands } = buildLonghands({ ...data, properties });
+
+    assert.deepStrictEqual(shorthands.get('columns')?.resets, ['column-wrap']);
+  });
+
   test('takes the initial value of column-width from css-multicol when css-sizing-4 redefines it without one', () => {
     const data = webref();
     const properties = data.properties.map((property) =>

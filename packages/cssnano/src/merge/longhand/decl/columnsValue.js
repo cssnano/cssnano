@@ -16,8 +16,9 @@ export const columnSlots = new Map(
   columnProperties.map((name, slot) => [name, slot])
 );
 export const allColumnProps = new Set([columns, ...columnProperties]);
+const { longhands, resets } = shorthand(columns);
 const otherColumnProperties = new Set(
-  shorthand(columns).longhands.filter((p) => !allColumnProps.has(p))
+  [...longhands, ...resets].filter((p) => !allColumnProps.has(p))
 );
 const auto = /** @type {string} */ (initialValues.get(columnProperties[0]));
 
@@ -224,6 +225,7 @@ export function parseColumns(parsed, roles = termRoles(parsed)) {
 /**
  * Check if a declaration sets column properties beyond column-width/count.
  * The `columns: <width> / <height>` form sets column-height via top-level slash.
+ * The shorthand resets column-wrap but cannot set it.
  *
  * @param {DeclarationItem} declaration
  * @return {boolean}
