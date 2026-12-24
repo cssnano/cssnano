@@ -63,6 +63,11 @@ describe('Preserve', () => {
   );
 
   test(
+    'should preserve an empty custom property whose dashes are escaped',
+    passthroughCSS('h1{\\--x:;color:red}')
+  );
+
+  test(
     'should preserve an empty initial-value, which registers an empty value',
     passthroughCSS('@property --a{syntax:"*";inherits:false;initial-value: ;}')
   );

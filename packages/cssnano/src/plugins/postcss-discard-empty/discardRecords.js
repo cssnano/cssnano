@@ -56,7 +56,7 @@ function shouldDiscard(context, record, childCount, isLayer, isRedundantLayer) {
   if (record.kind === DECLARATION) {
     return (
       isBlankTokens(tokenLists.get(record.valueList)) &&
-      !record.prop.startsWith('--') &&
+      !record.keys.custom &&
       !EMPTY_VALUE_DESCRIPTORS.has(propertyNameKey(record.prop))
     );
   }

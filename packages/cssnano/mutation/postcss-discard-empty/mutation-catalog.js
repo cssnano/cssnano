@@ -53,8 +53,17 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: "!record.prop.startsWith('--')",
-    replace: "record.prop.startsWith('--')",
+    find: '!record.keys.custom',
+    replace: 'record.keys.custom',
+  },
+  {
+    name: 'discard empty descriptors that may be empty',
+    target: new URL(
+      '../../src/plugins/postcss-discard-empty/discardRecords.js',
+      import.meta.url
+    ).href,
+    find: '!EMPTY_VALUE_DESCRIPTORS.has(propertyNameKey(record.prop))',
+    replace: 'true',
   },
   {
     name: 'invert empty rule detection',
