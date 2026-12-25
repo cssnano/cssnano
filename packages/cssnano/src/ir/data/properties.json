@@ -1881,7 +1881,9 @@
     "text-anchor": {},
     "text-autospace": {},
     "text-autospace-size": {},
-    "text-box": {},
+    "text-box": {
+      "writes": ["text-box-edge", "text-box-trim"]
+    },
     "text-box-edge": {},
     "text-box-trim": {},
     "text-combine-upright": {},
@@ -2007,7 +2009,11 @@
       "writes": ["alignment-baseline", "baseline-shift", "baseline-source"]
     },
     "view-timeline": {
-      "writes": ["view-timeline-axis", "view-timeline-name"]
+      "writes": [
+        "view-timeline-axis",
+        "view-timeline-inset",
+        "view-timeline-name"
+      ]
     },
     "view-timeline-axis": {},
     "view-timeline-inset": {},

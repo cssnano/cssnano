@@ -1581,6 +1581,7 @@
     "scroll-timeline": ["scroll-timeline-axis", "scroll-timeline-name"],
     "size": ["height", "width"],
     "text-align": ["text-align-all", "text-align-last"],
+    "text-box": ["text-box-edge", "text-box-trim"],
     "text-decoration": [
       "text-decoration-color",
       "text-decoration-line",
@@ -1630,7 +1631,11 @@
       "baseline-shift",
       "baseline-source"
     ],
-    "view-timeline": ["view-timeline-axis", "view-timeline-name"],
+    "view-timeline": [
+      "view-timeline-axis",
+      "view-timeline-inset",
+      "view-timeline-name"
+    ],
     "white-space": ["text-wrap-mode", "white-space-collapse"]
   },
   "logicalGroups": {

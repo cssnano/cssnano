@@ -10,6 +10,11 @@ const upstream = [
   { name: 'inset', longhands: ['top', 'right', 'bottom', 'left'] },
   { name: 'place-items', longhands: ['align-items', 'justify-items'] },
   { name: 'place-self', longhands: ['align-self', 'justify-self'] },
+  { name: 'text-box' },
+  {
+    name: 'view-timeline',
+    longhands: ['view-timeline-name', 'view-timeline-axis'],
+  },
 ];
 
 test('correctProperties leaves a property without a known error as it is', () => {
@@ -33,4 +38,12 @@ test('correctProperties rejects a shorthand whose longhands webref has completed
       : property
   );
   assert.throws(() => correctProperties(fixed), /webref changed place-self;/v);
+});
+
+test('correctProperties adds the longhands of a shorthand webref lists without any', () => {
+  const corrected = correctProperties(upstream);
+  assert.deepStrictEqual(
+    corrected.find(({ name }) => name === 'text-box')?.longhands,
+    ['text-box-trim', 'text-box-edge']
+  );
 });

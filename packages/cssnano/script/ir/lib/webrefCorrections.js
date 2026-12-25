@@ -1,6 +1,5 @@
 /**
- * Corrects the relations `@webref/css` gets wrong for the properties that
- * css-spatial-1 adds or extends.
+ * Corrects the property relations that `@webref/css` gets wrong or leaves out.
  *
  * @typedef {import('./webrefProperties.js').WebrefProperty} WebrefProperty
  */
@@ -19,9 +18,11 @@ const ALIASES = new Map([
 ]);
 
 /**
- * Longhands of the extended shorthands, which webref leaves out.
+ * Longhands which webref leaves out of their shorthand.
  * https://drafts.csswg.org/css-spatial-1/#inset-shorthand
  * https://drafts.csswg.org/css-spatial-1/#z-alignment
+ * https://drafts.csswg.org/css-inline-3/#propdef-text-box
+ * https://drafts.csswg.org/scroll-animations-1/#propdef-view-timeline
  *
  * @type {Map<string, string[]>}
  */
@@ -29,6 +30,8 @@ const ADDED_LONGHANDS = new Map([
   ['inset', ['inset-back', 'inset-front']],
   ['place-items', ['z-align-items']],
   ['place-self', ['z-align-self']],
+  ['text-box', ['text-box-trim', 'text-box-edge']],
+  ['view-timeline', ['view-timeline-inset']],
 ]);
 
 /**
