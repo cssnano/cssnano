@@ -80,6 +80,11 @@ const cases = [
   ['inset', 'inset-front', true],
   ['place-items', 'z-align-items', true],
   ['place-self', 'z-align-self', true],
+  // Longhands webref does not list for these shorthands
+  ['text-box', 'text-box-trim', true],
+  ['text-box', 'text-box-edge', true],
+  ['view-timeline', 'view-timeline-inset', true],
+  ['text-box-trim', 'text-box-edge', false],
   ['margin-inline-start', 'margin-block-start', false],
   ['margin', 'margin-inline-start', true],
   // `all` resets everything but these two
