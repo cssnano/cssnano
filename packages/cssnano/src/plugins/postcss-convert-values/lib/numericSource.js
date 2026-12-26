@@ -1,9 +1,10 @@
+import { NumberType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 
 const { numeric } = cssnanoUtils;
 
 /** @typedef {ReturnType<typeof import('#utils').default.tokens>[number]} CSSToken */
-/** @typedef {{index: number, raw: string, number: number, unit: string, hasDecimal: boolean}} NumericSource */
+/** @typedef {{index: number, raw: string, number: number, unit: string, isInteger: boolean}} NumericSource */
 
 /**
  * Capture one numeric token as a source spelling. A dot after a number is not
@@ -22,6 +23,7 @@ export function numericSource(input, index) {
     index,
     raw: token[1],
     ...value,
-    hasDecimal: token[1].includes('.'),
+    isInteger:
+      /** @type {{type?: NumberType}} */ (token[4]).type === NumberType.Integer,
   };
 }

@@ -8,17 +8,16 @@ import convert, {
 import { keepJoiningSign } from './keepJoiningSign.js';
 import { unitlessJoinsNext } from './unitlessJoinsNext.js';
 import { numericSource } from './numericSource.js';
-import { zeroUnitsKeptIn } from './zeroUnitFunctions.js';
+import { FrameStack } from './frameStack.js';
 import { numeric as numericToken } from '../../../values/tokenConstructors.js';
 
-const { TokenType, asciiLowerCase, closeForOpening, decoded, lengthUnits } =
-  cssnanoUtils;
+const { TokenType, asciiLowerCase, lengthUnits } = cssnanoUtils;
 
 /** @typedef {Parameters<typeof convert>[2]} ConvertOptions */
 /** @typedef {{precision?: false | number, transformCustomProperties?: boolean} & ConvertOptions} Options */
 /** @typedef {import('./convert.js').Spelling} Spelling */
 /** @typedef {ReturnType<typeof cssnanoUtils.tokens>[number]} CSSToken */
-/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, isFont: boolean, isCustomProperty: boolean}} ReplacementFlags */
+/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, integerOnly: boolean, isFont: boolean, isCustomProperty: boolean}} ReplacementFlags */
 
 /**
  * @param {string} unit
@@ -47,7 +46,7 @@ function formatZero(
   return { representation: '0', unit: '' };
 }
 
-/** @param {number} number @param {string} unit @param {string} raw @param {Options} opts @param {boolean} keepZeroPercent @param {boolean} keepZeroLength @param {boolean} hasDecimal @return {Spelling | undefined} the spelling, or undefined to keep the source */
+/** @param {number} number @param {string} unit @param {string} raw @param {Options} opts @param {boolean} keepZeroPercent @param {boolean} keepZeroLength @param {boolean} isInteger @return {Spelling | undefined} the spelling, or undefined to keep the source */
 function parseNumber(
   number,
   unit,
@@ -55,7 +54,7 @@ function parseNumber(
   opts,
   keepZeroPercent,
   keepZeroLength,
-  hasDecimal
+  isInteger
 ) {
   if (raw.includes('\\')) return undefined;
   const lowerCasedUnit = asciiLowerCase(unit);
@@ -72,7 +71,7 @@ function parseNumber(
   if (
     typeof opts.precision === 'number' &&
     opts.precision >= 0 &&
-    (hasDecimal || !Number.isInteger(num))
+    !Number.isInteger(num)
   ) {
     num = roundToPrecision(num, opts.precision);
   }
@@ -89,9 +88,7 @@ function parseNumber(
   // integer may sit where only <integer> is allowed. Dimensions and numbers
   // already written as non-integers cannot.
   if (unit === '') {
-    const writtenAsInteger =
-      !raw.includes('.') && !raw.toLowerCase().includes('e');
-    return { representation: formatNumber(num, !writtenAsInteger), unit: '' };
+    return { representation: formatNumber(num, !isInteger), unit: '' };
   }
   return convert(num, unit, opts);
 }
@@ -117,16 +114,6 @@ function clampOpacity(spelling, number, unit, opts, clamp = true) {
     if (number < 0) return { representation: '0', unit: '' };
   }
   return spelling;
-}
-
-/** @param {string} str @return {string} */
-export function stripVendorPrefix(str) {
-  if (str.charCodeAt(0) !== 45 /* '-' */) return str;
-  if (str.startsWith('-webkit-')) return str.slice(8);
-  if (str.startsWith('-moz-')) return str.slice(5);
-  if (str.startsWith('-ms-')) return str.slice(4);
-  if (str.startsWith('-o-')) return str.slice(3);
-  return str;
 }
 
 /**
@@ -159,99 +146,7 @@ function shouldReplace(replacement, raw, isAlpha, isConvertibleZero) {
   return (isAlpha || isConvertibleZero) && length <= raw.length;
 }
 
-class FrameStack {
-  /** @type {string[]} */
-  #closeStack = [];
-  #keepZeroPercent;
-  #keepZeroLength;
-  #keepZeroPercentDepth = -1;
-  #keepZeroLengthDepth = -1;
-  #skippedDepth = -1;
-
-  /**
-   * @param {boolean} keepZeroPercent
-   * @param {boolean} keepZeroLength
-   */
-  constructor(keepZeroPercent, keepZeroLength) {
-    this.#keepZeroPercent = keepZeroPercent;
-    this.#keepZeroLength = keepZeroLength;
-  }
-
-  get isTopLevel() {
-    return this.#closeStack.length === 0;
-  }
-
-  get isSkipped() {
-    return this.#skippedDepth !== -1;
-  }
-
-  get keepZeroPercent() {
-    return this.#keepZeroPercent || this.#keepZeroPercentDepth !== -1;
-  }
-
-  get keepZeroLength() {
-    return this.#keepZeroLength || this.#keepZeroLengthDepth !== -1;
-  }
-
-  /** @param {string} name the lowercased name, without a vendor prefix */
-  #enterFunction(name) {
-    this.#closeStack.push(TokenType.CloseParen);
-    const depth = this.#closeStack.length;
-    const kept = zeroUnitsKeptIn.get(name);
-    if (kept?.percent && this.#keepZeroPercentDepth === -1) {
-      this.#keepZeroPercentDepth = depth;
-    }
-    if (kept?.length && this.#keepZeroLengthDepth === -1) {
-      this.#keepZeroLengthDepth = depth;
-    }
-    if (name === 'url' && this.#skippedDepth === -1) {
-      this.#skippedDepth = depth;
-    }
-  }
-
-  /**
-   * @param {ReturnType<typeof cssnanoUtils.tokens>[number]} token
-   * @return {boolean}
-   */
-  advance(token) {
-    const type = token[0];
-    if (type === TokenType.Function) {
-      this.#enterFunction(stripVendorPrefix(decoded(token).toLowerCase()));
-      return true;
-    }
-    if (
-      type === TokenType.OpenParen ||
-      type === TokenType.OpenSquare ||
-      type === TokenType.OpenCurly
-    ) {
-      const close = closeForOpening(type);
-      if (close !== undefined) this.#closeStack.push(close);
-      return true;
-    }
-    if (
-      type === TokenType.CloseParen ||
-      type === TokenType.CloseSquare ||
-      type === TokenType.CloseCurly
-    ) {
-      if (
-        this.#closeStack.length > 0 &&
-        this.#closeStack[this.#closeStack.length - 1] === type
-      ) {
-        const depth = this.#closeStack.length;
-        if (depth === this.#keepZeroPercentDepth) {
-          this.#keepZeroPercentDepth = -1;
-        }
-        if (depth === this.#keepZeroLengthDepth) this.#keepZeroLengthDepth = -1;
-        if (depth === this.#skippedDepth) this.#skippedDepth = -1;
-        this.#closeStack.pop();
-      }
-      return true;
-    }
-    return false;
-  }
-}
-
-/** @typedef {{index: number, raw: string, number: number, unit: string, hasDecimal: boolean}} NumericSource */
+/** @typedef {{index: number, raw: string, number: number, unit: string, isInteger: boolean}} NumericSource */
 
 /**
  * @param {NumericSource} source
@@ -277,8 +172,19 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
     opts,
     currentKeepZeroPercent,
     currentKeepZeroLength,
-    source.hasDecimal
+    source.isInteger
   );
+  // `1.0` and `1e0` are never an <integer>, so writing them as `1` could make
+  // an ignored declaration valid.
+  if (
+    frames.integerOnly &&
+    source.unit === '' &&
+    !source.isInteger &&
+    converted !== undefined &&
+    Number.isInteger(Number(converted.representation))
+  ) {
+    return undefined;
+  }
   // Only opacity can still change a kept number, by clamping it, so only
   // that path builds a spelling for the source.
   if (converted === undefined && !isAlpha) return undefined;
@@ -307,7 +213,11 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
 export function findReplacements(input, flags, opts) {
   /** @type {{start: number, end: number, tokens: CSSToken[]}[]} */
   const edits = [];
-  const frames = new FrameStack(flags.keepZeroPercent, flags.keepZeroLength);
+  const frames = new FrameStack(
+    flags.keepZeroPercent,
+    flags.keepZeroLength,
+    flags.integerOnly
+  );
   let afterFontSlash = false;
 
   for (let index = 0; index < input.length; index++) {

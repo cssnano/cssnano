@@ -11,16 +11,13 @@ import {
   IN_KEYFRAMES,
   IN_PROPERTY,
   KEYFRAME_RULE,
-  PERCENTAGE_SYNTAX,
   hasContextBit,
   recordContextOf,
   withBit,
 } from '../../src/run/context.js';
-import { syntaxAllowsPercentage } from '../../src/utils/syntaxPercentage.js';
 import cssnanoUtils from '#utils';
 
 /** @import {BlockRecords} from '../../src/ir/blockRecords.js' */
-/** @import {TokenLists} from '../../src/ir/tokenLists.js' */
 
 const edgeCasesFile = new URL(
   '../../script/run/edgeCases.css',
@@ -34,20 +31,6 @@ const keyframeAtRuleNames = new Set([
   '-moz-keyframes',
   '-o-keyframes',
 ]);
-
-/**
- * Whether the syntax of an `@property` rule allows percentages, by the node
- * form: the last syntax declaration decides, and no declaration allows them.
- *
- * @param {postcss.AtRule} atRule
- * @returns {boolean}
- */
-function nodePropertyAllowsPercentage(atRule) {
-  const syntax = atRule.nodes?.findLast(
-    (node) => node.type === 'decl' && node.prop.toLowerCase() === 'syntax'
-  );
-  return syntax?.type !== 'decl' || syntaxAllowsPercentage(syntax.value);
-}
 
 /**
  * The context of a container by the node form, which the record form must
@@ -72,9 +55,6 @@ function nodeContextOf(node, contexts) {
     if (name.endsWith('keyframes')) context = withBit(context, IN_KEYFRAMES);
     if (name === 'property') {
       context = withBit(context, IN_PROPERTY);
-      if (nodePropertyAllowsPercentage(node)) {
-        context = withBit(context, PERCENTAGE_SYNTAX);
-      }
     }
   }
   if (
@@ -116,10 +96,9 @@ function nodeContextsOf(root) {
  * document order, computed by the record form from the stylesheet down.
  *
  * @param {BlockRecords} records
- * @param {TokenLists} tokenLists
  * @returns {number[]}
  */
-function recordContextsOf(records, tokenLists) {
+function recordContextsOf(records) {
   /** @type {number[]} */
   const found = [];
   /**
@@ -135,7 +114,7 @@ function recordContextsOf(records, tokenLists) {
     ) {
       const { kind } = records.entry(child);
       if (kind === RULE || kind === AT_RULE_BLOCK) {
-        visit(child, recordContextOf(records, tokenLists, child, context));
+        visit(child, recordContextOf(records, child, context));
       }
     }
   };
@@ -149,11 +128,10 @@ function recordContextsOf(records, tokenLists) {
  */
 function contextsOf(css) {
   const root = postcss.parse(css);
-  const context = createRunContext();
-  const { records } = buildRecords(root, context);
+  const { records } = buildRecords(root, createRunContext());
   return {
     node: nodeContextsOf(root),
-    record: recordContextsOf(records, context.tokenLists),
+    record: recordContextsOf(records),
   };
 }
 
@@ -179,16 +157,9 @@ describe('the record form of a container context', () => {
     );
     assert.deepEqual(record, node);
   });
-
-  test('an @property whose last syntax declaration keeps an important comment has the context of the node form', () => {
-    const { node, record } = contextsOf(
-      '@property --a{syntax:"<percentage>" /*! keep */;inherits:false}@property --b{syntax:"<length>" /*! keep */;inherits:false}'
-    );
-    assert.deepEqual(record, node);
-  });
 });
 
-test('an @property whose syntax nests brackets too deep to parse keeps the unit of 0%', async () => {
+test('an @property whose syntax nests brackets deeply keeps the unit of 0%', async () => {
   const syntax = `${'['.repeat(513)}<length>${']'.repeat(513)}`;
   const css = `@property --a{syntax:"${syntax}";inherits:false;initial-value:0%}`;
   const result = await cssnano({ preset: defaultPreset }).process(css, {

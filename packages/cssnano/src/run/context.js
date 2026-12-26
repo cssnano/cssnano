@@ -1,11 +1,7 @@
-import { syntaxAllowsPercentage } from '../utils/syntaxPercentage.js';
-import { AT_RULE_BLOCK, DECLARATION, KEYFRAMES } from '../ir/blockRecord.js';
-import { declaredValue } from '../ir/declaredText.js';
+import { AT_RULE_BLOCK, KEYFRAMES } from '../ir/blockRecord.js';
 
 /** @import {ArenaIndex, BlockRecord, NodeEntry} from '../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../ir/blockRecords.js' */
-/** @import {DeclarationRecord} from '../ir/declarationRecord.js' */
-/** @import {TokenLists} from '../ir/tokenLists.js' */
 
 /**
  * The context of a declaration is an integer whose bits say where it sits. The
@@ -17,15 +13,13 @@ import { declaredValue } from '../ir/declaredText.js';
 export const IN_KEYFRAMES = 1;
 /** A direct declaration of an `@property` rule. */
 export const IN_PROPERTY = 2;
-/** With IN_PROPERTY, when the rule's syntax allows percentages. */
-export const PERCENTAGE_SYNTAX = 4;
 /** A rule directly inside `@keyframes`, with or without a vendor prefix. */
-export const KEYFRAME_RULE = 8;
+export const KEYFRAME_RULE = 4;
 /**
  * Set by the walk on a rule after a default `@namespace`, which makes a
  * universal selector significant there.
  */
-export const DEFAULT_NAMESPACE = 16;
+export const DEFAULT_NAMESPACE = 8;
 
 /**
  * @param {number} context
@@ -43,32 +37,6 @@ export function hasContextBit(context, bit) {
  */
 export function withBit(context, bit) {
   return hasContextBit(context, bit) ? context : context + bit;
-}
-
-/**
- * Whether the syntax of an `@property` record allows percentages. The last
- * direct syntax declaration decides, and a rule without one allows them.
- *
- * @param {BlockRecords} records
- * @param {TokenLists} tokenLists
- * @param {ArenaIndex} index an `@property` record
- * @returns {boolean}
- */
-function recordAllowsPercentage(records, tokenLists, index) {
-  /** @type {DeclarationRecord | undefined} */
-  let syntax;
-  for (
-    let child = records.links.firstChild(index);
-    child !== -1;
-    child = records.links.nextSibling(child)
-  ) {
-    const entry = records.entry(/** @type {ArenaIndex} */ (child));
-    if (entry.kind === DECLARATION && entry.prop.toLowerCase() === 'syntax') {
-      syntax = /** @type {DeclarationRecord} */ (entry);
-    }
-  }
-  if (syntax === undefined) return true;
-  return syntaxAllowsPercentage(declaredValue(tokenLists, syntax));
 }
 
 /**
@@ -94,25 +62,17 @@ function inheritedBitsOf(records, index, parentContext) {
 }
 
 /**
- * The bits an at-rule adds from what it is: a keyframes at-rule, and an
- * `@property` with its syntax bit.
+ * The bits an at-rule adds from what it is: a keyframes at-rule or an
+ * `@property`.
  *
- * @param {BlockRecords} records
- * @param {TokenLists} tokenLists
- * @param {ArenaIndex} index an at-rule record
- * @param {BlockRecord | NodeEntry} atRule the entry at `index`
+ * @param {BlockRecord | NodeEntry} atRule
  * @param {number} context the bits the at-rule inherits
  * @returns {number}
  */
-function withNameBits(records, tokenLists, index, atRule, context) {
+function withNameBits(atRule, context) {
   let result = context;
   if (atRule.atRuleKind === KEYFRAMES) result = withBit(result, IN_KEYFRAMES);
-  if (atRule.name === 'property') {
-    result = withBit(result, IN_PROPERTY);
-    if (recordAllowsPercentage(records, tokenLists, index)) {
-      result = withBit(result, PERCENTAGE_SYNTAX);
-    }
-  }
+  if (atRule.name === 'property') result = withBit(result, IN_PROPERTY);
   return result;
 }
 
@@ -122,17 +82,16 @@ function withNameBits(records, tokenLists, index, atRule, context) {
  * context is 0.
  *
  * @param {BlockRecords} records
- * @param {TokenLists} tokenLists
  * @param {ArenaIndex} index a rule or an at-rule with a block
  * @param {number} parentContext the context of the container that holds it
  * @returns {number}
  */
-export function recordContextOf(records, tokenLists, index, parentContext) {
+export function recordContextOf(records, index, parentContext) {
   const entry = records.entry(index);
   const context = inheritedBitsOf(records, index, parentContext);
   if (entry.kind === AT_RULE_BLOCK) {
     const atRule = /** @type {BlockRecord} */ (entry);
-    return withNameBits(records, tokenLists, index, atRule, context);
+    return withNameBits(atRule, context);
   }
   return context;
 }
@@ -142,18 +101,11 @@ export function recordContextOf(records, tokenLists, index, parentContext) {
  * walk gives its prelude the bits the statement would have as a container.
  *
  * @param {BlockRecords} records
- * @param {TokenLists} tokenLists
  * @param {ArenaIndex} index an at-rule statement record
  * @param {number} parentContext the context of the container that holds it
  * @returns {number}
  */
-export function statementContextOf(records, tokenLists, index, parentContext) {
+export function statementContextOf(records, index, parentContext) {
   const atRule = /** @type {BlockRecord | NodeEntry} */ (records.entry(index));
-  return withNameBits(
-    records,
-    tokenLists,
-    index,
-    atRule,
-    inheritedBitsOf(records, index, parentContext)
-  );
+  return withNameBits(atRule, inheritedBitsOf(records, index, parentContext));
 }

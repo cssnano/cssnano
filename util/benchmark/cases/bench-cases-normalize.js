@@ -1,6 +1,19 @@
 import { pluginCase } from './bench-case-utils.js';
 
 export const normalizeCases = {
+  // Integer-only properties, nested functions and numbers that shorten. Every
+  // integer is valid, so revisions that differ on invalid ones agree here.
+  'convert-values-dense': pluginCase(
+    'postcss-convert-values',
+    Array.from(
+      { length: 1000 },
+      (_, index) =>
+        `.convert-${index}{z-index:${index};order:+2;margin:0px 0.50em 10.0px;` +
+        `grid-template-columns:repeat(2,minmax(0px,1.0fr));` +
+        `transition:opacity 0.${index}0s steps(4);` +
+        `width:calc(100% - var(--gap,${index}.50px))}`
+    ).join('')
+  ),
   'normalize-display-values-cache-misses': pluginCase(
     'postcss-normalize-display-values',
     Array.from(

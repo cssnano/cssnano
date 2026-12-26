@@ -12,17 +12,16 @@ export type ReplacementFlags = {
     keepZeroLength: boolean;
     clampAlpha: boolean;
     isAlpha: boolean;
+    integerOnly: boolean;
     isFont: boolean;
     isCustomProperty: boolean;
 };
-/** @param {string} str @return {string} */
-export declare function stripVendorPrefix(str: string): string;
 export type NumericSource = {
     index: number;
     raw: string;
     number: number;
     unit: string;
-    hasDecimal: boolean;
+    isInteger: boolean;
 };
 /**
  * The edits that shorten the numbers of a value, each replacing the tokens of

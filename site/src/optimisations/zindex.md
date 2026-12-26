@@ -13,3 +13,5 @@ Set options under `zindex` in the cssnano configuration.
 Type: `number`. Default: `1`.
 
 Set this to any other positive integer if you want to override z-indices from other sources outside your control. For example, if a third-party widget has a maximum z-index of `99`, set this to `100` to avoid stacking conflicts.
+
+The largest value allowed is `2147483647`, since browsers clamp anything above it. If there are too many layers to fit between `startIndex` and that limit, all z-index values are left unchanged.

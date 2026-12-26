@@ -1,7 +1,7 @@
 import { discardUnusedSymbols } from '#postcss-discard-unused';
 import { mergeIdentsSymbols } from '#postcss-merge-idents';
 import { createReducers, reduceIdentsSymbols } from '#postcss-reduce-idents';
-import { zindexSymbols } from '#postcss-zindex';
+import { MAX_Z_INDEX, zindexSymbols } from '#postcss-zindex';
 import { defaultPluginEntries } from './defaultPlugins.js';
 
 /** @import {EntryFor} from './configurePlugins.js' */
@@ -83,6 +83,15 @@ export const advancedPluginEntries = /** @type {const} */ ([
     'zindex',
     {
       optionKeys: ['startIndex'],
+      guards: {
+        startIndex: {
+          isValid: (/** @type {unknown} */ value) =>
+            Number.isInteger(value) &&
+            Number(value) > 0 &&
+            Number(value) <= MAX_Z_INDEX,
+          expected: `a positive integer up to ${MAX_Z_INDEX}`,
+        },
+      },
       transform: true,
       symbols: /** @type {SymbolTransform} */ (zindexSymbols),
     },

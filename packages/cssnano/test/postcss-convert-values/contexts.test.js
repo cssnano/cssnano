@@ -61,10 +61,10 @@ describe('convertValues by declaration context', () => {
     );
   });
 
-  test('converts the 0% of an @property initial-value when its syntax lacks percentages, with syntax after initial-value', async () => {
+  test('keeps the 0% of an @property initial-value when its syntax lacks percentages, since 0 would make it valid', async () => {
     assert.equal(
       await convert("@property --b{initial-value:0%;syntax:'<length>'}"),
-      "@property --b{initial-value:0;syntax:'<length>'}"
+      "@property --b{initial-value:0%;syntax:'<length>'}"
     );
   });
 
@@ -99,7 +99,7 @@ describe('convertValues by declaration context', () => {
         '@keyframes k{from{opacity:1.2;width:0;stroke-width:0%}}',
         '@-webkit-keyframes k{from{opacity:1.2;stroke-width:0%}}',
         '@property --a{syntax:"<length-percentage>";initial-value:0%}',
-        "@property --b{initial-value:0;syntax:'<length>'}",
+        "@property --b{initial-value:0%;syntax:'<length>'}",
         '@property --c{syntax:"<length>";initial-value:0px}',
         'a{opacity:1;margin-left:0;stroke-width:0%}',
       ].join('\n')

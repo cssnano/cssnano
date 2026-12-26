@@ -1,11 +1,8 @@
 import { anyAffected } from '#utils/browser-bugs';
-import {
-  hasContextBit,
-  IN_KEYFRAMES,
-  IN_PROPERTY,
-  PERCENTAGE_SYNTAX,
-} from '../../run/context.js';
-import { findReplacements, stripVendorPrefix } from './lib/findReplacements.js';
+import { hasContextBit, IN_KEYFRAMES, IN_PROPERTY } from '../../run/context.js';
+import { findReplacements } from './lib/findReplacements.js';
+import { integerOnly } from './lib/integerProperties.js';
+import { stripVendorPrefix } from './lib/stripVendorPrefix.js';
 import { containsUnicodeRange } from './lib/unicodeRange.js';
 import zeroUnits from './data/zeroUnits.json' with { type: 'json' };
 
@@ -152,10 +149,13 @@ function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
     keepZeroPercent:
       keepsZeroPercent.has(strippedProp) ||
       (supportsIE && strippedProp === 'min-width') ||
-      (isAtProperty && hasContextBit(context, PERCENTAGE_SYNTAX)),
+      // Where the syntax takes no percentage, 0% is invalid and 0 may be valid.
+      isAtProperty,
     keepZeroLength: keepsZeroLength.has(strippedProp) || isAtProperty,
     clampAlpha: !inKeyframes,
     isAlpha,
+    // The syntax of an @property may ask for an <integer>.
+    integerOnly: integerOnly.has(strippedProp) || isAtProperty,
     isFont: strippedProp === 'font',
     isCustomProperty: strippedProp.startsWith('--'),
   };

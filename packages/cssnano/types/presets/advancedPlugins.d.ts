@@ -65,6 +65,12 @@ export declare const advancedPluginEntries: readonly [[{
     create: (/** @type {import('#postcss-zindex').Options} */ options: import('#postcss-zindex').Options) => import("#postcss-zindex").Options;
 }, "zindex", {
     optionKeys: "startIndex"[];
+    guards: {
+        startIndex: {
+            isValid: (/** @type {unknown} */ value: unknown) => boolean;
+            expected: string;
+        };
+    };
     transform: true;
     symbols: SymbolTransform;
 }]];

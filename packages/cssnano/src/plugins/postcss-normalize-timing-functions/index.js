@@ -1,3 +1,4 @@
+import { NumberType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 import { func, ident } from '../../values/tokenConstructors.js';
 import { closeParen } from '../../values/punctuationTokens.js';
@@ -61,7 +62,7 @@ function reduceFunction(input, structure, index, end) {
   if (
     !count ||
     count[0] !== TokenType.Number ||
-    !Number.isInteger(/** @type {{value: number}} */ (count[4]).value) ||
+    /** @type {{type: NumberType}} */ (count[4]).type !== NumberType.Integer ||
     /** @type {{value: number}} */ (count[4]).value < 1
   )
     return null;

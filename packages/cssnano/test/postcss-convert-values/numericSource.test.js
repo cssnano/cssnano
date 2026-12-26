@@ -12,7 +12,7 @@ test('numericSource reports a dimension with the index of its last token', () =>
     raw: '-0.5PX',
     number: -0.5,
     unit: 'PX',
-    hasDecimal: true,
+    isInteger: false,
   });
 });
 
@@ -23,6 +23,6 @@ test('numericSource does not join a number, a dot and an identifier, so `1.em` i
     raw: '1',
     number: 1,
     unit: '',
-    hasDecimal: false,
+    isInteger: true,
   });
 });
