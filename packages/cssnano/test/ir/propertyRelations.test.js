@@ -81,9 +81,12 @@ const cases = [
   ['place-items', 'z-align-items', true],
   ['place-self', 'z-align-self', true],
   // Longhands webref does not list for these shorthands
+  ['event-trigger', 'event-trigger-name', true],
+  ['event-trigger', 'event-trigger-source', true],
   ['text-box', 'text-box-trim', true],
   ['text-box', 'text-box-edge', true],
   ['view-timeline', 'view-timeline-inset', true],
+  ['white-space', 'white-space-trim', true],
   ['text-box-trim', 'text-box-edge', false],
   ['margin-inline-start', 'margin-block-start', false],
   ['margin', 'margin-inline-start', true],

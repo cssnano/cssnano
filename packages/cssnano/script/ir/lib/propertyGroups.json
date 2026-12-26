@@ -1338,6 +1338,7 @@
       "environment-map",
       "environment-rotate"
     ],
+    "event-trigger": ["event-trigger-name", "event-trigger-source"],
     "flex": ["flex-basis", "flex-grow", "flex-shrink"],
     "flex-flow": ["flex-direction", "flex-wrap"],
     "font": [
@@ -1636,7 +1637,11 @@
       "view-timeline-inset",
       "view-timeline-name"
     ],
-    "white-space": ["text-wrap-mode", "white-space-collapse"]
+    "white-space": [
+      "text-wrap-mode",
+      "white-space-collapse",
+      "white-space-trim"
+    ]
   },
   "logicalGroups": {
     "background-position-block": "background-position",

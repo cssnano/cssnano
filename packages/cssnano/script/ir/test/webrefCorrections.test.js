@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { correctProperties } from '../lib/webrefCorrections.js';
 
 const upstream = [
+  { name: 'event-trigger' },
   { name: 'inset-top', longhands: ['top'] },
   { name: 'inset-right', longhands: ['top'] },
   { name: 'inset-bottom', longhands: ['top'] },
@@ -14,6 +15,10 @@ const upstream = [
   {
     name: 'view-timeline',
     longhands: ['view-timeline-name', 'view-timeline-axis'],
+  },
+  {
+    name: 'white-space',
+    longhands: ['white-space-collapse', 'text-wrap-mode'],
   },
 ];
 
