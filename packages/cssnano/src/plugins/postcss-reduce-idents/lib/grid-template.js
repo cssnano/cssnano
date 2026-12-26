@@ -6,7 +6,8 @@ import {
   rewrite,
   tokenEdits,
 } from './value.js';
-import { cssWideKeywords, grid, resolveProperty } from './slots.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
+import { grid, resolveProperty } from './slots.js';
 import {
   declaredValue,
   declaredValueTokens,

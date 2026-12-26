@@ -71,15 +71,20 @@ export const mutations = [
   {
     name: 'the append leaves the writes',
     target: irSource('declarationCache.js'),
-    find: '    if (entry.writes)\n      entry.writes.record(declaration.keys, entry.kept.length - 1);\n',
+    find: '    else entry.writes?.record(declaration.keys, entry.kept.length - 1);\n',
     replace: '',
+  },
+  {
+    name: 'the append leaves the effects',
+    target: irSource('declarationCache.js'),
+    find: 'if (entry.effects) entry.effects.add(this.#tokenLists, declaration);',
+    replace: 'if (entry.effects) void declaration;',
   },
   {
     name: 'a rebuild keeps the writes',
     target: irSource('declarationCache.js'),
-    find: '      this.#entries[index] = { kept, keySet, writes: undefined };\n',
-    replace:
-      '      this.#entries[index] = { kept, keySet, writes: this.#entries[index]?.writes };\n',
+    find: '        writes: undefined,\n',
+    replace: '        writes: this.#entries[index]?.writes,\n',
   },
   {
     name: 'a fresh read leaves the writes undefined',

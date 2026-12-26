@@ -1,15 +1,7 @@
 import cssnanoUtils from '#utils';
+import { cssWideKeywords } from './cssWideKeywords.js';
 
 const { asciiLowerCase, decoded, TokenType } = cssnanoUtils;
-
-/** CSS-wide keywords are not valid in a `<layer-name>` (CSS Cascade 5). */
-const cssWideKeywords = new Set([
-  'initial',
-  'inherit',
-  'unset',
-  'revert',
-  'revert-layer',
-]);
 
 /**
  * Reads one `<layer-name>`, `<ident> ['.' <ident>]*`, from its
@@ -50,6 +42,7 @@ function layerNameSegments(list, from, to) {
         return undefined;
       }
       const segment = decoded(token);
+      // CSS Cascade 5 does not allow a CSS-wide keyword in a `<layer-name>`.
       if (cssWideKeywords.has(asciiLowerCase(segment))) {
         return undefined;
       }

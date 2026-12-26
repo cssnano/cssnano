@@ -1,12 +1,4 @@
 {
-  "cssWideKeywords": [
-    "inherit",
-    "initial",
-    "revert",
-    "revert-layer",
-    "revert-rule",
-    "unset"
-  ],
   "aliases": {
     "-webkit-align-content": "align-content",
     "-webkit-align-items": "align-items",

@@ -1,5 +1,6 @@
 import atRuleReducer from './at-rule-symbols.js';
-import { cssWideKeywords, keyframes } from './slots.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
+import { keyframes } from './slots.js';
 
 const RESERVED = new Set([...cssWideKeywords, ...keyframes.reservedKeywords]);
 
@@ -12,6 +13,7 @@ export default function keyframesReducer(encoder) {
       atRule: keyframes.atRule,
       reserved: RESERVED,
       properties: keyframes.properties,
+      stringNames: true,
     },
     encoder
   );

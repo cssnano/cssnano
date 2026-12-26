@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import postcss from 'postcss';
 import { createRunContext } from '../../src/run/runContext.js';
-import { remove } from '../../src/ir/treeEdits.js';
+import { removeUnchecked } from '../../src/ir/treeEdits.js';
 import {
   buildRecords,
   recordDeclaration,
@@ -52,7 +52,7 @@ test('a run context created with consistency checks makes a link into a removed 
   const context = createRunContext(true);
   const { records } = buildRecords(postcss.parse('a{color:red}'), context);
   const rule = records.rule(records.links.firstChild(records.root.index));
-  remove(records, rule.index);
+  removeUnchecked(records, rule.index);
   const entry = placeUnlinked(
     records,
     records.root.index,

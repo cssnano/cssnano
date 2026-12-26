@@ -1,7 +1,6 @@
 import type { ArenaIndex } from '../../../ir/blockRecord.js';
 import type { BlockRecords } from '../../../ir/blockRecords.js';
 declare const VENDOR_PREFIX: RegExp;
-declare const CSS_WIDE_KEYWORDS: Set<string>;
 declare const KEYFRAMES_SHORTHAND_KEYWORDS: Set<string>;
 declare const COUNTER_STYLE_RESERVED: Set<string>;
 declare const COUNTER_STYLE_FUNCTIONS: Map<string, number[]>;
@@ -45,5 +44,5 @@ declare function isLayerEntry(entry: {
  * @return {ArenaIndex} the rule, block or stylesheet that holds the definition
  */
 declare function getConditionContainer(records: BlockRecords, index: ArenaIndex): ArenaIndex;
-export { VENDOR_PREFIX, CSS_WIDE_KEYWORDS, KEYFRAMES_SHORTHAND_KEYWORDS, COUNTER_STYLE_RESERVED, COUNTER_STYLE_FUNCTIONS, parseAtRuleName, classifyDeclaration, getConditionContainer, isLayerEntry, };
+export { VENDOR_PREFIX, KEYFRAMES_SHORTHAND_KEYWORDS, COUNTER_STYLE_RESERVED, COUNTER_STYLE_FUNCTIONS, parseAtRuleName, classifyDeclaration, getConditionContainer, isLayerEntry, };
 //# sourceMappingURL=grammar.d.ts.map

@@ -11,7 +11,7 @@ import { createRunContext } from '../../src/run/runContext.js';
 import { runDriver } from '../../src/run/runDriver.js';
 import { discardEmptyRecords } from '../../src/plugins/postcss-discard-empty/discardRecords.js';
 import { nodeOf } from '../../src/ir/tree/nodeTable.js';
-import { remove } from '../../src/ir/treeEdits.js';
+import { removeUnchecked } from '../../src/ir/treeEdits.js';
 import { counterStyle } from '../../src/plugins/postcss-reduce-idents/lib/slots.js';
 
 /**
@@ -167,7 +167,7 @@ describe('isRecordAttached', () => {
 
   test('reports an entry whose removed ancestor no longer reaches the root', () => {
     const { state, media, keyframes } = mediaRecords();
-    remove(state.records, media);
+    removeUnchecked(state.records, media);
     assert.equal(isRecordAttached(state.records, keyframes), false);
   });
 });

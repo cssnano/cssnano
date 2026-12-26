@@ -52,7 +52,6 @@ function toFunctionMap(functions) {
     ])
   );
 }
-export const cssWideKeywords = data.cssWideKeywords;
 
 export const keyframes = {
   atRule: data.atRules.keyframes,

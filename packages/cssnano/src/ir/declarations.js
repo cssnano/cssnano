@@ -1,5 +1,7 @@
 import { PropertyWrites } from './propertyWrites.js';
 import { Claims, WritePositions } from './writePositions.js';
+import { Effects } from './independence.js';
+/** @import {TokenLists} from './tokenLists.js' */
 /** @import {DeclarationRecord} from './declarationRecord.js' */
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {ArenaIndex, ChainPosition} from './blockRecord.js' */
@@ -157,6 +159,41 @@ function filterRound(
 }
 
 /**
+ * The `survivors` of a round that are independent of the declarations that
+ * stay in either rule, before and after them.
+ *
+ * @param {TokenLists} tokenLists
+ * @param {{survivors: DeclarationRecord[], claimed: Set<ChainPosition>}} round
+ * @param {DeclarationRecord[]} candidates
+ * @param {DeclarationRecord[]} earlierRuleDeclarations
+ * @param {DeclarationRecord[]} laterRuleDeclarations
+ * @return {DeclarationRecord[]}
+ */
+function independentOfStaying(
+  tokenLists,
+  { survivors, claimed },
+  candidates,
+  earlierRuleDeclarations,
+  laterRuleDeclarations
+) {
+  if (!tokenLists.anyMayHoldRevertRule) return survivors;
+  const leaving = new Set(candidates);
+  const staying = new Effects();
+  for (const declaration of earlierRuleDeclarations) {
+    if (!leaving.has(declaration)) staying.add(tokenLists, declaration);
+  }
+  for (let index = 0; index < laterRuleDeclarations.length; index++) {
+    if (!claimed.has(/** @type {ChainPosition} */ (index))) {
+      staying.add(tokenLists, laterRuleDeclarations[index]);
+    }
+  }
+  return survivors.filter(
+    (declaration) => !staying.ties(tokenLists, declaration)
+  );
+}
+
+/**
+ * @param {TokenLists} tokenLists
  * @param {DeclarationRecord[]} hoistCandidates in the earlier rule's chain order
  * @param {DeclarationRecord[]} earlierRuleDeclarations
  * @param {DeclarationRecord[]} laterRuleDeclarations
@@ -166,6 +203,7 @@ function filterRound(
  * that they claim
  */
 export function filterRuleIntersections(
+  tokenLists,
   hoistCandidates,
   earlierRuleDeclarations,
   laterRuleDeclarations
@@ -177,17 +215,24 @@ export function filterRuleIntersections(
       earlierRuleDeclarations,
       laterRuleDeclarations
     );
+    const survivors = independentOfStaying(
+      tokenLists,
+      round,
+      remainingCandidates,
+      earlierRuleDeclarations,
+      laterRuleDeclarations
+    );
     if (
-      round.survivors.length === remainingCandidates.length ||
-      round.survivors.length === 0
+      survivors.length === remainingCandidates.length ||
+      survivors.length === 0
     ) {
       /** @type {Set<ArenaIndex>} */
       const claimedIndices = new Set();
       for (const position of round.claimed) {
         claimedIndices.add(laterRuleDeclarations[position].index);
       }
-      return { intersection: round.survivors, claimedIndices };
+      return { intersection: survivors, claimedIndices };
     }
-    remainingCandidates = round.survivors;
+    remainingCandidates = survivors;
   }
 }

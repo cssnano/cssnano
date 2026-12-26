@@ -4,6 +4,7 @@ import type { LinkReader } from './blockLinks.js';
 import type { DeclarationStampReader } from './declarationStamps.js';
 import type { DeclarationCacheReader } from './declarationCache.js';
 import type { DeclarationRecord } from './declarationRecord.js';
+import type { TokenLists } from './tokenLists.js';
 import type { RuleRecord } from './ruleRecord.js';
 /**
  * The records of one run. One arena holds every block record, every rule record,
@@ -21,6 +22,8 @@ export declare class BlockRecords {
     links: LinkReader;
     /** @type {boolean} whether reads and edits check the tree, fixed by the run */
     consistencyChecks: boolean;
+    /** @type {TokenLists} the run's token lists, which the ids of the records name */
+    tokenLists: TokenLists;
     /** @type {DeclarationStampReader} the declaration stamps, read here and moved through this arena */
     declarationStamps: DeclarationStampReader;
     /** @type {DeclarationCacheReader} the declaration ids, read here and extended through this arena */
@@ -28,8 +31,9 @@ export declare class BlockRecords {
     /**
      * @param {BlockRecord} root the record of the stylesheet
      * @param {boolean} consistencyChecks whether the arena and its tables check their reads and edits
+     * @param {TokenLists} tokenLists the run's token lists
      */
-    constructor(root: BlockRecord, consistencyChecks: boolean);
+    constructor(root: BlockRecord, consistencyChecks: boolean, tokenLists: TokenLists);
     /**
      * Gives an entry the next index of the arena and keeps it there, then links
      * it at the end of the chain of `container`. The entry is unplaced, its index

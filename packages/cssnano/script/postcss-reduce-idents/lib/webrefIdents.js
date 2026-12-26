@@ -8,7 +8,6 @@ import {
 } from './webrefIdentsGrammar.js';
 import {
   grammarsByName,
-  cssWideKeywords,
   serializeJson,
   sortedByName,
 } from '../../../../../util/webref/webref.js';
@@ -31,7 +30,6 @@ import {
  * @typedef {import('../../../../../util/webref/webref.js').WebrefData} WebrefData
  *
  * @typedef {object} IdentSlots
- * @property {string[]} cssWideKeywords Keywords no custom identifier can be,
  * whatever the property.
  * @property {Map<string, string>} aliases Vendor prefixed spelling to the
  * property it aliases.
@@ -147,7 +145,6 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
   );
 
   return {
-    cssWideKeywords: cssWideKeywords({ properties }),
     aliases: new Map(sortedByName(aliases)),
     atRules: {
       keyframes: unprefixedAtRule(atrules, 'keyframes'),
@@ -199,7 +196,6 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
  */
 export function serialize(data) {
   return serializeJson({
-    cssWideKeywords: data.cssWideKeywords,
     aliases: Object.fromEntries(data.aliases),
     atRules: data.atRules,
     keyframes: data.keyframes,

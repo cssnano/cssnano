@@ -1,6 +1,7 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 import specData from '../data/mergeIdents.json' with { type: 'json' };
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { predefinedCounterStyles } from '../../../values/predefinedCounterStyles.js';
 import { AT_RULE_BLOCK, AT_RULE_STATEMENT } from '../../../ir/blockRecord.js';
 
@@ -11,10 +12,8 @@ const { asciiLowerCase, decoded, isTrivia } = cssnanoUtils;
 
 const VENDOR_PREFIX = /^-(webkit|moz|o)-/v;
 
-const CSS_WIDE_KEYWORDS = new Set(specData.cssWideKeywords);
-
 const KEYFRAMES_NAME_RESERVED = new Set([
-  ...CSS_WIDE_KEYWORDS,
+  ...cssWideKeywords,
   'default',
   'none',
 ]);
@@ -29,20 +28,20 @@ const ANIMATION_COMPOSITION_KEYWORDS = new Set([
 ]);
 
 const KEYFRAMES_SHORTHAND_KEYWORDS = new Set([
-  ...CSS_WIDE_KEYWORDS,
+  ...cssWideKeywords,
   ...specData.keyframes.shorthandKeywords,
   ...ANIMATION_COMPOSITION_KEYWORDS,
 ]);
 
 const COUNTER_STYLE_NAME_RESERVED = new Set([
-  ...CSS_WIDE_KEYWORDS,
+  ...cssWideKeywords,
   'default',
   'decimal',
   'none',
 ]);
 
 const COUNTER_STYLE_RESERVED = new Set([
-  ...CSS_WIDE_KEYWORDS,
+  ...cssWideKeywords,
   ...specData.counterStyle.keywords,
   ...predefinedCounterStyles,
 ]);
@@ -181,7 +180,6 @@ function getConditionContainer(records, index) {
 
 export {
   VENDOR_PREFIX,
-  CSS_WIDE_KEYWORDS,
   KEYFRAMES_SHORTHAND_KEYWORDS,
   COUNTER_STYLE_RESERVED,
   COUNTER_STYLE_FUNCTIONS,

@@ -157,4 +157,11 @@ describe('list-style longhand merging', () => {
       'a{list-style-type:\\69nherit;list-style-position:inside;list-style-image:none}'
     )
   );
+
+  test(
+    'keeps longhands where one is revert-rule, because a CSS-wide keyword cannot be part of a shorthand',
+    passthroughCSS(
+      'a{list-style-type:revert-rule;list-style-position:inside;list-style-image:none}'
+    )
+  );
 });

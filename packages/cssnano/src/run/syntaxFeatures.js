@@ -6,6 +6,7 @@ import { withoutVendorPrefix } from '../ir/vendorPrefix.js';
  */
 import cssnanoUtils from '#utils';
 import { colorFunctions } from '../ir/spec.js';
+import { cssWideKeywords } from '../values/cssWideKeywords.js';
 import {
   substitutionFunctions,
   trustedSupportFunctions,
@@ -131,7 +132,7 @@ const mathConstants = new Map([
 ]);
 
 /** CSS-wide keywords that older browsers reject. */
-const newerKeywords = new Set(['initial', 'unset', 'revert', 'revert-layer']);
+const newerKeywords = cssWideKeywords.difference(new Set(['inherit']));
 
 /**
  * Every feature but a ubiquitous function such as `rgba()`,
@@ -163,7 +164,7 @@ function mayStartUnit(code) {
 }
 
 /* Spellings that begin every newer keyword; `revert` also begins
- * `revert-layer`. */
+ * `revert-layer` and `revert-rule`. */
 const keywordStems = ['initial', 'unset', 'revert'];
 
 /**

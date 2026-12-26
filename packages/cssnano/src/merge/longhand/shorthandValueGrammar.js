@@ -1,4 +1,4 @@
-import { cssWideKeywords } from '../../ir/spec.js';
+import { cssWideKeywords } from '../../values/cssWideKeywords.js';
 import cssnanoUtils from '#utils';
 import { isLengthValue } from './lengthGrammar.js';
 import { mathType } from './mathType.js';

@@ -1,5 +1,5 @@
 /**
- * Builds data/cssWideKeywords.json from @webref/css. `script/acquire.js`
+ * Builds src/values/data/cssWideKeywords.json from @webref/css. `script/acquire.js`
  * writes it, and `pnpm test` checks that the committed copy matches.
  */
 import {
@@ -18,8 +18,7 @@ export function acquire({ webref }) {
 
   return {
     files: {
-      'src/plugins/postcss-minify-font-values/data/cssWideKeywords.json':
-        serialize(data),
+      'src/values/data/cssWideKeywords.json': serialize(data),
     },
     summary: `${data.keywords.length} CSS-wide keywords`,
   };

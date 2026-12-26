@@ -274,6 +274,7 @@ describe('Empty @layer', () => {
     'Revert',
     'revert-layer',
     'REVERT-LAYER',
+    'revert-rule',
   ]) {
     test(
       `should keep an empty layer after a statement using the CSS-wide keyword ${keyword}, which makes it invalid`,

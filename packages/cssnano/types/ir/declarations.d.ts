@@ -1,6 +1,8 @@
+import type { TokenLists } from './tokenLists.js';
 import type { DeclarationRecord } from './declarationRecord.js';
 import type { BlockRecords } from './blockRecords.js';
 import type { ArenaIndex } from './blockRecord.js';
+/** @import {TokenLists} from './tokenLists.js' */
 /** @import {DeclarationRecord} from './declarationRecord.js' */
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {ArenaIndex, ChainPosition} from './blockRecord.js' */
@@ -33,6 +35,7 @@ export declare function intersect(declarations: DeclarationRecord[], keySet: Rea
  */
 export declare function sameDeclarationsAndOrder(records: BlockRecords, a: readonly ArenaIndex[], b: readonly ArenaIndex[]): boolean;
 /**
+ * @param {TokenLists} tokenLists
  * @param {DeclarationRecord[]} hoistCandidates in the earlier rule's chain order
  * @param {DeclarationRecord[]} earlierRuleDeclarations
  * @param {DeclarationRecord[]} laterRuleDeclarations
@@ -41,7 +44,7 @@ export declare function sameDeclarationsAndOrder(records: BlockRecords, a: reado
  * order, and `claimedIndices` the arena indices of the later rule's declarations
  * that they claim
  */
-export declare function filterRuleIntersections(hoistCandidates: DeclarationRecord[], earlierRuleDeclarations: DeclarationRecord[], laterRuleDeclarations: DeclarationRecord[]): {
+export declare function filterRuleIntersections(tokenLists: TokenLists, hoistCandidates: DeclarationRecord[], earlierRuleDeclarations: DeclarationRecord[], laterRuleDeclarations: DeclarationRecord[]): {
     intersection: DeclarationRecord[];
     claimedIndices: Set<ArenaIndex>;
 };

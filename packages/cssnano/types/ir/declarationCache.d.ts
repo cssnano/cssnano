@@ -1,7 +1,9 @@
 import { PropertyWrites } from './propertyWrites.js';
+import { Effects } from './independence.js';
 import type { BlockRecords } from './blockRecords.js';
 import type { ArenaIndex } from './blockRecord.js';
 import type { DeclarationRecord } from './declarationRecord.js';
+import type { TokenLists } from './tokenLists.js';
 export type RuleDeclarationKeys = {
     /**
      * the indices of the declarations of the rule, in order
@@ -15,6 +17,10 @@ export type RuleDeclarationKeys = {
      * the writes of `kept`, numbered by position; undefined until a caller asks
      */
     writes: PropertyWrites | undefined;
+    /**
+     * what `kept` sets and rolls back; undefined until a caller asks, and then `writes` is its writes
+     */
+    effects: Effects | undefined;
 };
 export type ReceivingDeclarations = RuleDeclarationKeys & {
     writes: PropertyWrites;
@@ -42,6 +48,7 @@ export type RebuildCounts = {
  * @property {readonly ArenaIndex[]} kept the indices of the declarations of the rule, in order
  * @property {ReadonlySet<number>} keySet the ids of the declarations
  * @property {PropertyWrites | undefined} writes the writes of `kept`, numbered by position; undefined until a caller asks
+ * @property {Effects | undefined} effects what `kept` sets and rolls back; undefined until a caller asks, and then `writes` is its writes
  */
 /** @typedef {RuleDeclarationKeys & {writes: PropertyWrites}} ReceivingDeclarations */
 /**
@@ -64,8 +71,11 @@ export type RebuildCounts = {
  */
 export declare class DeclarationCache {
     #private;
-    /** @param {boolean} consistencyChecks */
-    constructor(consistencyChecks: boolean);
+    /**
+     * @param {boolean} consistencyChecks
+     * @param {TokenLists} tokenLists
+     */
+    constructor(consistencyChecks: boolean, tokenLists: TokenLists);
     /** @return {RebuildCounts} the rebuilds this cache ran, for tests and the perf file */
     get rebuilds(): RebuildCounts;
     /** Gives the next entry of the arena an empty cache. */
@@ -90,6 +100,16 @@ export declare class DeclarationCache {
      */
     receivingOf(records: BlockRecords, index: ArenaIndex): ReceivingDeclarations;
     /**
+     * What the declarations of the container at `index` set and roll back, built
+     * on first asking. Its writes become those of the entry. Under checks,
+     * effects already built are compared with a fresh build.
+     *
+     * @param {BlockRecords} records the arena that holds the container's children
+     * @param {ArenaIndex} index an index that the arena gave
+     * @return {Effects}
+     */
+    effectsOf(records: BlockRecords, index: ArenaIndex): Effects;
+    /**
      * Extends the entry of `index` with a declaration linked last into it, when
      * the entry was built at the stamp the container had before the link. The
      * entry then moves to the stamp of the container after the link. A stale
@@ -103,8 +123,8 @@ export declare class DeclarationCache {
      */
     appended(index: ArenaIndex, declaration: DeclarationRecord, before: number, after: number): void;
 }
-export type DeclarationCacheReader = Pick<DeclarationCache, 'keysOf' | 'receivingOf' | 'rebuilds'>;
-/** @typedef {Pick<DeclarationCache, 'keysOf' | 'receivingOf' | 'rebuilds'>} DeclarationCacheReader */
+export type DeclarationCacheReader = Pick<DeclarationCache, 'keysOf' | 'receivingOf' | 'effectsOf' | 'rebuilds'>;
+/** @typedef {Pick<DeclarationCache, 'keysOf' | 'receivingOf' | 'effectsOf' | 'rebuilds'>} DeclarationCacheReader */
 /**
  * The declarations of the rule at `index`, in chain order. The entry is the
  * cache's own, so the caller reads it and does not keep it across an edit of

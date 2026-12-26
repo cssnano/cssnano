@@ -156,6 +156,14 @@ addTests(
 );
 
 describe('revert-layer and revert-rule keywords', () => {
+  test(
+    'merges four revert-rule sides into the shorthand',
+    processCSS(
+      'a{margin-top:revert-rule;margin-right:revert-rule;margin-bottom:revert-rule;margin-left:revert-rule}',
+      'a{margin:revert-rule}'
+    )
+  );
+
   addTests(
     {
       message:

@@ -11,6 +11,7 @@ import { AT_RULE_BLOCK, DECLARATION, RULE, STYLESHEET } from './blockRecord.js';
 /** @import {DeclarationStampReader} from './declarationStamps.js' */
 /** @import {DeclarationCacheReader} from './declarationCache.js' */
 /** @import {DeclarationRecord} from './declarationRecord.js' */
+/** @import {TokenLists} from './tokenLists.js' */
 /** @import {RuleRecord} from './ruleRecord.js' */
 
 const MOVED_ROOT = 'the root is moved into a chain';
@@ -39,6 +40,9 @@ export class BlockRecords {
   /** @type {boolean} whether reads and edits check the tree, fixed by the run */
   consistencyChecks;
 
+  /** @type {TokenLists} the run's token lists, which the ids of the records name */
+  tokenLists;
+
   /** @type {number} the entries the build made, set by `settle` */
   #built = 0;
 
@@ -57,13 +61,15 @@ export class BlockRecords {
   /**
    * @param {BlockRecord} root the record of the stylesheet
    * @param {boolean} consistencyChecks whether the arena and its tables check their reads and edits
+   * @param {TokenLists} tokenLists the run's token lists
    */
-  constructor(root, consistencyChecks) {
+  constructor(root, consistencyChecks, tokenLists) {
     this.root = root;
+    this.tokenLists = tokenLists;
     this.consistencyChecks = consistencyChecks;
     this.#links = new BlockLinks(consistencyChecks);
     this.links = this.#links;
-    this.#declarations = new DeclarationCache(consistencyChecks);
+    this.#declarations = new DeclarationCache(consistencyChecks, tokenLists);
     this.declarations = this.#declarations;
     this.#place(root);
   }

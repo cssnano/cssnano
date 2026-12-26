@@ -1,7 +1,7 @@
 import { AT_RULE_BLOCK, RULE } from '../../ir/blockRecord.js';
 import { BARRIER, PASS, crossingOf, separatesRules } from './crossing.js';
 import { moveRule, substitute } from '../../ir/arenaEdits.js';
-import { remove } from '../../ir/treeEdits.js';
+import { removeUnchecked } from '../../ir/treeEdits.js';
 
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
@@ -17,6 +17,8 @@ import { remove } from '../../ir/treeEdits.js';
  * rule, in its slot
  * @property {ArenaIndex[][]} [following] the indices of the rules that replace each
  * rule after the later one that joined the merge, in its slot
+ * @property {number} [grownFrom] after a join of two rules of one selector, the
+ * position in the earlier rule of the first declaration it was given
  */
 
 /**
@@ -267,7 +269,9 @@ export default class RuleSequence {
       const block = records.blockEntry(at);
       if (at === -1 || !block?.droppable || links.childCount(at) !== 0) return;
       const holder = links.parentOf(at);
-      remove(records, at);
+      // Its rules went to rules that no declaration separates from it, so no
+      // runs join.
+      removeUnchecked(records, at);
       if (holder === -1) return;
       at = holder;
     }

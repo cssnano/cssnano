@@ -1,5 +1,5 @@
 import cssnanoUtils from '#utils';
-import cssWideKeywords from '../data/cssWideKeywords.json' with { type: 'json' };
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { balancedStructure } from '../../../utils/value.js';
 import { identifierWithText } from '../../../values/tokenConstructors.js';
 import { whitespace, comma } from '../../../values/punctuationTokens.js';
@@ -12,11 +12,7 @@ const { TokenType, asciiLowerCase, decoded, tokens } = cssnanoUtils;
 
 /* `default` and `none` are reserved for font family names although they are
  * not CSS-wide. */
-const globalKeywords = new Set([
-  ...cssWideKeywords.keywords,
-  'default',
-  'none',
-]);
+const globalKeywords = new Set([...cssWideKeywords, 'default', 'none']);
 const generic = new Set([
   'sans-serif',
   'serif',

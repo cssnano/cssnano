@@ -1,5 +1,4 @@
 import {
-  cssWideKeywords,
   directReferences,
   functionArguments,
   grammarsByName,
@@ -30,7 +29,6 @@ export { directReferences, functionArguments };
  * @typedef {import('../../../../../util/webref/webref.js').WebrefData} WebrefData
  *
  * @typedef {object} MergeIdents
- * @property {string[]} cssWideKeywords Keywords no custom identifier can be,
  * whatever the property.
  * @property {{ shorthandKeywords: string[] }} keyframes Keywords an animation
  * shorthand can hold, which a keyframes name would be ambiguous with.
@@ -77,7 +75,6 @@ export function buildMergeIdents({ properties, atrules, types, functions }) {
   );
 
   return {
-    cssWideKeywords: cssWideKeywords({ properties }),
     keyframes: {
       shorthandKeywords: keywordsOfProperties(['animation', 'animation-name']),
     },
@@ -99,7 +96,6 @@ export function buildMergeIdents({ properties, atrules, types, functions }) {
  */
 export function serialize(data) {
   return serializeJson({
-    cssWideKeywords: data.cssWideKeywords,
     keyframes: data.keyframes,
     counterStyle: {
       ...data.counterStyle,

@@ -208,3 +208,27 @@ describe('Counter style', () => {
     )
   );
 });
+
+describe('Counter style names that keep their spelling', () => {
+  test(
+    'are not taken by renaming while an unreferenced definition has one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style long{system:cyclic;symbols:x}@counter-style a{system:cyclic;symbols:y}ol{list-style:long}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while a var() fallback spells one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style long{system:cyclic;symbols:x}@counter-style a{system:cyclic;symbols:y}ol{list-style:long;list-style-type:var(--x,a)}'
+    )
+  );
+});
+
+test(
+  'Counter style names are renamed beside a string marker of the same text',
+  processCSS(
+    '@counter-style long{system:cyclic;symbols:x}ol{list-style:long}ul{list-style-type:"long"}',
+    '@counter-style a{system:cyclic;symbols:x}ol{list-style:a}ul{list-style-type:"long"}'
+  )
+);

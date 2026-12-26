@@ -32,13 +32,14 @@ const arenaOf = (css, consistencyChecks = false) => {
  *
  * @param {{state: MergeState, records: BlockRecords}} arena
  * @param {string} prop
+ * @param {string} [value]
  * @return {import('../../../src/ir/declarationRecord.js').DeclarationRecord}
  */
-const freshDeclaration = ({ state, records }, prop) =>
+const freshDeclaration = ({ state, records }, prop, value = '0') =>
   placeUnlinked(
     records,
     records.root.index,
-    recordDeclaration(postcss.decl({ prop, value: '0' }), state.runContext)
+    recordDeclaration(postcss.decl({ prop, value }), state.runContext)
   );
 
 test('receivingDeclarations should return the same entry after appendChild, with the appended declaration last in kept and its write at its position', () => {
@@ -90,4 +91,37 @@ test('receivingDeclarations should throw out of step under checks when the write
     () => receivingDeclarations(records, record.index),
     /out of step/v
   );
+});
+
+const effectsOf = (
+  /** @type {BlockRecords} */ records,
+  /** @type {RuleRecord} */ record
+) => records.declarations.effectsOf(records, record.index);
+
+test('effectsOf should give the same effects whether an entry is read before or after an append', () => {
+  const answers = [true, false].map((readFirst) => {
+    const arena = arenaOf('a{color:red}', true);
+    const { records, record } = arena;
+    if (readFirst) effectsOf(records, record);
+    const rollback = freshDeclaration(arena, 'color', 'revert-rule');
+    appendChild(records, record.index, rollback.index);
+    const effects = effectsOf(records, record);
+    return [effects.dependent, effects.rollsBack(rollback.keys)];
+  });
+  assert.deepEqual(answers, [
+    [true, true],
+    [true, true],
+  ]);
+});
+
+test('effectsOf should not take a lone rollback for dependent when the writes of its entry are already built', () => {
+  const { records, record } = arenaOf('a{color:revert-rule}', true);
+  receivingDeclarations(records, record.index);
+  assert.equal(effectsOf(records, record).dependent, false);
+});
+
+test('effectsOf should throw out of step under checks when the effects are stale', () => {
+  const { records, record } = arenaOf('a{color:red}', true);
+  effectsOf(records, record).dependent = true;
+  assert.throws(() => effectsOf(records, record), /out of step/v);
 });

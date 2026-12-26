@@ -174,7 +174,8 @@ function writtenPreludeOf(node, context, space) {
 export function buildRecords(root, context) {
   const records = new BlockRecords(
     new BlockRecord(STYLESHEET, '', NO_AT_RULE, '', false, NO_PRELUDE),
-    context.consistencyChecks
+    context.consistencyChecks,
+    context.tokenLists
   );
   const build = new RecordBuild(records, root, context);
   records.root.after = root.raws.after ?? null;

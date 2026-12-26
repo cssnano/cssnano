@@ -97,15 +97,17 @@ function encodedIdent(name) {
 }
 
 /**
- * Return the decoded identifier an at-rule's prelude holds, such as an
- * `@keyframes` name, ignoring the whitespace and comments around it.
+ * Return the token that names an at-rule, such as the identifier or the string
+ * of `@keyframes`, ignoring the whitespace and comments around it.
  *
  * @param {readonly CSSToken[]} parsedTokens the tokens of the prelude
- * @return {string | undefined}
+ * @return {import('@csstools/css-tokenizer').TokenIdent | import('@csstools/css-tokenizer').TokenString | undefined}
  */
-function atRuleIdent(parsedTokens) {
+function atRuleNameToken(parsedTokens) {
   for (const token of parsedTokens) {
-    if (token[0] === TokenType.Ident) return token[4].value;
+    if (token[0] === TokenType.Ident || token[0] === TokenType.String) {
+      return token;
+    }
     if (token[0] !== TokenType.Whitespace && token[0] !== TokenType.Comment) {
       return undefined;
     }
@@ -201,7 +203,7 @@ function collectOpaqueIdents(value, into, parsedTokens = sharedTokens(value)) {
 
 export {
   TokenType,
-  atRuleIdent,
+  atRuleNameToken,
   collectOpaqueIdents,
   encodedIdent,
   rewrite,

@@ -32,6 +32,10 @@ const rareProperties = [
   ['--V', colors, 'custom-case'],
   ['all', ['unset', 'initial'], 'all'],
 ];
+// `revert-rule`, which reads the cascade, so where its rule ends matters.
+export const rollbackValues = ['revert-rule', 'var(--u,revert-rule)'];
+// Nested nodes, which split a rule's declarations into runs of their own.
+const runSeparators = ['.b{}', '@media print{}', '@media print{top:0}'];
 const selectors = [
   '.a',
   '.b',
@@ -119,16 +123,19 @@ const branchesToCover = [
   'unknown-declarations',
   'unknown-holding-rules',
   'important-across-blocks',
+  'revert-rule',
+  'declaration-runs',
 ];
 
 /**
  * @param {ReturnType<typeof random>} rng
  * @param {Set<string>} branches
  * @param {[string, string[]][]} properties
- * @param {boolean} rare whether near-miss names may replace the pick
+ * @param {boolean} rare whether near-miss names and `revert-rule` may replace
+ * the pick
  * @return {string}
  */
-function generateDeclaration(rng, branches, properties, rare) {
+export function generateDeclaration(rng, branches, properties, rare) {
   let [prop, pool] = rng.pick(properties);
   if (rare && rng.chance(0.06)) {
     const [rareProp, rarePool, branch] = rng.pick(rareProperties);
@@ -145,6 +152,10 @@ function generateDeclaration(rng, branches, properties, rare) {
   if (rng.chance(0.05)) {
     value = rng.pick([...lengths, ...colors]);
     branches.add('invalid-value');
+  }
+  if (rare && rng.chance(0.08)) {
+    value = rng.pick(rollbackValues);
+    branches.add('revert-rule');
   }
   let important = '';
   if (rng.chance(0.1)) {
@@ -215,6 +226,23 @@ function generateSelectorList(rng, branches) {
 }
 
 /**
+ * The text of a rule's block, where a nested node may split the declarations
+ * into two runs.
+ *
+ * @param {ReturnType<typeof random>} rng
+ * @param {string[]} body
+ * @param {Set<string>} branches
+ * @param {boolean} rare
+ * @return {string}
+ */
+function blockText(rng, body, branches, rare) {
+  if (!rare || body.length < 2 || !rng.chance(0.08)) return body.join(';');
+  branches.add('declaration-runs');
+  const at = 1 + rng.int(body.length - 1);
+  return `${body.slice(0, at).join(';')};${rng.pick(runSeparators)}${body.slice(at).join(';')}`;
+}
+
+/**
  * Stylesheets of rules whose selectors match overlapping sets of elements at
  * different specificities and whose declarations repeat, relate as shorthand
  * and longhand or logical and physical, or conflict, inside conditional
@@ -224,7 +252,8 @@ function generateSelectorList(rng, branches) {
  * @param {number} count
  * @param {{properties?: [string, string[]][], rare?: boolean}} [options]
  *   `properties` replaces the cascade pool; `rare: false` drops the
- *   near-miss names, which no family oracle models.
+ *   near-miss names, `revert-rule` and the run separators, which no family
+ *   oracle models.
  * @return {CascadeCase[]}
  */
 export function generateCascadeCases(seed, count, options = {}) {
@@ -247,7 +276,7 @@ export function generateCascadeCases(seed, count, options = {}) {
       }
       const body = generateBody(rng, bodies, branches, properties, rare);
       bodies.push(body);
-      const rule = `${generateSelectorList(rng, branches)}{${body.join(';')}}`;
+      const rule = `${generateSelectorList(rng, branches)}{${blockText(rng, body, branches, rare)}}`;
       if (rng.chance(0.25)) {
         const [wrapper, branch] =
           previousWrapper && rng.chance(0.5)

@@ -110,18 +110,6 @@ describe('buildLonghands', () => {
     assert.deepStrictEqual(data.lineWidthKeywords, ['thin', 'medium', 'thick']);
   });
 
-  test('leaves out a CSS-wide keyword no browser implements', () => {
-    const data = buildLonghands(webref());
-
-    assert.deepStrictEqual(data.cssWideKeywords, [
-      'inherit',
-      'initial',
-      'revert',
-      'revert-layer',
-      'unset',
-    ]);
-  });
-
   test('leaves out a function that specifies an alpha rather than a colour', () => {
     const data = buildLonghands(webref());
 

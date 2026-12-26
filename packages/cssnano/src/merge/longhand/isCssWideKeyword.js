@@ -1,5 +1,5 @@
 import cssnanoUtils from '#utils';
-import { cssWideKeywords } from '../../ir/spec.js';
+import { cssWideKeywords } from '../../values/cssWideKeywords.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
