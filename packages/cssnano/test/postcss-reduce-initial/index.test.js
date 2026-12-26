@@ -194,6 +194,11 @@ describe('Initial values that browsers do not parse', () => {
   );
 });
 
+test(
+  'should preserve initial text-autospace, since browsers start from no-autospace and not from normal',
+  passthroughCSS('a{text-autospace:initial}', defaultTargets)
+);
+
 describe('Ignore', () => {
   test(
     'should ignore the data present in the ignore options',
