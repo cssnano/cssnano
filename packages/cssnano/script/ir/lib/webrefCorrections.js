@@ -18,17 +18,19 @@ const ALIASES = new Map([
 ]);
 
 /**
- * Longhands which webref leaves out of their shorthand.
+ * Longhands a shorthand sets or resets, which webref leaves out.
  * https://drafts.csswg.org/css-spatial-1/#inset-shorthand
  * https://drafts.csswg.org/css-spatial-1/#z-alignment
  * https://drafts.csswg.org/css-inline-3/#propdef-text-box
  * https://drafts.csswg.org/scroll-animations-1/#propdef-view-timeline
  * https://drafts.csswg.org/animation-triggers-1/#propdef-event-trigger
  * https://drafts.csswg.org/css-text-4/#propdef-white-space
+ * https://drafts.csswg.org/css-multicol-2/#propdef-columns
  *
  * @type {Map<string, string[]>}
  */
-const ADDED_LONGHANDS = new Map([
+const ADDED_WRITES = new Map([
+  ['columns', ['column-wrap']],
   ['event-trigger', ['event-trigger-name', 'event-trigger-source']],
   ['inset', ['inset-back', 'inset-front']],
   ['place-items', ['z-align-items']],
@@ -45,17 +47,18 @@ const ADDED_LONGHANDS = new Map([
  * @return {WebrefProperty[]}
  */
 export function correctProperties(properties) {
-  const pending = new Set([...ALIASES.keys(), ...ADDED_LONGHANDS.keys()]);
+  const pending = new Set([...ALIASES.keys(), ...ADDED_WRITES.keys()]);
 
   const corrected = properties.map((property) => {
-    const { name, longhands = [] } = property;
+    const { name, longhands = [], resetLonghands = [] } = property;
+    const listed = new Set([...longhands, ...resetLonghands]);
     const legacyAliasOf = ALIASES.get(name);
     if (legacyAliasOf !== undefined && longhands.join(' ') === 'top') {
       pending.delete(name);
       return { ...property, longhands: undefined, legacyAliasOf };
     }
-    const added = ADDED_LONGHANDS.get(name);
-    if (added?.every((longhand) => !longhands.includes(longhand))) {
+    const added = ADDED_WRITES.get(name);
+    if (added?.every((longhand) => !listed.has(longhand))) {
       pending.delete(name);
       return { ...property, longhands: [...longhands, ...added] };
     }

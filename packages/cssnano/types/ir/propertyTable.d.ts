@@ -11,6 +11,13 @@ export declare function resolveProperty(name: string): {
     name: string;
     known: boolean;
 };
+/**
+ * The longhands a known property sets or resets. A longhand sets only itself.
+ *
+ * @param {string} name
+ * @return {string[]}
+ */
+export declare function longhandsOf(name: string): string[];
 export type PropertyKeys = Readonly<{
     id: number;
     unicodeRange: boolean;

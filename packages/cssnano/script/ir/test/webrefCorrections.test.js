@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { correctProperties } from '../lib/webrefCorrections.js';
 
 const upstream = [
+  {
+    name: 'columns',
+    longhands: ['column-width', 'column-count', 'column-height'],
+  },
   { name: 'event-trigger' },
   { name: 'inset-top', longhands: ['top'] },
   { name: 'inset-right', longhands: ['top'] },
@@ -51,4 +55,13 @@ test('correctProperties adds the longhands of a shorthand webref lists without a
     corrected.find(({ name }) => name === 'text-box')?.longhands,
     ['text-box-trim', 'text-box-edge']
   );
+});
+
+test('correctProperties rejects a shorthand whose resets webref has completed', () => {
+  const fixed = upstream.map((property) =>
+    property.name === 'columns'
+      ? { ...property, resetLonghands: ['column-wrap'] }
+      : property
+  );
+  assert.throws(() => correctProperties(fixed), /webref changed columns;/v);
 });
