@@ -1,9 +1,9 @@
-import { TokenType } from '@csstools/css-tokenizer';
 import {
   createReducer,
   hasPotentialMathFunction,
 } from 'postcss-calc/reduce-tokens';
 import cssnanoUtils from '#utils';
+import { styleQueryRanges } from '../../values/styleQueryRanges.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -49,38 +49,6 @@ function reduceCalcTokens(options, selector) {
       reduce(/** @type {CSSToken[]} */ (buffer.tokens()), buffer)
     );
   };
-}
-
-/**
- * The token ranges of the `style()` queries in a container prelude, as
- * [start, end) indexes. A style query matches a custom property as written.
- *
- * @param {readonly CSSToken[]} list
- * @returns {[number, number][]}
- */
-function styleQueryRanges(list) {
-  /** @type {[number, number][]} */
-  const ranges = [];
-  for (let start = 0; start < list.length; start++) {
-    const token = list[start];
-    if (
-      token[0] !== TokenType.Function ||
-      asciiLowerCase(token[4].value) !== 'style'
-    ) {
-      continue;
-    }
-    let depth = 0;
-    let end = start;
-    do {
-      const type = list[end][0];
-      if (type === TokenType.Function || type === TokenType.OpenParen) depth++;
-      else if (type === TokenType.CloseParen) depth--;
-      end++;
-    } while (depth > 0 && end < list.length);
-    ranges.push([start, end]);
-    start = end - 1;
-  }
-  return ranges;
 }
 
 /**

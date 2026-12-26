@@ -4,6 +4,7 @@ import type { RunContext } from './runContext.js';
 import type { CommentState } from './comments/commentState.js';
 import type { PlanEntry } from './plan.js';
 import type { Stage } from './host.js';
+import type { StyleQueries } from './styleQueries.js';
 export type DeclarationPlans = {
     /**
      * in pipeline order
@@ -13,6 +14,14 @@ export type DeclarationPlans = {
      * the plan of each property name as written
      */
     properties: Map<string, PlanEntry>;
+    /**
+     * the same for the values that a style query compares
+     */
+    queriedProperties: Map<string, PlanEntry>;
+    /**
+     * the style queries of the stylesheet, which the walk fills in
+     */
+    styleQueries: StyleQueries;
     /**
      * the plan of the selectors of the rules
      */
@@ -40,6 +49,7 @@ export type DeclarationPlans = {
 /** @import {CommentState} from './comments/commentState.js' */
 /** @import {PlanEntry} from './plan.js' */
 /** @import {Stage} from './host.js' */
+/** @import {StyleQueries} from './styleQueries.js' */
 /**
  * What the record walk applies to the declarations and rules of one stylesheet:
  * the stages, the plan of each property seen so far, the plan of the selectors,
@@ -47,6 +57,8 @@ export type DeclarationPlans = {
  * @typedef {object} DeclarationPlans
  * @property {readonly Stage[]} stages in pipeline order
  * @property {Map<string, PlanEntry>} properties the plan of each property name as written
+ * @property {Map<string, PlanEntry>} queriedProperties the same for the values that a style query compares
+ * @property {StyleQueries} styleQueries the style queries of the stylesheet, which the walk fills in
  * @property {PlanEntry} selectors the plan of the selectors of the rules
  * @property {Map<string, PlanEntry>} atRules the plan of each at-rule name, as folded
  * @property {CommentState | null} comments the comment removal, or null when no stage removes comments

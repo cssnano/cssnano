@@ -345,6 +345,7 @@ function stringStage(opts) {
     forProperty: () => reduceStrings,
     forAtRule: () => atRulePart,
     selector: reduceStrings,
+    rewritesStyleQueries: true,
   };
 }
 

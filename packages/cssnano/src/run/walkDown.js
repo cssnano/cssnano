@@ -23,6 +23,7 @@ import {
 } from './declarationWalk.js';
 import { isOutermostOverridable } from './overridable.js';
 import { visitRule } from './ruleWalk.js';
+import { findStyleQueries } from './styleQueries.js';
 import { fillRule } from '../ir/selectorList.js';
 
 /** @import {ArenaIndex} from '../ir/blockRecord.js' */
@@ -231,6 +232,9 @@ class RecordWalk {
  * @return {ArenaIndex[]} the outermost overridable at-rules, in document order
  */
 export function walkDown(records, context, plans, round, browsers) {
+  if (plans !== undefined) {
+    findStyleQueries(records, context.tokenLists, plans.styleQueries);
+  }
   const walk = new RecordWalk(records, context, plans, round, browsers);
   // The stylesheet has no parent, so its context is the empty one.
   walk.walkChildren(records.root.index, 0, records.root.context);

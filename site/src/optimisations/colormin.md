@@ -47,4 +47,4 @@ Allows the `transparent` keyword for a fully transparent color. Unknown browser 
 
 Type: `boolean`. Default: `true`.
 
-Minifies colors in custom property (`--*`) values. Pass `false` to leave them unchanged.
+Minifies colors in custom property (`--*`) values. Pass `false` to leave them unchanged. A custom property that a `style()` query in the same stylesheet tests keeps its colors as written, because the query compares its value token by token.
