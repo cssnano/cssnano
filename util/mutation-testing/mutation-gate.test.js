@@ -134,7 +134,7 @@ test('every group runs registered catalogs with a check that applies to them', (
   }
 });
 
-test('the groups are the merge gate and each of its runs', () => {
+test('the groups are the merge gate, its runs and the oracle measurement', () => {
   assert.deepStrictEqual(Object.keys(groups).toSorted(), [
     'merge',
     'merge-cache',
@@ -142,6 +142,7 @@ test('the groups are the merge gate and each of its runs', () => {
     'merge-links',
     'merge-move-check',
     'merge-rules',
+    'merge-rules-oracle',
     'merge-selector-writers',
   ]);
 });

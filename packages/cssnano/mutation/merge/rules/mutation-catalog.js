@@ -225,11 +225,11 @@ export const mutations = [
   },
 
   {
-    name: 'an arena entry reuses the index of the entry placed before it',
+    name: 'an arena entry takes the index after its own slot',
     target: irSource('blockRecords.js'),
     find: '    entry.index = /** @type {ArenaIndex} */ (this.#entries.length);',
     replace:
-      '    entry.index = /** @type {ArenaIndex} */ (Math.max(0, this.#entries.length - 1));',
+      '    entry.index = /** @type {ArenaIndex} */ (this.#entries.length + 1);',
   },
   {
     name: 'replacePair leaves the prev link of the rule after the replacement unset',
