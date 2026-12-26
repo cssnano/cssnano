@@ -377,7 +377,8 @@ test('a round reduces one block through `first` as `canonicalizeRecords` does', 
       support.placeShorthands,
       support.boxSupport,
       support.pairShorthands,
-      context
+      context,
+      state.records
     );
     reduce(state.records, round);
     runDriver.end(state, { browsers, folded: true });

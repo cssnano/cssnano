@@ -24,7 +24,7 @@ const { asciiLowerCase } = cssnanoUtils;
 
 /** @import {BlockDeclarations} from '../blockDeclarations.js'; */
 
-export { allColumnProps, setsOtherColumnProperty } from './columnsValue.js';
+export { allColumnProps } from './columnsValue.js';
 
 /**
  * @param {BlockDeclarations} list
@@ -146,11 +146,26 @@ function normalizeSingleton(list, position) {
  * @param {readonly number[]} decls - the column declarations of the run
  * @param {[number[], number[]]} familyLanes
  * @param {ReadonlySet<string>} features the features every target supports
+ * @param {boolean} [mayMerge] whether a merge may write `columns`, which resets
+ * more than the longhands it merges
  */
-export function reduceColumns(list, decls, familyLanes, features) {
+export function reduceColumns(
+  list,
+  decls,
+  familyLanes,
+  features,
+  mayMerge = true
+) {
   if (decls.length === 0 || decls.some((d) => isInvalid(list.at(d)))) return;
 
-  discardOverriddenInLanes(list, familyLanes, features, allColumnProps);
+  discardOverriddenInLanes(
+    list,
+    familyLanes,
+    features,
+    allColumnProps,
+    columnsPrecedence
+  );
+  if (!mayMerge) return;
 
   const live = decls.filter((d) => !list.at(d).removed);
   if (live.length <= 1) {

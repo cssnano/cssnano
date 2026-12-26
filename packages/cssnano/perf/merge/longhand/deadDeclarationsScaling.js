@@ -87,7 +87,7 @@ function timeRun(size) {
   );
   const lane = Array.from({ length: list.length }, (_, position) => position);
   const start = performance.now();
-  discardDeadDeclarations(list, lane, support, longstandingFeatures);
+  discardDeadDeclarations(list, lane, support, new Set(), longstandingFeatures);
   return performance.now() - start;
 }
 

@@ -172,3 +172,119 @@ test(
     modern
   )
 );
+
+/* `inset` also resets inset-back and inset-front, so synthesizing it would
+ * override them, here or in any other rule that matches the same element. */
+describe('inset beside a property it resets', () => {
+  const sides = 'top:0;right:0;bottom:0;left:0';
+
+  for (const property of ['inset-back', 'inset-front']) {
+    for (const [where, css] of [
+      ['before the sides in the same rule', `a{${property}:1px;${sides}}`],
+      ['after the sides in the same rule', `a{${sides};${property}:1px}`],
+      ['in an earlier rule', `.a{${property}:1px}.b{${sides}}`],
+      ['in a later rule', `.a{${sides}}.b{${property}:1px}`],
+    ]) {
+      test(
+        `keeps the sides apart with ${property} ${where}`,
+        passthroughCSS(css, modern)
+      );
+    }
+  }
+
+  for (const [spelling, property] of [
+    ['an uppercase', 'INSET-BACK'],
+    ['an escaped', '\\69nset-back'],
+  ]) {
+    test(
+      `keeps the sides apart beside ${spelling} inset-back`,
+      passthroughCSS(`.a{${property}:1px}.b{${sides}}`, modern)
+    );
+  }
+
+  for (const [what, value] of [
+    ['a slash', '0/1px'],
+    ['a var()', 'var(--x)'],
+    ['a custom function', '--pos()'],
+    ['an inherit()', 'inherit(--x)'],
+    ['a CSS-wide keyword', 'inherit'],
+    ['an escaped CSS-wide keyword', '\\69nherit'],
+    ['a CSS-wide keyword beside a comment', 'inherit/*x*/'],
+  ]) {
+    test(
+      `keeps the sides apart beside an inset with ${what}, which can set inset-back`,
+      passthroughCSS(`.a{inset:${value}}.b{${sides}}`, modern)
+    );
+  }
+
+  for (const value of ['inherit', 'revert', 'revert-layer', 'var(--x)']) {
+    test(
+      `keeps the sides apart beside all:${value}, which can set inset-back`,
+      passthroughCSS(`.a{all:${value}}.b{${sides}}`, modern)
+    );
+  }
+
+  // Both keywords give inset-back its initial value, as `inset` does.
+  for (const property of ['all', 'inset']) {
+    for (const value of ['initial', 'unset']) {
+      test(
+        `still merges beside ${property}:${value}, which only resets inset-back`,
+        processCSS(
+          `.a{${property}:${value}}.b{${sides}}`,
+          `.a{${property}:${value}}.b{inset:0}`,
+          modern
+        )
+      );
+    }
+  }
+
+  // The sides cover `inset` but not its reset of inset-back.
+  for (const [what, css] of [
+    [
+      'the four sides and a flow-relative side',
+      `inset:5px;${sides};inset-block-start:1px`,
+    ],
+    ['both flow-relative axes', 'inset:5px;inset-block:0;inset-inline:0'],
+  ]) {
+    test(
+      `keeps an inset covered by ${what}, since it resets inset-back`,
+      passthroughCSS(`.a{inset-back:1px}.b{${css}}`, modern)
+    );
+  }
+
+  test(
+    'still drops an inset that a later inset overrides, which resets inset-back too',
+    processCSS(
+      '.a{inset-back:1px}.b{inset:5px;inset-block-start:1px;inset:3px}',
+      '.a{inset-back:1px}.b{inset:3px}',
+      modern
+    )
+  );
+
+  test(
+    'still drops a covered inset when nothing sets what it resets',
+    processCSS(
+      'a{inset:5px;inset-block:0;inset-inline:0}',
+      'a{inset-block:0;inset-inline:0}',
+      modern
+    )
+  );
+
+  test(
+    'still merges beside an inset whose slash is inside calc(), which sets only the sides',
+    processCSS(
+      `.a{inset:calc(4px / 2)}.b{${sides}}`,
+      '.a{inset:calc(4px / 2)}.b{inset:0}',
+      modern
+    )
+  );
+
+  test(
+    'still merges inset-block, which leaves inset-back alone',
+    processCSS(
+      'a{inset-back:1px;inset-block-start:0;inset-block-end:0}',
+      'a{inset-back:1px;inset-block:0}',
+      modern
+    )
+  );
+});

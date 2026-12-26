@@ -23,7 +23,6 @@ import type { Block } from './canonicalize.js';
  *   families: Map<FamilyDeclarations['family'], FamilyDeclarations> | null,
  * }} state
  * @param {LonghandRound} context
- * @param {boolean} columnsDeferred whether the round is the first, which defers its column rules
  * @return {void}
  */
 export declare function reduceClassifiedContainer(block: Block, state: {
@@ -35,7 +34,7 @@ export declare function reduceClassifiedContainer(block: Block, state: {
     borderDeclarations: number[];
     hasForeignBorder: boolean;
     families: Map<FamilyDeclarations['family'], FamilyDeclarations> | null;
-}, context: LonghandRound, columnsDeferred: boolean): void;
+}, context: LonghandRound): void;
 export type FamilyDeclarations = {
     family: PairFamily | AlignmentFamilyConfig;
     decls: number[];

@@ -13,8 +13,9 @@ export type SegmentState = {
  * @param {BlockDeclarations} list
  * @param {number[]} decls - positions in `list`
  * @param {boolean} hasForeignBorder
+ * @param {boolean} keepBorder whether a `border` must stay for its other resets
  * @param {ReadonlySet<string>} features the features every target supports
  * @return {void}
  */
-export declare function reduceBorder(list: BlockDeclarations, decls: number[], hasForeignBorder: boolean, features: ReadonlySet<string>): void;
+export declare function reduceBorder(list: BlockDeclarations, decls: number[], hasForeignBorder: boolean, keepBorder: boolean, features: ReadonlySet<string>): void;
 //# sourceMappingURL=borderReducer.d.ts.map

@@ -2,7 +2,8 @@ import data from '../../../src/ir/data/properties.json' with { type: 'json' };
 import { extraAliases } from '../../../src/ir/extraConflicts.js';
 import { propertyNameKey } from '../../../src/ir/propertyName.js';
 import { resolveProperty } from '../../../src/ir/propertyTable.js';
-import { setsLonghands } from '../../../src/ir/spec.js';
+import longhandsData from '../../../src/ir/data/longhands.json' with { type: 'json' };
+import { longhandsSetBy } from './webrefProperties.js';
 
 const ALL = 'all';
 
@@ -116,6 +117,8 @@ function tableConflicts(nameA, nameB) {
   }
   return writesConflict(a.name, b.name);
 }
+
+const setsLonghands = longhandsSetBy(longhandsData.shorthands);
 
 /**
  * True if the family tables say two properties set a common longhand.

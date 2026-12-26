@@ -1,9 +1,5 @@
 import cssnanoUtils from '#utils';
-import {
-  allColumnProps,
-  reduceColumns,
-  setsOtherColumnProperty,
-} from './decl/columns.js';
+import { allColumnProps } from './decl/columns.js';
 import { addBoxDeclaration } from './decl/boxReducer.js';
 import { aliasedGroup, boxProperties } from './decl/boxGroups.js';
 import {
@@ -27,12 +23,12 @@ import {
   foldContainerDeclarations,
   foldShorthandDeclaration,
 } from './minifyShorthand.js';
+import { blockedShorthands } from './shorthandResets.js';
 import { RUN_END } from './blockDeclarations.js';
 import { declarationsFromRecords } from './recordDeclarations.js';
 import { firstDeclaration } from '../../ir/blockChildren.js';
 import { commitDeclarations } from '../../ir/arenaEdits.js';
 import { AT_RULE_BLOCK, RULE } from '../../ir/blockRecord.js';
-import { isReached } from '../../ir/linkChecks.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -56,20 +52,9 @@ const { asciiLowerCase } = cssnanoUtils;
  * @param {number} laneIndex
  * @param {Parameters<typeof reduceClassifiedContainer>[1]} state
  * @param {LonghandRound} context
- * @param {boolean} columnsDeferred whether the round is the first, which defers its column rules
- * @param {ArenaIndex} container the block that holds the declaration
  * @return {void}
  */
-function classifyDeclaration(
-  list,
-  child,
-  prop,
-  laneIndex,
-  state,
-  context,
-  columnsDeferred,
-  container
-) {
+function classifyDeclaration(list, child, prop, laneIndex, state, context) {
   // Families the targets cannot parse are not collected, so they stay as written.
   for (const pair of pairFamiliesOf(prop)) {
     if (context.pairShorthands.has(pair.shorthand)) {
@@ -90,14 +75,6 @@ function classifyDeclaration(
     return;
   }
   if (prop.startsWith('column')) {
-    // A block is recorded once, so the check is skipped after its first hit.
-    if (
-      columnsDeferred &&
-      context.otherColumnBlocks.at(-1) !== container &&
-      setsOtherColumnProperty(list.at(child))
-    ) {
-      context.otherColumnBlocks.push(container);
-    }
     if (allColumnProps.has(prop)) {
       state.columnDecls.push(child);
       state.columnLanes[laneIndex].push(child);
@@ -116,7 +93,10 @@ function classifyDeclaration(
     ? alignmentFamilyOf(prop)
     : undefined;
   foldShorthandDeclaration(list, child, prop);
-  if (alignmentFamily) {
+  if (
+    alignmentFamily &&
+    !context.blockedShorthands.has(alignmentFamily.shorthand)
+  ) {
     addFamilyDeclaration(state, alignmentFamily, child, laneIndex);
   }
 }
@@ -134,15 +114,14 @@ function commitBlock(records, block, context) {
 }
 
 /**
- * Classifies declarations within a block, runs reducers, and tracks column candidates.
+ * Classifies declarations within a block and runs reducers.
  * @param {BlockRecords} records
  * @param {Block} block
  * @param {boolean} styleRule whether the block is a style rule
  * @param {LonghandRound} context
- * @param {boolean} columnsDeferred whether the round is the first, which defers its column rules
  * @return {void}
  */
-function processContainer(records, block, styleRule, context, columnsDeferred) {
+function processContainer(records, block, styleRule, context) {
   const { list } = block;
   // Before classification, so the family reducers never see removed items.
   // Style rules only: at-rule descriptors follow their own validity rules.
@@ -186,53 +165,29 @@ function processContainer(records, block, styleRule, context, columnsDeferred) {
       asciiLowerCase(child.prop),
       laneIndex,
       state,
-      context,
-      columnsDeferred,
-      block.container
+      context
     );
   }
 
   runs.push(state);
-  for (const run of runs)
-    reduceClassifiedContainer(block, run, context, columnsDeferred);
-  // A deferred column rule waits for `finishColumns`, which commits its block once.
-  if (!columnsDeferred || !runs.some((run) => run.columnDecls.length > 0)) {
-    commitBlock(records, block, context);
-  }
+  for (const run of runs) reduceClassifiedContainer(block, run, context);
+  commitBlock(records, block, context);
 }
 
-/**
- * The longhand round of one run: the column rules and column blocks the
- * rounds gather, and the targets' tables. `finishColumns` clears the gathered
- * state, so one round can serve each pass over the blocks.
- */
+/** The longhand round of one run: the targets' tables and the blocked shorthands. */
 export class LonghandRound {
-  /** @type {{block: Block, positions: number[], lanes: [number[], number[]]}[]} */
-  columnRules = [];
-
-  /**
-   * The blocks that set a column property other than column-width and
-   * column-count, each once, in the order the round reached them.
-   * @type {ArenaIndex[]}
-   */
-  otherColumnBlocks = [];
-
-  /**
-   * Whether the last `finishColumns` found such a block. The second pass reads
-   * it to reduce a block's columns as it reaches them.
-   */
-  setsOtherColumn = false;
-
   /**
    * @param {boolean} placeShorthands
    * @param {BoxSupport} boxSupport
    * @param {ReadonlySet<string>} pairShorthands
    * @param {RunContext} run the run whose tables and features the rounds read
+   * @param {BlockRecords} records the run's records as built
    */
-  constructor(placeShorthands, boxSupport, pairShorthands, run) {
+  constructor(placeShorthands, boxSupport, pairShorthands, run, records) {
     this.placeShorthands = placeShorthands;
     this.boxSupport = boxSupport;
-    this.pairShorthands = pairShorthands;
+    this.blockedShorthands = blockedShorthands(records, run);
+    this.pairShorthands = pairShorthands.difference(this.blockedShorthands);
     this.features = run.features;
     this.run = run;
   }
@@ -250,21 +205,20 @@ export class LonghandRound {
   }
 
   /**
-   * The first pass: reduces a rule or at-rule block that holds a declaration,
-   * and gathers its column rules for `finishColumns`. Other entries are left alone.
+   * The first pass: reduces a rule or at-rule block that holds a declaration.
+   * Other entries are left alone.
    * @param {BlockRecords} records
    * @param {ArenaIndex} index the entry the pass reaches
    * @return {void}
    */
   first(records, index) {
-    this.#reduce(records, index, true);
+    this.#reduce(records, index);
   }
 
   /**
-   * The second pass, after `finishColumns`: reduces a block's columns with the
-   * first pass's `setsOtherColumn`, and commits each block at once. A block
-   * whose declarations and child links the build and merge left as they were
-   * is skipped, since the first pass already reduced it with the same facts.
+   * The second pass: reduces a block again. A block whose declarations and
+   * child links the build and merge left as they were is skipped, since the
+   * first pass already reduced it with the same facts.
    * @param {BlockRecords} records
    * @param {ArenaIndex} index the entry the pass reaches
    * @return {void}
@@ -276,16 +230,15 @@ export class LonghandRound {
     ) {
       return;
     }
-    this.#reduce(records, index, false);
+    this.#reduce(records, index);
   }
 
   /**
    * @param {BlockRecords} records
    * @param {ArenaIndex} index
-   * @param {boolean} columnsDeferred whether the pass is the first
    * @return {void}
    */
-  #reduce(records, index, columnsDeferred) {
+  #reduce(records, index) {
     const record = records.entry(index);
     if (record.kind !== RULE && record.kind !== AT_RULE_BLOCK) return;
     if (firstDeclaration(records, index) === undefined) return;
@@ -296,36 +249,8 @@ export class LonghandRound {
         list: declarationsFromRecords(records, this.run, index),
       },
       record.kind === RULE,
-      this,
-      columnsDeferred
+      this
     );
-  }
-
-  /**
-   * Reduces the column rules once every block is canonicalized, since a column
-   * property set elsewhere is a whole-stylesheet fact; commits each column block once.
-   * @param {BlockRecords} records
-   * @return {void}
-   */
-  finishColumns(records) {
-    // A block that the root no longer reaches, such as one an overridden at-rule removed, sets no fact.
-    this.otherColumnBlocks = this.otherColumnBlocks.filter((index) =>
-      isReached(records, index)
-    );
-    this.columnRules = this.columnRules.filter(({ block }) =>
-      isReached(records, block.container)
-    );
-    this.setsOtherColumn = this.otherColumnBlocks.length > 0;
-    if (!this.setsOtherColumn) {
-      for (const { block, positions, lanes } of this.columnRules) {
-        reduceColumns(block.list, positions, lanes, this.features);
-      }
-    }
-    const blocks = new Set(this.columnRules.map((rule) => rule.block));
-    for (const block of blocks) commitBlock(records, block, this);
-    // The next round gathers its column facts afresh.
-    this.columnRules = [];
-    this.otherColumnBlocks = [];
   }
 }
 
@@ -353,7 +278,7 @@ function canonicalizeChildren(records, index, round) {
 
 /**
  * The longhand round on the records: the root's own declarations are folded,
- * then every block that holds a declaration, then the columns are finished.
+ * then every block that holds a declaration.
  *
  * @param {BlockRecords} records
  * @param {LonghandRound} round a round made with the records' run
@@ -366,5 +291,4 @@ export function canonicalizeRecords(records, round) {
     /** @type {ArenaIndex} */ (records.root.index),
     round
   );
-  round.finishColumns(records);
 }

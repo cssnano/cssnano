@@ -51,7 +51,7 @@ suite(
       const list = readBlock(root.first, createRunContext()).list;
       const positions = [...list.chain].filter((p) => p !== RUN_END);
       const added = tokenizedByReduce(() =>
-        reduceBorder(list, positions, false, longstandingFeatures)
+        reduceBorder(list, positions, false, false, longstandingFeatures)
       );
       // Each side component is tokenized once; the whole input values are not.
       assert.deepEqual(added, ['calc(1px)', 'red', 'solid']);
@@ -64,7 +64,7 @@ suite(
       const list = readBlock(root.first, createRunContext()).list;
       const positions = [...list.chain].filter((p) => p !== RUN_END);
       const added = tokenizedByReduce(() =>
-        reduceBorder(list, positions, false, longstandingFeatures)
+        reduceBorder(list, positions, false, false, longstandingFeatures)
       );
       assert.deepEqual(added, []);
     });

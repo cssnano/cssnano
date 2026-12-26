@@ -67,6 +67,7 @@ describe('mixed-family internal reducers and helpers', () => {
             flow: null,
           },
           new BoxSupport(['ie 11']),
+          new Set(),
           longstandingFeatures
         )
     );
@@ -133,7 +134,7 @@ describe('mixed-family internal reducers and helpers', () => {
     );
     const borderRule = /** @type {import('postcss').Rule} */ (borderRoot.first);
     reduceBlockOf(borderRule, (list) =>
-      reduceBorder(list, [0, 1], true, longstandingFeatures)
+      reduceBorder(list, [0, 1], true, false, longstandingFeatures)
     );
     assert.strictEqual(
       borderRoot.toString(),
@@ -141,7 +142,7 @@ describe('mixed-family internal reducers and helpers', () => {
     );
 
     reduceBlockOf(borderRule, (list) =>
-      reduceBorder(list, [0, 1], false, longstandingFeatures)
+      reduceBorder(list, [0, 1], false, false, longstandingFeatures)
     );
     assert.strictEqual(borderRoot.toString(), 'a{border:2px solid red}');
   });

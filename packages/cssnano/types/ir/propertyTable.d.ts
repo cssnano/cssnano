@@ -50,6 +50,12 @@ export type PropertyKeys = Readonly<{
 export declare class PropertyNames {
     #private;
     /**
+     * The keys of every property the run has seen.
+     *
+     * @return {Iterable<PropertyKeys>}
+     */
+    seen(): Iterable<PropertyKeys>;
+    /**
      * The keys of a property name, built on its first use in the run.
      *
      * @param {string} prop

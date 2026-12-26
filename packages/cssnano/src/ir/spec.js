@@ -10,8 +10,11 @@ const shorthands = new Map(Object.entries(data.shorthands));
 const initialValues = new Map(Object.entries(data.initialValues));
 
 /**
+ * The slots a merge fills, in grammar order. For what a shorthand overwrites,
+ * use `longhandsOf` in `propertyTable.js`.
+ *
  * @param {string} name
- * @return {{longhands: string[], resets: string[]}}
+ * @return {string[]}
  */
 function shorthand(name) {
   const definition = shorthands.get(name);
@@ -20,40 +23,9 @@ function shorthand(name) {
     throw new Error(`${name} is not a shorthand the generated data covers`);
   }
 
-  return definition;
+  return definition.longhands;
 }
 
-/**
- * All properties set when applying a shorthand: recursively follows each
- * shorthand through its named longhands and implicit resets. A property that
- * the generated data does not list as a shorthand sets only itself.
- *
- * Longhands often collide despite dissimilar names: `border-top` and
- * `border-color` both set `border-top-color` without any name overlap;
- * `border` and `border-image-source` collide despite sharing no segments.
- * Such collisions cannot be detected from property names alone.
- *
- * @param {string} name lower-cased
- * @return {Set<string>}
- */
-function setsLonghands(name) {
-  const definition = shorthands.get(name);
-
-  if (!definition) {
-    return new Set([name]);
-  }
-
-  /** @type {Set<string>} */
-  const reached = new Set();
-
-  for (const longhand of [...definition.longhands, ...definition.resets]) {
-    for (const property of setsLonghands(longhand)) {
-      reached.add(property);
-    }
-  }
-
-  return reached;
-}
 export const sides = data.sides;
 /**
  * The groups of box properties: a physical shorthand and two axis shorthands
@@ -73,13 +45,11 @@ export const lineStyles = new Set(data.lineStyles);
 export const lineWidthKeywords = new Set(data.lineWidthKeywords);
 export const namedColors = new Set(data.namedColors);
 export const colorFunctions = new Set(data.colorFunctions);
-export { setsLonghands };
 export { shorthand };
 export { initialValues };
 export default {
   sides,
   boxGroups,
-  setsLonghands,
   borderComponents,
   shorthand,
   initialValues,

@@ -2,7 +2,7 @@ import cssnanoUtils from '#utils';
 /** @import {BlockDeclarations} from '../blockDeclarations.js' */
 /** @import {SegmentState} from './borderReducer.js' */
 /** @import {ValueComponent} from '../componentRanges.js' */
-import { setsLonghands } from '../../../ir/spec.js';
+import { longhandsOf } from '../../../ir/propertyTable.js';
 import {
   allBorderShorthands,
   borderPropertyToCellIndex,
@@ -181,6 +181,7 @@ export function generateCandidates(state, lane, list, features) {
  * @param {Set<number>} touched
  * @param {boolean} lane
  * @param {number[]} segment
+ * @param {boolean} keepBorder whether a `border` must stay for its other resets
  * @return {{ cand: (typeof candidates)[0], repList: number[], removable: number[], diff: number, size: number, fallbacks: Set<number> } | null}
  */
 export function selectBestCandidate(
@@ -190,7 +191,8 @@ export function selectBestCandidate(
   fallbacks,
   touched,
   lane,
-  segment
+  segment,
+  keepBorder
 ) {
   const allTouchedDecls = declarationsOfCells(cellHistory, touched);
   const allRemovable = [...allTouchedDecls].filter((d) => !fallbacks.has(d));
@@ -208,6 +210,13 @@ export function selectBestCandidate(
     if (rep.size === 0) continue;
     const repList = segment.filter((d) => rep.has(d));
     const removable = repList.filter((d) => !fallbacks.has(d));
+    if (
+      keepBorder &&
+      cand.rank !== RESET_CANDIDATE &&
+      removable.some((d) => asciiLowerCase(list.at(d).prop) === 'border')
+    ) {
+      continue;
+    }
     const removableSet = new Set(removable);
 
     /* A declaration can contribute one cell to a candidate while still
@@ -215,7 +224,7 @@ export function selectBestCandidate(
      * drop those values. Synthetic leaves normally complete the footprint;
      * barriers and preserved fallbacks deliberately prevent that completion. */
     const removesOutsideFootprint = removable.some((d) =>
-      [...setsLonghands(asciiLowerCase(list.at(d).prop))].some((p) => {
+      longhandsOf(asciiLowerCase(list.at(d).prop)).some((p) => {
         const cellIndex = borderPropertyToCellIndex.get(p);
         return cellIndex !== undefined && !cand.coveredCells.has(cellIndex);
       })

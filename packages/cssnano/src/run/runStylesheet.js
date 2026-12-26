@@ -42,7 +42,9 @@ export function runStylesheet(root, result, stylesheet) {
   const context = createRunContext(plan.consistencyChecks, support?.features);
   const state = runDriver.build(root, context);
   const round =
-    merge && support ? merge.runner.round(support, context) : undefined;
+    merge && support
+      ? merge.runner.round(support, context, state.records)
+      : undefined;
   // The walk folds the rules' summaries when the merge is on, even with no stage.
   if (declarationPlans !== undefined || merge) {
     const overridable = walkDown(
@@ -62,7 +64,6 @@ export function runStylesheet(root, result, stylesheet) {
         overridable
       );
     }
-    round?.finishColumns(state.records);
   }
   if (merge) {
     merge.runner.merge(state.records, mergeBrowsers, context, {

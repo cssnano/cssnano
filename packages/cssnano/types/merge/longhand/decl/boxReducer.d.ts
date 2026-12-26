@@ -53,8 +53,9 @@ export declare function addBoxDeclaration(state: {
  * @param {BlockDeclarations} list
  * @param {BoxDeclarations} box
  * @param {import('../targetSupport.js').BoxSupport} support
+ * @param {ReadonlySet<string>} blocked the shorthands no merge may write or drop
  * @param {ReadonlySet<string>} features the features every target supports
  * @return {void}
  */
-export declare function reduceBox(list: BlockDeclarations, box: BoxDeclarations, support: import('../targetSupport.js').BoxSupport, features: ReadonlySet<string>): void;
+export declare function reduceBox(list: BlockDeclarations, box: BoxDeclarations, support: import('../targetSupport.js').BoxSupport, blocked: ReadonlySet<string>, features: ReadonlySet<string>): void;
 //# sourceMappingURL=boxReducer.d.ts.map

@@ -1,26 +1,12 @@
 declare const initialValues: Map<string, string>;
 /**
+ * The slots a merge fills, in grammar order. For what a shorthand overwrites,
+ * use `longhandsOf` in `propertyTable.js`.
+ *
  * @param {string} name
- * @return {{longhands: string[], resets: string[]}}
+ * @return {string[]}
  */
-declare function shorthand(name: string): {
-    longhands: string[];
-    resets: string[];
-};
-/**
- * All properties set when applying a shorthand: recursively follows each
- * shorthand through its named longhands and implicit resets. A property that
- * the generated data does not list as a shorthand sets only itself.
- *
- * Longhands often collide despite dissimilar names: `border-top` and
- * `border-color` both set `border-top-color` without any name overlap;
- * `border` and `border-image-source` collide despite sharing no segments.
- * Such collisions cannot be detected from property names alone.
- *
- * @param {string} name lower-cased
- * @return {Set<string>}
- */
-declare function setsLonghands(name: string): Set<string>;
+declare function shorthand(name: string): string[];
 export declare const sides: string[];
 /**
  * The groups of box properties: a physical shorthand and two axis shorthands
@@ -44,7 +30,6 @@ export declare const lineStyles: Set<string>;
 export declare const lineWidthKeywords: Set<string>;
 export declare const namedColors: Set<string>;
 export declare const colorFunctions: Set<string>;
-export { setsLonghands };
 export { shorthand };
 export { initialValues };
 declare const _default: {
@@ -57,7 +42,6 @@ declare const _default: {
             negative: boolean;
         };
     }>;
-    setsLonghands: typeof setsLonghands;
     borderComponents: string[];
     shorthand: typeof shorthand;
     initialValues: Map<string, string>;

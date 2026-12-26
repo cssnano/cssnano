@@ -13,25 +13,20 @@ import {
   declarationTokens,
   splitComponents,
 } from '../componentRanges.js';
-import { setsLonghands } from '../../../ir/spec.js';
 import { hasHack } from '#stylehacks';
 import hasSubstitution from '../hasSubstitution.js';
 import canExplode from '../canExplode.js';
-import {
-  isFallback,
-  mergeBlockingSupport,
-  strandsFallback,
-} from '../isFallback.js';
+import { isFallback, mergeBlockingSupport } from '../isFallback.js';
 import {
   isValidWidthStyleColor,
   namesComponent,
   specifiesComponent,
 } from '../validateWsc.js';
+import { borderPrecedence } from './borderPrecedence.js';
 import {
   allPhysicalBorderProperties,
   allSidesBorderShorthands,
   borderAndSideShorthands,
-  getLevel,
   allBorderShorthands,
   sides,
   widthStyleColor as components,
@@ -258,9 +253,10 @@ function analyzeSegment(list, segment, features) {
  * @param {BlockDeclarations} list
  * @param {number[]} segment
  * @param {boolean} lane
+ * @param {boolean} keepBorder whether a `border` must stay for its other resets
  * @param {ReadonlySet<string>} features the features every target supports
  */
-function reduceSegment(list, segment, lane, features) {
+function reduceSegment(list, segment, lane, keepBorder, features) {
   if (segment.length === 0) return;
   if (segment.length === 1) {
     const position = segment[0];
@@ -283,7 +279,8 @@ function reduceSegment(list, segment, lane, features) {
     state.fallbacks,
     state.touched,
     lane,
-    segment
+    segment,
+    keepBorder
   );
   if (!best) return;
 
@@ -294,9 +291,10 @@ function reduceSegment(list, segment, lane, features) {
  * @param {BlockDeclarations} list
  * @param {readonly number[]} laneDecls
  * @param {boolean} lane
+ * @param {boolean} keepBorder whether a `border` must stay for its other resets
  * @param {ReadonlySet<string>} features the features every target supports
  */
-function processLane(list, laneDecls, lane, features) {
+function processLane(list, laneDecls, lane, keepBorder, features) {
   /** @type {number[]} */
   let segment = [];
 
@@ -304,7 +302,7 @@ function processLane(list, laneDecls, lane, features) {
     const d = list.at(position);
     if (hasHack(d.before, d.prop, d.value) || !canExplode(d)) {
       if (segment.length) {
-        reduceSegment(list, segment, lane, features);
+        reduceSegment(list, segment, lane, keepBorder, features);
         segment = [];
       }
       continue;
@@ -313,45 +311,25 @@ function processLane(list, laneDecls, lane, features) {
   }
 
   if (segment.length) {
-    reduceSegment(list, segment, lane, features);
+    reduceSegment(list, segment, lane, keepBorder, features);
   }
 }
-
-/**
- * A later border shorthand of a higher level resets the earlier declaration's
- * longhands, unless it requires support the earlier does not. The caller only
- * compares declarations whose longhands overlap, and a broader shorthand
- * covers every longhand of a narrower one it overlaps. `reduceBorder` already
- * rejected substitutions and ignored values in the family, and style hacks
- * never win, so the later declaration is a valid, substitution-free shorthand.
- *
- * @param {DeclarationItem} node
- * @param {DeclarationItem} lastNode
- * @param {ReadonlySet<string>} features the features every target supports
- * @return {boolean}
- */
-function isOverriddenByShorthand(node, lastNode, features) {
-  return (
-    /** @type {number} */ (getLevel(node.prop)) >
-      /** @type {number} */ (getLevel(lastNode.prop)) &&
-    !strandsFallback(node, lastNode, features)
-  );
-}
-
-/** @type {import('./overriddenDeclarations.js').CrossPropertyRule} */
-const borderPrecedence = {
-  overrides: isOverriddenByShorthand,
-  footprint: (node) => setsLonghands(asciiLowerCase(node.prop)),
-};
 
 /**
  * @param {BlockDeclarations} list
  * @param {number[]} decls - positions in `list`
  * @param {boolean} hasForeignBorder
+ * @param {boolean} keepBorder whether a `border` must stay for its other resets
  * @param {ReadonlySet<string>} features the features every target supports
  * @return {void}
  */
-export function reduceBorder(list, decls, hasForeignBorder, features) {
+export function reduceBorder(
+  list,
+  decls,
+  hasForeignBorder,
+  keepBorder,
+  features
+) {
   if (hasForeignBorder) return;
 
   if (
@@ -390,7 +368,7 @@ export function reduceBorder(list, decls, hasForeignBorder, features) {
       (p) => Boolean(list.at(p).important) === lane && !list.at(p).removed
     );
     if (laneDecls.length) {
-      processLane(list, laneDecls, lane, features);
+      processLane(list, laneDecls, lane, keepBorder, features);
     }
   }
 }

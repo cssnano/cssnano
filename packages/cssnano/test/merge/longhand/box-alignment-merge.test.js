@@ -304,3 +304,64 @@ describe('paired box alignment shorthand merging', () => {
     );
   });
 });
+
+/* `place-items` and `place-self` also reset a z-axis property, so synthesizing
+ * one would override it, here or in any other rule that matches the same
+ * element. */
+describe('place shorthands beside a property they reset', () => {
+  for (const [shorthand, property] of [
+    ['place-items', 'z-align-items'],
+    ['place-self', 'z-align-self'],
+  ]) {
+    const [, axis] = shorthand.split('-');
+    const pair = `align-${axis}:center;justify-${axis}:center`;
+
+    for (const [where, css] of [
+      [
+        'before the longhands in the same rule',
+        `a{${property}:center;${pair}}`,
+      ],
+      ['after the longhands in the same rule', `a{${pair};${property}:center}`],
+      ['in an earlier rule', `.a{${property}:center}.b{${pair}}`],
+      ['in a later rule', `.a{${pair}}.b{${property}:center}`],
+    ]) {
+      test(
+        `keeps the ${shorthand} longhands apart with ${property} ${where}`,
+        passthroughCSS(css)
+      );
+    }
+  }
+
+  for (const [shorthand, value] of [
+    ['place-items', 'center/front'],
+    ['place-items', 'var(--x)'],
+    ['place-items', '--align()'],
+    ['place-items', 'inherit'],
+    ['place-self', 'center/front'],
+  ]) {
+    const [, axis] = shorthand.split('-');
+
+    test(
+      `keeps the longhands apart beside ${shorthand}:${value}, which can set z-align-${axis}`,
+      passthroughCSS(
+        `.a{${shorthand}:${value}}.b{align-${axis}:start;justify-${axis}:start}`
+      )
+    );
+  }
+
+  test(
+    'still merges beside a place-items value that sets only the two axes',
+    processCSS(
+      '.a{place-items:start}.b{align-items:center;justify-items:center}',
+      '.a{place-items:start}.b{place-items:center}'
+    )
+  );
+
+  test(
+    'still merges place-content, which leaves z-align-items alone',
+    processCSS(
+      'a{z-align-items:center;align-content:center;justify-content:center}',
+      'a{z-align-items:center;place-content:center}'
+    )
+  );
+});

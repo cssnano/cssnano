@@ -30,6 +30,10 @@ export const mutations = [
   },
   {
     name: 'drop declarations a later one needs as a fallback',
+    target: new URL(
+      '../../../src/merge/longhand/decl/borderPrecedence.js',
+      import.meta.url
+    ).href,
     find: '    !strandsFallback(node, lastNode, features)\n  );',
     replace: '    true\n  );',
   },
