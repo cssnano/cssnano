@@ -50,6 +50,36 @@ function applyKnownCorrections(groupedData) {
   // from `no-autospace`: https://github.com/w3c/csswg-drafts/issues/12386
   delete groupedData.fromInitial['text-autospace'];
 
+  // CSS Overflow 3 has `visible`, which is not shorter than `initial`.
+  delete groupedData.fromInitial['overflow-block'];
+  delete groupedData.fromInitial['overflow-inline'];
+
+  // Aliases of `column-gap` and `row-gap`, which start from `normal`. Browsers
+  // that predate the alias start from `0` and do not parse `normal`.
+  delete groupedData.fromInitial['grid-column-gap'];
+  delete groupedData.fromInitial['grid-row-gap'];
+
+  // CSS Animations 2 has `auto`, which older browsers do not parse. With `0s`,
+  // a scroll-driven animation does not run.
+  delete groupedData.fromInitial['animation-duration'];
+
+  // MDN has the initial value of the `@counter-style` descriptor. The property
+  // has no `auto` value.
+  delete groupedData.fromInitial['speak-as'];
+
+  // CSS Sizing 3 defines these together with `min-width` and `min-height`. A
+  // flex item with `0` can become smaller than its content.
+  groupedData.fromInitial['min-block-size'] = 'auto';
+  groupedData.fromInitial['min-inline-size'] = 'auto';
+
+  // CSS Fonts 4 has `auto`, like the other `font-synthesis` longhands.
+  groupedData.fromInitial['font-synthesis-position'] = 'auto';
+
+  // Some browsers do not parse these initial values, so `initial` would apply
+  // where the declaration was dropped.
+  delete groupedData.toInitial['font-synthesis'];
+  delete groupedData.toInitial['ruby-position'];
+
   // Keep the shorthand entry until all supported browsers expose its
   // individual logical longhands consistently.
   groupedData.toInitial['border-block-color'] = 'currentcolor';

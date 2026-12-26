@@ -199,6 +199,68 @@ test(
   passthroughCSS('a{text-autospace:initial}', defaultTargets)
 );
 
+describe('Initial values that mdn-data gets wrong', () => {
+  for (const property of ['overflow-block', 'overflow-inline']) {
+    test(
+      `should preserve initial ${property}, since visible is not shorter`,
+      passthroughCSS(`a{${property}:initial}`, defaultTargets)
+    );
+  }
+
+  for (const property of ['grid-column-gap', 'grid-row-gap']) {
+    test(
+      `should preserve initial ${property}, since it is normal in browsers that alias the property and 0 in older ones`,
+      passthroughCSS(`a{${property}:initial}`, defaultTargets)
+    );
+  }
+
+  for (const property of ['min-inline-size', 'min-block-size']) {
+    test(
+      `should reduce initial ${property} to auto, like its physical counterpart`,
+      processCSS(
+        `a{${property}:initial}`,
+        `a{${property}:auto}`,
+        defaultTargets
+      )
+    );
+  }
+
+  test(
+    'should reduce initial font-synthesis-position to auto',
+    processCSS(
+      'a{font-synthesis-position:initial}',
+      'a{font-synthesis-position:auto}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'should preserve initial speak-as, since the property has no auto value',
+    passthroughCSS('a{speak-as:initial}', defaultTargets)
+  );
+});
+
+test(
+  'should preserve initial animation-duration, since 0s stops a scroll-driven animation and older browsers do not parse auto',
+  passthroughCSS('a{animation-duration:initial}', defaultTargets)
+);
+
+// A browser that drops the declaration would apply `initial`.
+describe('Initial keywords that some browsers do not parse', () => {
+  test(
+    'should preserve font-synthesis with position, since Chrome and Safari do not parse position',
+    passthroughCSS(
+      'a{font-synthesis:weight style small-caps position}',
+      defaultTargets
+    )
+  );
+
+  test(
+    'should preserve ruby-position alternate, since Chrome does not parse it',
+    passthroughCSS('rt{ruby-position:alternate}', defaultTargets)
+  );
+});
+
 describe('Ignore', () => {
   test(
     'should ignore the data present in the ignore options',
