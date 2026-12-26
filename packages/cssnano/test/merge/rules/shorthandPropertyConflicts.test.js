@@ -8,9 +8,12 @@ const { processCSS } = processCSSFactory(plugin);
 // On an element that matches both classes the last rule wins, so the shorthand
 // has to stay after the longhand it overrides.
 for (const [shorthand, value, longhand, longhandValue] of [
+  ['event-trigger', '--open click', 'event-trigger-name', '--close'],
+  ['event-trigger', '--open click', 'event-trigger-source', 'keypress'],
   ['text-box', 'trim-both cap alphabetic', 'text-box-trim', 'none'],
   ['text-box', 'trim-both cap alphabetic', 'text-box-edge', 'text'],
   ['view-timeline', '--card block', 'view-timeline-inset', '20%'],
+  ['white-space', 'pre', 'white-space-trim', 'discard-inner'],
 ]) {
   test(
     `should not move ${shorthand} before a rule that sets ${longhand}`,

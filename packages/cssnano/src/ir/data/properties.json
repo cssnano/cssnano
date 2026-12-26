@@ -988,7 +988,9 @@
     "environment-intensity": {},
     "environment-map": {},
     "environment-rotate": {},
-    "event-trigger": {},
+    "event-trigger": {
+      "writes": ["event-trigger-name", "event-trigger-source"]
+    },
     "event-trigger-name": {},
     "event-trigger-source": {},
     "field-sizing": {},
@@ -2032,7 +2034,7 @@
     "voice-stress": {},
     "voice-volume": {},
     "white-space": {
-      "writes": ["text-wrap-mode", "white-space-collapse"]
+      "writes": ["text-wrap-mode", "white-space-collapse", "white-space-trim"]
     },
     "white-space-collapse": {},
     "white-space-trim": {},
