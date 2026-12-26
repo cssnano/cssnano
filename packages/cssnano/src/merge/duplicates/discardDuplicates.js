@@ -109,7 +109,9 @@ function dedupeEntries(run, container, scope, wantIds) {
     const entry = records.entry(index);
     let id;
     if (entry.kind === DECLARATION) {
-      id = dedupeDeclaration(run, entry, scope);
+      id = container.revertsRule
+        ? entry.id
+        : dedupeDeclaration(run, entry, scope);
     } else if (entry.kind === RULE) {
       id = dedupeRule(run, entry, scope, wantIds);
     } else if (entry.kind === STYLESHEET || entry.kind === AT_RULE_BLOCK) {
@@ -143,7 +145,8 @@ function dedupeDeclaration(run, entry, scope) {
 /**
  * A rule first dedupes its declarations against the rules of its selector in
  * the scope. Then, when it nests, it dedupes its children against a scope of
- * its own, and a rule that nests nothing after that is plain.
+ * its own, and a rule that nests nothing after that is plain. A rule that holds
+ * `revert-rule` may take its declarations back, so they repeat no other rule's.
  *
  * @param {Run} run
  * @param {RuleRecord} rule
@@ -168,11 +171,11 @@ function dedupeRule(run, rule, scope, wantIds) {
   for (let index = links.lastChild(rule.index); index !== -1;) {
     const prev = links.prevSibling(index);
     const entry = records.entry(index);
-    if (entry.kind === DECLARATION) {
+    if (isRuleOrAtRule(entry)) {
+      hasContainers = true;
+    } else if (entry.kind === DECLARATION && !rule.revertsRule) {
       if (declMap.has(entry.id)) remove(records, entry.index);
       else declMap.add(entry.id);
-    } else if (isRuleOrAtRule(entry)) {
-      hasContainers = true;
     }
     index = prev;
   }

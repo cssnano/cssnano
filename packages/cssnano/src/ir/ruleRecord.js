@@ -89,6 +89,15 @@ export class RuleRecord {
    */
   context = -1;
 
+  /**
+   * Whether a declaration of the rule holds `revert-rule`, which rolls its
+   * property back to what the rules before it set. Its declarations then stay
+   * together and apart from those of every other rule. Set at the build.
+   *
+   * @type {boolean}
+   */
+  revertsRule = false;
+
   /** @type {ArenaIndex} the place of the record in the arena of its records, -1 until added */
   index = /** @type {ArenaIndex} */ (-1);
 

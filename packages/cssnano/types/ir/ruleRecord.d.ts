@@ -82,6 +82,14 @@ export declare class RuleRecord {
      * @type {number}
      */
     context: number;
+    /**
+     * Whether a declaration of the rule holds `revert-rule`, which rolls its
+     * property back to what the rules before it set. Its declarations then stay
+     * together and apart from those of every other rule. Set at the build.
+     *
+     * @type {boolean}
+     */
+    revertsRule: boolean;
     /** @type {ArenaIndex} the place of the record in the arena of its records, -1 until added */
     index: ArenaIndex;
     /** @type {typeof RULE} RULE, which the window reads with the other records */

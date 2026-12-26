@@ -49,7 +49,8 @@ function overridesWrite(mergeState, write, override) {
  * Whether a rule of `later` with the selector list of `rule` has a declaration
  * that overrides `declaration`. The rule's selectors match wherever `rule`'s
  * do, so the override applies wherever `declaration` does, after it, and wins
- * over it. Only the first `siblingLimit` children of `later` and the first
+ * over it. A rule that holds `revert-rule` can take its override back, so it
+ * overrides nothing. Only the first `siblingLimit` children of `later` and the first
  * `declarationLimit` declarations of its matching rules are read.
  *
  * @param {MergeState} mergeState
@@ -77,6 +78,7 @@ function overriddenByLater(mergeState, later, rule, declaration) {
     if (
       child.kind !== RULE ||
       child.context !== -1 ||
+      child.revertsRule ||
       listKey(child.selectorIds) !== key
     )
       continue;

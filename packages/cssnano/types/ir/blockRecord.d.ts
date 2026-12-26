@@ -164,6 +164,14 @@ export declare class BlockRecord {
      */
     context: number;
     /**
+     * Whether a declaration of the block holds `revert-rule`, which rolls its
+     * property back to what the rules before it set. Its declarations then stay
+     * together and apart from those of every other block. Set at the build.
+     *
+     * @type {boolean}
+     */
+    revertsRule: boolean;
+    /**
      * @param {typeof STYLESHEET | typeof AT_RULE_BLOCK} kind
      * @param {string | null} before
      * @param {number} atRuleKind the category of the at-rule, NO_AT_RULE for the stylesheet

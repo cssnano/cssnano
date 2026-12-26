@@ -164,6 +164,7 @@ export default class MergeState {
     if (isKeyframes(containerA)) return false;
     if (recordA.context !== -1) return false;
     if (recordB.context !== -1) return false;
+    if (recordA.revertsRule || recordB.revertsRule) return false;
 
     // The vendor check follows the parser, because a selector it rejects has no
     // prefix that a browser would honour.
