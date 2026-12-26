@@ -19,7 +19,7 @@ class LayerCache {
    * @return {void}
    */
   addValue(value) {
-    const parsedValue = Number.parseInt(value, 10);
+    const parsedValue = parseValue(value);
 
     // pass only valid values
     if (!parsedValue || parsedValue < 0) {
@@ -33,7 +33,7 @@ class LayerCache {
    * @return {string}
    */
   getValue(value) {
-    const parsedValue = Number.parseInt(value, 10);
+    const parsedValue = parseValue(value);
 
     return this.#values.get(parsedValue) || value;
   }
@@ -48,3 +48,19 @@ function ascending(a, b) {
   return a - b;
 }
 export default LayerCache;
+
+/**
+ * The integer a z-index value spells, or NaN when it does not spell one.
+ * `parseInt` would read `5.5`, `1e2` and `5px` as 5, 1 and 5, rebasing a
+ * value that is not a valid z-index into a valid one.
+ *
+ * @param {string} value
+ * @return {number}
+ */
+function parseValue(value) {
+  if (!/^\+?\d+$/v.test(value)) {
+    return Number.NaN;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : Number.NaN;
+}

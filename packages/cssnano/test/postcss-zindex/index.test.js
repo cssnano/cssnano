@@ -100,3 +100,23 @@ test(
   'should accept a starting index',
   processCSS('.a{z-index:20}', '.a{z-index:15}', { startIndex: 15 })
 );
+
+test(
+  'should not rebase a non-integer z-index value',
+  processCSS('h1{z-index:5.5}h2{z-index:2000}', 'h1{z-index:5.5}h2{z-index:1}')
+);
+
+test(
+  'should not rebase a z-index value written in exponent notation',
+  processCSS('h1{z-index:1e2}h2{z-index:2000}', 'h1{z-index:1e2}h2{z-index:1}')
+);
+
+test(
+  'should not rebase a z-index value with a unit',
+  processCSS('h1{z-index:5px}h2{z-index:2000}', 'h1{z-index:5px}h2{z-index:1}')
+);
+
+test(
+  'should optimise a z-index value with a leading plus sign',
+  processCSS('h1{z-index:+5}h2{z-index:2000}', 'h1{z-index:1}h2{z-index:2}')
+);
