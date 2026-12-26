@@ -35,14 +35,18 @@ security-sensitive context, validate or sanitize the final emitted values too.
 
 Within that model, we consider the following in scope for security reports:
 
-- Crashes, hangs, or excessive resource consumption (e.g. ReDoS) triggered
-  by processing malformed or adversarial CSS input.
+- Crashes that the caller cannot catch, hangs, or memory or CPU use out of
+  proportion to the input (e.g. ReDoS) when processing malformed or adversarial
+  CSS.
 - Output that is unsafe in ways a reasonable user would not expect from an
   optimizer (e.g. cssnano introducing executable content that wasn't
   present in equivalent form in the input).
 - Supply-chain issues in this repository's own code. Report issues in
   third-party dependencies upstream, and also report them privately here when
   they affect cssnano's published packages or supported configuration.
+
+An error that the caller can catch, thrown on extreme input, is an ordinary
+bug: please file it as a public issue.
 
 ## Disclosure Policy
 
