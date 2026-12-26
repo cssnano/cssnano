@@ -22,6 +22,7 @@ export const counterStyleFunctionProperties = new Set([
   'bookmark-label',
   'content',
   'copy-into',
+  'string-set',
 ]);
 // Only `animation` and `animation-name`, vendor-prefixed or not, can name
 // keyframes.

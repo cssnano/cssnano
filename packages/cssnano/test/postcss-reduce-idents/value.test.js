@@ -1,33 +1,30 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  rewrite,
   tokens,
   TokenType,
+  walkTokens,
 } from '../../src/plugins/postcss-reduce-idents/lib/value.js';
 import { counter } from '../../src/plugins/postcss-reduce-idents/lib/slots.js';
 
-test('rewrite serializes supplied tokenizer edits in source order', () => {
-  const parsed = tokens('a b');
-  const result = rewrite(
-    'a b',
-    (token) =>
-      token[0] === TokenType.Ident ? token[4].value.toUpperCase() : undefined,
-    undefined,
-    parsed
-  );
-  assert.equal(result, 'A B');
-});
+/**
+ * @param {string} value
+ * @param {Parameters<typeof walkTokens>[1]} callback
+ * @param {Parameters<typeof walkTokens>[2]} [functions]
+ */
+function walk(value, callback, functions) {
+  walkTokens(tokens(value), callback, functions);
+}
 
 /**
- * The `[ident, position]` pair `rewrite()` reports for every ident token.
+ * The `[ident, position]` pair `walkTokens()` reports for every ident token.
  *
  * @param {string} value
- * @param {Parameters<typeof rewrite>[2]} functions
+ * @param {Parameters<typeof walkTokens>[2]} functions
  */
 function identPositions(value, functions) {
   const seen = [];
-  rewrite(
+  walk(
     value,
     (token, position) => {
       if (token[0] === TokenType.Ident) seen.push([token[4].value, position]);
@@ -37,31 +34,7 @@ function identPositions(value, functions) {
   return seen;
 }
 
-describe('rewrite()', () => {
-  test('returns the input untouched when the callback edits nothing', () => {
-    const value = 'a  counter(b, c) [d]';
-    assert.strictEqual(
-      rewrite(value, () => undefined),
-      value
-    );
-  });
-
-  test('keeps the text between edits exactly as written', () => {
-    const result = rewrite('a  b\tc', (token) => {
-      if (token[0] === TokenType.Whitespace) return ' ';
-      if (token[0] === TokenType.Ident) return token[4].value.toUpperCase();
-      return undefined;
-    });
-    assert.strictEqual(result, 'A B C');
-  });
-
-  test('writes the replacement raw, replacing the escaped spelling', () => {
-    const result = rewrite('\\66 oo', (token) =>
-      token[0] === TokenType.Ident ? 'a' : undefined
-    );
-    assert.strictEqual(result, 'a');
-  });
-
+describe('walkTokens()', () => {
   test('marks only the argument slots the function map names', () => {
     const seen = identPositions('counter(item, decimal)', counter.functions);
     assert.deepEqual(seen, [
@@ -127,7 +100,7 @@ describe('rewrite()', () => {
 
   test('treats strings and comments as opaque tokens', () => {
     const kinds = [];
-    rewrite('"counter(x)"/*counter(y)*/', (token) => {
+    walk('"counter(x)"/*counter(y)*/', (token) => {
       kinds.push(token[0]);
     });
     assert.deepEqual(kinds, [TokenType.String, TokenType.Comment]);
@@ -146,7 +119,7 @@ describe('rewrite()', () => {
 
   test('marks non-identifier tokens other, never bare', () => {
     const seen = [];
-    rewrite(
+    walk(
       'counter(  item  , "x")',
       (token, position) => {
         if (token[0] !== TokenType.Ident) seen.push(position);
@@ -168,7 +141,7 @@ describe('rewrite()', () => {
 
   test('marks a string inside a substitution function nested', () => {
     const seen = [];
-    rewrite('var(--x, "a b")', (token, position) => {
+    walk('var(--x, "a b")', (token, position) => {
       if (token[0] === TokenType.String) seen.push(position);
     });
     assert.deepEqual(seen, ['nested']);
@@ -183,9 +156,7 @@ describe('rewrite()', () => {
   });
 
   test('survives unbalanced brackets', () => {
-    const result = rewrite('repeat(2, [a', (token) =>
-      token[0] === TokenType.Ident ? 'x' : undefined
-    );
-    assert.strictEqual(result, 'repeat(2, [x');
+    const seen = identPositions('repeat(2, [a', counter.functions);
+    assert.deepEqual(seen, [['a', 'bracketed']]);
   });
 });

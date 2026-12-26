@@ -2,25 +2,26 @@ import addToCache from './cache.js';
 import {
   collectOpaqueIdents,
   encodedIdent,
-  rewrite,
+  takesKeptName,
   tokenEdits,
   TokenType,
+  walkTokens,
 } from './value.js';
+import {
+  editDeclaration,
+  readDeclaration,
+  writeChanged,
+} from './declarations.js';
 import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { counter, resolveProperty } from './slots.js';
-import {
-  declaredValue,
-  declaredValueTokens,
-} from '../../../ir/declaredText.js';
 import { DECLARATION } from '../../../ir/blockRecord.js';
-import { writeValue } from '../../../ir/valueEdits.js';
 import { whitespace } from '../../../values/punctuationTokens.js';
-import { ValueBuffer } from '../../../values/valueBuffer.js';
 
 /** @import {ArenaIndex} from '../../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../../ir/blockRecords.js' */
 /** @import {RunContext} from '../../../run/runContext.js' */
-/** @import {CSSToken} from '@csstools/css-tokenizer' */
+/** @import {ValueBuffer} from '../../../values/valueBuffer.js' */
+/** @import {CustomPropertyNames, ReadDeclaration} from './declarations.js' */
 
 /*
  * page counter (CSS Paged Media 3) and the
@@ -37,6 +38,9 @@ const RESERVED = new Set([
 const REVERSED_FUNCTIONS = new Map([['reversed', [0]]]);
 
 /**
+ * Rename the counters a document both defines and references. Rename nothing
+ * when a new name would match a counter name that keeps its spelling.
+ *
  * @param {(value: string, index: number) => string} encoder
  */
 export default function counterReducer(encoder) {
@@ -65,50 +69,27 @@ export default function counterReducer(encoder) {
     /**
      * @param {BlockRecords} records
      * @param {RunContext} context
+     * @param {CustomPropertyNames} custom
      */
-    transform(records, context) {
+    transform(records, context, custom) {
       const { tokenLists } = context;
-      /** @param {ArenaIndex} index */
-      const valueOf = (index) =>
-        declaredValue(
-          tokenLists,
-          /** @type {import('../../../ir/declarationRecord.js').DeclarationRecord} */ (
-            records.entry(index)
-          )
-        );
-      /**
-       * @param {ArenaIndex} index
-       * @param {string} value
-       */
-      const tokensOf = (index, value) =>
-        declaredValueTokens(
-          tokenLists,
-          /** @type {import('../../../ir/declarationRecord.js').DeclarationRecord} */ (
-            records.entry(index)
-          ),
-          value
-        );
       if (definitionSites.length === 0 || useSites.length === 0) {
         definitionSites = [];
         useSites = [];
         return;
       }
+      /** @param {ArenaIndex} index */
+      const read = (index) => readDeclaration(index, records, tokenLists);
+      const definitions = definitionSites.map(read);
+      const uses = useSites.map(read);
 
       // Symbol binding pass: only names defined in the document being
       // transformed rename, since counter names are case-sensitive custom
       // identifiers and the symbol table is reused across documents.
       const defined = new Set();
-      /** @type {Map<ArenaIndex, string>} */
-      const defValues = new Map();
-      /** @type {Map<ArenaIndex, readonly CSSToken[]>} */
-      const defTokens = new Map();
-      for (const index of definitionSites) {
-        const value = valueOf(index);
-        const parsedTokens = tokensOf(index, value);
-        defValues.set(index, value);
-        defTokens.set(index, parsedTokens);
-        rewrite(
-          value,
+      for (const { tokens } of definitions) {
+        walkTokens(
+          tokens,
           (token, position) => {
             if (token[0] !== TokenType.Ident) return;
             if (position === 'nested') return;
@@ -117,91 +98,72 @@ export default function counterReducer(encoder) {
             defined.add(name);
             addToCache(name, encoder, symbolTable);
           },
-          REVERSED_FUNCTIONS,
-          parsedTokens
+          REVERSED_FUNCTIONS
         );
       }
 
       // Leave names such as var() fallbacks unrenamed
-      const opaque = new Set();
-      for (const index of definitionSites) {
-        collectOpaqueIdents(
-          /** @type {string} */ (defValues.get(index)),
-          opaque,
-          defTokens.get(index)
-        );
-      }
-      /** @type {Map<ArenaIndex, string>} */
-      const useValues = new Map();
-      /** @type {Map<ArenaIndex, readonly CSSToken[]>} */
-      const useTokens = new Map();
-      for (const index of useSites) {
-        const value = valueOf(index);
-        const parsedTokens = tokensOf(index, value);
-        useValues.set(index, value);
-        useTokens.set(index, parsedTokens);
-        collectOpaqueIdents(value, opaque, parsedTokens);
-      }
+      const opaque = new Set(custom.idents);
+      for (const { tokens } of definitions) collectOpaqueIdents(tokens, opaque);
+      for (const { tokens } of uses) collectOpaqueIdents(tokens, opaque);
 
       // Rewrite references and collect live symbols. A name is spelled as the
-      // encoder wrote it, so its token keeps that text.
+      // encoder wrote it, so its token keeps that text. Write nothing until
+      // every name is read: a new name may match one that stays.
       const liveSymbols = new Set();
-      for (const index of useSites) {
-        const value = /** @type {string} */ (useValues.get(index));
-        const parsedTokens = /** @type {readonly CSSToken[]} */ (
-          useTokens.get(index)
-        );
-        const buffer = new ValueBuffer(value, undefined, parsedTokens);
-        buffer.replaceRanges(
-          tokenEdits(
-            parsedTokens,
-            (token, position) => {
-              if (token[0] !== TokenType.Ident) return;
-              if (position !== 'argument') return;
-              const name = token[4].value;
-              if (!defined.has(name) || opaque.has(name)) return;
-              liveSymbols.add(name);
-              const encoded = /** @type {string} */ (symbolTable.get(name));
-              return encodedIdent(encoded);
-            },
-            counter.functions
-          )
+      const seen = new Set(defined);
+      for (const name of opaque) seen.add(name);
+      /** @type {{declaration: ReadDeclaration, buffer: ValueBuffer}[]} */
+      const rewrites = [];
+      for (const declaration of uses) {
+        const buffer = editDeclaration(
+          declaration,
+          (token, position) => {
+            if (token[0] !== TokenType.Ident) return;
+            if (position !== 'argument') return;
+            const name = token[4].value;
+            seen.add(name);
+            if (!defined.has(name) || opaque.has(name)) return;
+            liveSymbols.add(name);
+            const encoded = /** @type {string} */ (symbolTable.get(name));
+            return encodedIdent(encoded);
+          },
+          counter.functions
         );
         // Normalize whitespace between counter-function arguments only when
         // the value is rewritten; leave untouched declarations as they are.
-        if (buffer.text() === value) continue;
+        if (buffer === undefined || buffer.text() === declaration.value) {
+          continue;
+        }
         buffer.replaceRanges(
           tokenEdits(buffer.tokens(), (token) =>
             token[0] === TokenType.Whitespace ? whitespace() : undefined
           )
         );
-        writeValue(records, context, index, buffer.tokens());
+        rewrites.push({ declaration, buffer });
       }
 
-      if (liveSymbols.size > 0) {
-        for (const index of definitionSites) {
-          const value = /** @type {string} */ (defValues.get(index));
-          const parsedTokens = /** @type {readonly CSSToken[]} */ (
-            defTokens.get(index)
+      if (
+        liveSymbols.size > 0 &&
+        !takesKeptName(liveSymbols, symbolTable, seen)
+      ) {
+        for (const { declaration, buffer } of rewrites) {
+          writeChanged(records, context, declaration, buffer);
+        }
+        for (const declaration of definitions) {
+          const buffer = editDeclaration(
+            declaration,
+            (token, position) => {
+              if (token[0] !== TokenType.Ident) return;
+              if (position === 'nested') return;
+              const name = token[4].value;
+              if (!liveSymbols.has(name)) return;
+              const encoded = /** @type {string} */ (symbolTable.get(name));
+              return encodedIdent(encoded);
+            },
+            REVERSED_FUNCTIONS
           );
-          const buffer = new ValueBuffer(value, undefined, parsedTokens);
-          buffer.replaceRanges(
-            tokenEdits(
-              parsedTokens,
-              (token, position) => {
-                if (token[0] !== TokenType.Ident) return;
-                if (position === 'nested') return;
-                const name = token[4].value;
-                if (!liveSymbols.has(name)) return;
-                const encoded = /** @type {string} */ (symbolTable.get(name));
-                return encodedIdent(encoded);
-              },
-              REVERSED_FUNCTIONS
-            )
-          );
-          if (buffer.text() !== value) {
-            writeValue(records, context, index, buffer.tokens());
-          }
+          writeChanged(records, context, declaration, buffer);
         }
       }
 

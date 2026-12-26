@@ -66,6 +66,7 @@ describe('Knows', () => {
     // Supply this slot by hand: webref's `string-set` grammar never reaches
     // `counter()`
     assert.ok(counter.functionProperties.has('string-set'));
+    assert.ok(counterStyle.functionProperties.has('string-set'));
   });
 
   test('knows which argument of a counter function names what', () => {

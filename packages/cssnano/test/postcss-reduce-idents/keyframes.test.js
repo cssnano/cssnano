@@ -251,6 +251,33 @@ describe('Keyframes', () => {
 
 describe('Keyframes names that keep their spelling', () => {
   test(
+    'are not taken by renaming while an undefined reference spells one, so nothing is renamed',
+    passthroughCSS('@keyframes foo{to{top:0}}.x{animation:foo}.y{animation:a}')
+  );
+
+  test(
+    'are not taken by renaming while a quoted reference spells one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}.y{animation-name:"a"}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while the fallback of a lone var() spells one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}.y{animation:var(--n,a)}'
+    )
+  );
+
+  test(
+    'do not include a name that is itself renamed',
+    processCSS(
+      '@keyframes foo{to{top:0}}@keyframes a{to{left:0}}.x{animation:foo}.y{animation:a}',
+      '@keyframes a{to{top:0}}@keyframes b{to{left:0}}.x{animation:a}.y{animation:b}'
+    )
+  );
+
+  test(
     'are not taken by renaming while an unreferenced definition has one, so nothing is renamed',
     passthroughCSS(
       '@keyframes long{to{left:9px}}@keyframes a{to{top:0}}.z{animation:long 1s}'
@@ -289,6 +316,80 @@ describe('Keyframes names that keep their spelling', () => {
     'include a name that a quoted var() fallback spells, because the string is not renamed',
     passthroughCSS(
       '@keyframes long{to{left:9px}}.x{animation:long 1s}.y{animation-name:var(--x,"long")}'
+    )
+  );
+});
+
+describe('Keyframes names in custom properties', () => {
+  test(
+    'are not taken by renaming while a custom property spells one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}.y{--x:a;animation:var(--x)}'
+    )
+  );
+
+  test(
+    'are not renamed while a custom property spells them',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}.y{--x:foo 1s;animation:var(--x)}'
+    )
+  );
+
+  test(
+    'are not renamed while a custom property quotes them',
+    passthroughCSS('@keyframes foo{to{top:0}}.x{animation:foo}.y{--x:"foo"}')
+  );
+});
+
+test(
+  'should not rename a name that a @property initial value spells, which var() may substitute',
+  passthroughCSS(
+    '@property --x{syntax:"*";inherits:false;initial-value:foo}@keyframes foo{to{top:0}}.x{animation:foo}.y{animation:var(--x)}'
+  )
+);
+
+describe('Keyframes names in @function', () => {
+  test(
+    'are not renamed while a result spells them, which a function call may substitute',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}@function --f(){result:foo}.y{animation:--f()}'
+    )
+  );
+
+  test(
+    'are not renamed while a result in a nested conditional rule spells them',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}@function --f(){@media print{RESULT:foo}}.y{animation:--f()}'
+    )
+  );
+
+  test(
+    'are not renamed while a parameter default spells them',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}@function --f(--p:foo){result:var(--p)}.y{animation:--f()}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while a result spells one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}@function --f(){result:a}.y{animation:--f()}'
+    )
+  );
+});
+
+describe('Keyframes names in mixins', () => {
+  test(
+    'are not renamed while a @mixin parameter default spells them',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}@mixin --m(--p:foo){@result{animation:var(--p)}}.y{@apply --m()}'
+    )
+  );
+
+  test(
+    'are not renamed while an @apply argument spells them',
+    passthroughCSS(
+      '@keyframes foo{to{top:0}}.x{animation:foo}@mixin --m(--p){@result{animation:var(--p)}}.y{@apply --m(foo)}'
     )
   );
 });

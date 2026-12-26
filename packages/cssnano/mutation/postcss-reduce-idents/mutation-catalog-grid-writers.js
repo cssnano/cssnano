@@ -6,22 +6,45 @@ export const target = new URL(
 // node --test expands this glob; a directory path would resolve to a single
 // entry module instead of running every split test file.
 export const test = new URL(
-  '../../test/run/symbolTableReaders.test.js',
+  '../../test/{run/symbolTableReaders,postcss-reduce-idents/gridTemplateAreas,postcss-reduce-idents/gridTemplateLines,postcss-reduce-idents/gridSharedNames}.test.js',
   import.meta.url
 ).href;
 
 // Each write line repeats, so each find takes the line before it too.
 export const mutations = [
   {
-    name: 'write the renamed reference without its list',
-    find: '          writeValue(records, context, index, buffer.tokens());\n        }\n      }\n\n      // Rename only live names; normalize dots and whitespace.',
-    replace:
-      '          writeValue(records, context, index, []);\n        }\n      }\n\n      // Rename only live names; normalize dots and whitespace.',
+    name: 'leave a renamed placement unwritten',
+    find: '          writeChanged(records, context, declaration, buffer);\n        }\n      }\n',
+    replace: '        }\n      }\n',
   },
   {
-    name: 'write the normalized template without its list',
-    find: '          writeValue(records, context, index, buffer.tokens());\n        }\n      }\n\n      defSites = [];',
-    replace:
-      '          writeValue(records, context, index, []);\n        }\n      }\n\n      defSites = [];',
+    name: 'leave a renamed template unwritten',
+    find: '        writeChanged(records, context, declaration, buffer);\n      }\n\n      defSites',
+    replace: '      }\n\n      defSites',
+  },
+  {
+    name: 'rename onto a grid name that stays',
+    find: 'if (takesKeptName(liveSymbols, symbolTable, seen)) {',
+    replace: 'if (false) {',
+  },
+  {
+    name: 'leave the area of a seen implicit line free to take',
+    find: '      addImplicitAreas(seen, liveSymbols);\n',
+    replace: '',
+  },
+  {
+    name: 'reserve the area of a line that is renamed',
+    find: 'renamed.has(name) ? undefined : implicitAreaName(name)',
+    replace: 'implicitAreaName(name)',
+  },
+  {
+    name: 'split an explicit line from the implicit area lines',
+    find: '      keepSharedLines(lineNames, areas, placed, opaque);\n',
+    replace: '',
+  },
+  {
+    name: 'forget the words custom property strings spell',
+    find: 'for (const word of stringWords(text)) opaque.add(word);',
+    replace: '',
   },
 ];

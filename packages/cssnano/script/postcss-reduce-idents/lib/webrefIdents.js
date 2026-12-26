@@ -118,6 +118,12 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
   const { counterFunctions, counterStyleFunctions } =
     counterFunctionSlots(functions);
 
+  // Name `string-set` by hand: webref spells it with a bare `<string>`, so its
+  // counter functions are unreachable from the grammar.
+  const unreachableFunctionProperties = reachByProperty.has('string-set')
+    ? ['string-set']
+    : [];
+
   // A grid name is defined either in a gridline name list, `[header]`, or in
   // the strings of `grid-template-areas`
   const gridTemplateProperties = new Set([
@@ -157,7 +163,12 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
     counterStyle: {
       properties: counterStyleProperties,
       descriptors: counterStyleDescriptors.map((descriptor) => descriptor.name),
-      functionProperties: propertiesWhere(takesOneOf(counterStyleFunctions)),
+      functionProperties: [
+        ...new Set([
+          ...propertiesWhere(takesOneOf(counterStyleFunctions)),
+          ...unreachableFunctionProperties,
+        ]),
+      ].toSorted(),
       functions: counterStyleFunctions,
       reservedKeywords: keywordsOfSyntaxes(grammars, [
         ...counterStyleProperties.map((name) => grammars.get(`'${name}'`)),
@@ -169,9 +180,7 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
       functionProperties: [
         ...new Set([
           ...propertiesWhere(takesOneOf(counterFunctions)),
-          // Name `string-set` here: webref spells it with a bare `<string>`,
-          // so its `counter()` is unreachable from the grammar.
-          ...(reachByProperty.has('string-set') ? ['string-set'] : []),
+          ...unreachableFunctionProperties,
         ]),
       ].toSorted(),
       functions: counterFunctions,
