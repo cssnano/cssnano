@@ -279,3 +279,10 @@ test(
     '@my-counter-style foo{system:cyclic;symbols:"*"}@counter-style-x foo{system:cyclic;symbols:"*"}'
   )
 );
+
+test(
+  'should keep a counter style that counter() in string-set names',
+  passthroughCSS(
+    '@counter-style foo{system:cyclic;symbols:"*"}h1{string-set:t counter(c,foo)}'
+  )
+);

@@ -288,10 +288,9 @@ describe('Grid template lines', () => {
   );
 
   test(
-    'should prefer the explicit line name over the implicit area line',
-    processCSS(
-      'body{grid-template:[foo-start] "foo"}.b{grid-column:foo-start}',
-      'body{grid-template:[a] "foo"}.b{grid-column:a}'
+    'should not rename an explicit line that shares its name with an implicit area line',
+    passthroughCSS(
+      'body{grid-template:[foo-start] "foo"}.b{grid-column:foo-start}'
     )
   );
 
@@ -353,4 +352,13 @@ describe('Grid template lines', () => {
       'body{grid-template-areas:"c d"}nav{grid-area:c}footer{grid-area:d}'
     );
   });
+});
+
+describe('Grid line names that keep their spelling', () => {
+  test(
+    'are not taken by renaming while an unreferenced line has one, so nothing is renamed',
+    passthroughCSS(
+      '.g{grid-template-columns:[foo] 1fr [a] 1fr}.p{grid-column:foo}'
+    )
+  );
 });

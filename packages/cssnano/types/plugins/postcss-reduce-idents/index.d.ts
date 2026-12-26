@@ -2,6 +2,7 @@ import type { ArenaIndex } from '../../ir/blockRecord.js';
 import type { BlockRecords } from '../../ir/blockRecords.js';
 import type { RecordSymbolLists } from '../../run/symbolLists.js';
 import type { RunContext } from '../../run/runContext.js';
+import type { CustomPropertyNames } from './lib/declarations.js';
 export type Options = {
     /**
      * Reduces `content`, `counter-reset` and `counter-increment` declarations. (default: true)
@@ -26,12 +27,13 @@ export type Options = {
 };
 export type Reducer = {
     collect: (index: ArenaIndex, records: BlockRecords, context: RunContext) => void;
-    transform: (records: BlockRecords, context: RunContext) => void;
+    transform: (records: BlockRecords, context: RunContext, custom: CustomPropertyNames) => void;
 };
 /** @import {ArenaIndex} from '../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {RecordSymbolLists} from '../../run/symbolLists.js' */
 /** @import {RunContext} from '../../run/runContext.js' */
+/** @import {CustomPropertyNames} from './lib/declarations.js' */
 /**
  * @typedef {object} Options
  * @property {boolean} [counter] Reduces `content`, `counter-reset` and `counter-increment` declarations. (default: true)
@@ -42,7 +44,7 @@ export type Reducer = {
  */
 /** @typedef {{
  *    collect: (index: ArenaIndex, records: BlockRecords, context: RunContext) => void,
- *    transform: (records: BlockRecords, context: RunContext) => void
+ *    transform: (records: BlockRecords, context: RunContext, custom: CustomPropertyNames) => void
  *  }} Reducer
  */
 /**

@@ -4,11 +4,13 @@ import counterStyleReducer from './lib/counter-style.js';
 import keyframesReducer from './lib/keyframes.js';
 import gridTemplateReducer from './lib/grid-template.js';
 import { isRecordAttached } from '../../run/symbolLists.js';
+import { collectCustomPropertyNames } from './lib/custom-properties.js';
 
 /** @import {ArenaIndex} from '../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {RecordSymbolLists} from '../../run/symbolLists.js' */
 /** @import {RunContext} from '../../run/runContext.js' */
+/** @import {CustomPropertyNames} from './lib/declarations.js' */
 
 /**
  * @typedef {object} Options
@@ -20,7 +22,7 @@ import { isRecordAttached } from '../../run/symbolLists.js';
  */
 /** @typedef {{
  *    collect: (index: ArenaIndex, records: BlockRecords, context: RunContext) => void,
- *    transform: (records: BlockRecords, context: RunContext) => void
+ *    transform: (records: BlockRecords, context: RunContext, custom: CustomPropertyNames) => void
  *  }} Reducer
  */
 /**
@@ -76,6 +78,12 @@ export function reduceIdentsSymbols(
   context
 ) {
   const indices = [...lists.keyframes, ...lists.counterStyles, ...lists.decls];
+  const custom = collectCustomPropertyNames(
+    lists.decls,
+    [...lists.functions, ...lists.parameterRules],
+    records,
+    context
+  );
   for (const index of indices) {
     if (!isRecordAttached(records, index)) continue;
     for (const reducer of reducers) {
@@ -83,6 +91,6 @@ export function reduceIdentsSymbols(
     }
   }
   for (const reducer of reducers) {
-    reducer.transform(records, context);
+    reducer.transform(records, context, custom);
   }
 }

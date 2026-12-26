@@ -116,48 +116,24 @@ function atRuleNameToken(parsedTokens) {
 }
 
 /**
- * Walk a value's tokens in source order and let the callback replace
- * spellings; each token's position tells where it sits.
+ * Walk a value's tokens in source order; each token's position tells where it
+ * sits.
  *
- * @param {string} value
- * @param {(token: CSSToken, position: TokenPosition) => string|undefined} callback
+ * @param {readonly CSSToken[]} parsedTokens
+ * @param {(token: CSSToken, position: TokenPosition, index: number) => void} callback
  * @param {Map<string, number[]>} [functions]
- * @param {readonly CSSToken[]} [parsedTokens]
- * @return {string}
  */
-function rewrite(
-  value,
-  callback,
-  functions,
-  parsedTokens = sharedTokens(value)
-) {
+function walkTokens(parsedTokens, callback, functions = NO_FUNCTIONS) {
   /** @type {Walk} */
   const walk = { frames: [], substitutions: 0 };
-  const pieces = [];
-  let cursor = 0;
-  let changed = false;
-  for (const token of parsedTokens) {
-    const position = tokenPosition(token, functions ?? NO_FUNCTIONS, walk);
-    const text = callback(token, position);
-    if (text === undefined) continue;
-    const start = token[2];
-    if (start > cursor) {
-      pieces.push(value.slice(cursor, start));
-    }
-    pieces.push(text);
-    cursor = token[3] + 1;
-    changed = true;
+  for (let index = 0; index < parsedTokens.length; index++) {
+    const token = parsedTokens[index];
+    callback(token, tokenPosition(token, functions, walk), index);
   }
-  if (!changed) return value;
-  if (cursor < value.length) {
-    pieces.push(value.slice(cursor));
-  }
-  return pieces.join('');
 }
 
 /**
- * Collect the edits that swap tokens for the tokens a callback returns. The
- * walk and the positions are the same as rewrite's.
+ * Collect the edits that swap tokens for the tokens a callback returns.
  *
  * @param {readonly CSSToken[]} parsedTokens
  * @param {(token: CSSToken, position: TokenPosition) => CSSToken | undefined} callback
@@ -165,18 +141,18 @@ function rewrite(
  * @return {TokenEdit[]}
  */
 function tokenEdits(parsedTokens, callback, functions) {
-  /** @type {Walk} */
-  const walk = { frames: [], substitutions: 0 };
   /** @type {TokenEdit[]} */
   const edits = [];
-  for (let index = 0; index < parsedTokens.length; index++) {
-    const token = parsedTokens[index];
-    const position = tokenPosition(token, functions ?? NO_FUNCTIONS, walk);
-    const replacement = callback(token, position);
-    if (replacement !== undefined) {
-      edits.push({ start: index, end: index + 1, tokens: [replacement] });
-    }
-  }
+  walkTokens(
+    parsedTokens,
+    (token, position, index) => {
+      const replacement = callback(token, position);
+      if (replacement !== undefined) {
+        edits.push({ start: index, end: index + 1, tokens: [replacement] });
+      }
+    },
+    functions
+  );
   return edits;
 }
 
@@ -184,21 +160,36 @@ function tokenEdits(parsedTokens, callback, functions) {
  * Collect into a set the identifiers a value names from positions no grammar
  * defines. Leave those names unrenamed.
  *
- * @param {string} value
+ * @param {readonly CSSToken[]} parsedTokens
  * @param {Set<string>} into
- * @param {readonly CSSToken[]} [parsedTokens]
  */
-function collectOpaqueIdents(value, into, parsedTokens = sharedTokens(value)) {
-  rewrite(
-    value,
+function collectOpaqueIdents(parsedTokens, into) {
+  walkTokens(
+    parsedTokens,
     (token, position) => {
       if (token[0] === TokenType.Ident && position === 'nested') {
         into.add(token[4].value);
       }
     },
-    knownFunctions,
-    parsedTokens
+    knownFunctions
   );
+}
+
+/**
+ * Tell whether renaming would join two unrelated names: a new name equals a
+ * seen name that keeps its spelling.
+ *
+ * @param {Set<string>} renamed the names to be renamed
+ * @param {Map<string, string>} cache their new names
+ * @param {Set<string>} seen the names the stylesheet spells
+ * @return {boolean}
+ */
+function takesKeptName(renamed, cache, seen) {
+  for (const name of renamed) {
+    const encoded = /** @type {string} */ (cache.get(name));
+    if (seen.has(encoded) && !renamed.has(encoded)) return true;
+  }
+  return false;
 }
 
 export {
@@ -206,7 +197,8 @@ export {
   atRuleNameToken,
   collectOpaqueIdents,
   encodedIdent,
-  rewrite,
   sharedTokens as tokens,
+  takesKeptName,
   tokenEdits,
+  walkTokens,
 };

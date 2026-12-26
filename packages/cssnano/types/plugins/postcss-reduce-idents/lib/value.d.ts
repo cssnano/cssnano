@@ -68,19 +68,16 @@ declare function encodedIdent(name: string): CSSToken;
  */
 declare function atRuleNameToken(parsedTokens: readonly CSSToken[]): import('@csstools/css-tokenizer').TokenIdent | import('@csstools/css-tokenizer').TokenString | undefined;
 /**
- * Walk a value's tokens in source order and let the callback replace
- * spellings; each token's position tells where it sits.
+ * Walk a value's tokens in source order; each token's position tells where it
+ * sits.
  *
- * @param {string} value
- * @param {(token: CSSToken, position: TokenPosition) => string|undefined} callback
+ * @param {readonly CSSToken[]} parsedTokens
+ * @param {(token: CSSToken, position: TokenPosition, index: number) => void} callback
  * @param {Map<string, number[]>} [functions]
- * @param {readonly CSSToken[]} [parsedTokens]
- * @return {string}
  */
-declare function rewrite(value: string, callback: (token: CSSToken, position: TokenPosition) => string | undefined, functions?: Map<string, number[]>, parsedTokens?: readonly CSSToken[]): string;
+declare function walkTokens(parsedTokens: readonly CSSToken[], callback: (token: CSSToken, position: TokenPosition, index: number) => void, functions?: Map<string, number[]>): void;
 /**
- * Collect the edits that swap tokens for the tokens a callback returns. The
- * walk and the positions are the same as rewrite's.
+ * Collect the edits that swap tokens for the tokens a callback returns.
  *
  * @param {readonly CSSToken[]} parsedTokens
  * @param {(token: CSSToken, position: TokenPosition) => CSSToken | undefined} callback
@@ -92,10 +89,19 @@ declare function tokenEdits(parsedTokens: readonly CSSToken[], callback: (token:
  * Collect into a set the identifiers a value names from positions no grammar
  * defines. Leave those names unrenamed.
  *
- * @param {string} value
+ * @param {readonly CSSToken[]} parsedTokens
  * @param {Set<string>} into
- * @param {readonly CSSToken[]} [parsedTokens]
  */
-declare function collectOpaqueIdents(value: string, into: Set<string>, parsedTokens?: readonly CSSToken[]): void;
-export { TokenType, atRuleNameToken, collectOpaqueIdents, encodedIdent, rewrite, sharedTokens as tokens, tokenEdits, };
+declare function collectOpaqueIdents(parsedTokens: readonly CSSToken[], into: Set<string>): void;
+/**
+ * Tell whether renaming would join two unrelated names: a new name equals a
+ * seen name that keeps its spelling.
+ *
+ * @param {Set<string>} renamed the names to be renamed
+ * @param {Map<string, string>} cache their new names
+ * @param {Set<string>} seen the names the stylesheet spells
+ * @return {boolean}
+ */
+declare function takesKeptName(renamed: Set<string>, cache: Map<string, string>, seen: Set<string>): boolean;
+export { TokenType, atRuleNameToken, collectOpaqueIdents, encodedIdent, sharedTokens as tokens, takesKeptName, tokenEdits, walkTokens, };
 //# sourceMappingURL=value.d.ts.map

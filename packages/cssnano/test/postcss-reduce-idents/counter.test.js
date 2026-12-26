@@ -321,3 +321,39 @@ describe('Counter', () => {
     );
   });
 });
+
+describe('Counter names that keep their spelling', () => {
+  test(
+    'are not taken by renaming while an unreferenced definition has one, so nothing is renamed',
+    passthroughCSS('.x{counter-reset:foo a}.y{content:counter(foo)}')
+  );
+
+  test(
+    'are not taken by renaming while an undefined reference spells one, so nothing is renamed',
+    passthroughCSS('.x{counter-reset:foo}.y{content:counter(foo) counter(a)}')
+  );
+
+  test(
+    'are not taken by renaming while counter-set spells one, so nothing is renamed',
+    passthroughCSS(
+      '.x{counter-reset:foo;counter-set:a 3}.y{content:counter(foo)}'
+    )
+  );
+
+  test(
+    'do not include a name that is itself renamed',
+    processCSS(
+      '.x{counter-reset:foo a}.y{content:counter(foo) counter(a)}',
+      '.x{counter-reset:a b}.y{content:counter(a) counter(b)}'
+    )
+  );
+});
+
+describe('Counter names in custom properties', () => {
+  test(
+    'are not renamed or taken while a custom property spells one, so nothing is renamed',
+    passthroughCSS(
+      '.x{counter-reset:foo}.y{content:counter(foo)}.z{--n:a;counter-increment:var(--n)}'
+    )
+  );
+});

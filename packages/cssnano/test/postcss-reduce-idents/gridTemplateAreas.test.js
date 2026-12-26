@@ -184,3 +184,35 @@ describe('Grid template areas', () => {
     passthroughCSS('body{grid-template-areas:"Head"}header{grid-area:head}')
   );
 });
+
+describe('Grid area names that keep their spelling', () => {
+  test(
+    'are not taken by renaming while an unreferenced area has one, so the template is only normalized',
+    processCSS(
+      '.g{grid-template-areas:"foo  a"}.p{grid-area:foo}',
+      '.g{grid-template-areas:"foo a"}.p{grid-area:foo}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while an implicit line reference spells one, so nothing is renamed',
+    passthroughCSS(
+      '.g{grid-template-areas:"foo"}.p{grid-area:foo}.q{grid-column-start:a-start}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while an undefined reference spells one, so nothing is renamed',
+    passthroughCSS(
+      '.g{grid-template-areas:"foo"}.p{grid-area:foo}.q{grid-area:a}'
+    )
+  );
+
+  test(
+    'do not include a name that is itself renamed',
+    processCSS(
+      '.g{grid-template-areas:"foo a"}.p{grid-area:foo}.q{grid-area:a}',
+      '.g{grid-template-areas:"a b"}.p{grid-area:a}.q{grid-area:b}'
+    )
+  );
+});

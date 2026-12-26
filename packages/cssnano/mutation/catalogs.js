@@ -82,6 +82,13 @@ export const catalogs = [
   },
   {
     url: new URL(
+      './postcss-reduce-idents/mutation-catalog-substituted-names.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
+    url: new URL(
       './postcss-merge-idents/mutation-catalog-rewrite-writer.js',
       import.meta.url
     ),

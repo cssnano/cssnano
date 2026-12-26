@@ -203,3 +203,13 @@ test('pools the alternatives of a production more than one spec defines', () => 
   );
   assert.deepStrictEqual(data.counter.functionProperties, ['content']);
 });
+
+test('names string-set for both counters and counter styles, though its grammar reaches neither', () => {
+  const data = buildIdentSlots(
+    webref({ properties: [{ name: 'string-set', syntax: '<string>' }] })
+  );
+  assert.deepStrictEqual(
+    [data.counter.functionProperties, data.counterStyle.functionProperties],
+    [['string-set'], ['string-set']]
+  );
+});
