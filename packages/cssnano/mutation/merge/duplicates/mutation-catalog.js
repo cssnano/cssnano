@@ -40,9 +40,9 @@ export const mutations = [
   },
   {
     name: 'drop a repeated block that declares a named layer',
-    find: '  if (seenAtRules.has(id) && !run.layered.has(id)) {\n    remove(run.records, block.index);',
+    find: '  if (!separates && seenAtRules.has(id) && !run.layered.has(id)) {\n    removeUnchecked(run.records, block.index);',
     replace:
-      '  if (seenAtRules.has(id)) {\n    remove(run.records, block.index);',
+      '  if (!separates && seenAtRules.has(id)) {\n    removeUnchecked(run.records, block.index);',
   },
   {
     name: 'let an important comment not count as content',
@@ -51,23 +51,23 @@ export const mutations = [
   },
   {
     name: 'keep a conditional group that dedupe empties',
-    find: '    if (hadContent && !hasContent(run, block)) {',
+    find: '    if (hadContent && !separates && !hasContent(run, block)) {',
     replace: '    if (false) {',
   },
   {
     name: 'drop a conditional group that was empty before dedupe',
-    find: '    if (hadContent && !hasContent(run, block)) {',
-    replace: '    if (!hasContent(run, block)) {',
+    find: '    if (hadContent && !separates && !hasContent(run, block)) {',
+    replace: '    if (!separates && !hasContent(run, block)) {',
   },
   {
     name: 'keep a subsequent rule that dedupe empties',
-    find: '  if (isSubsequent && !hasContent(run, rule)) {',
+    find: '  if (isSubsequent && !separates && !hasContent(run, rule)) {',
     replace: '  if (false) {',
   },
   {
     name: 'drop the first rule of a selector when dedupe empties it',
-    find: '  if (isSubsequent && !hasContent(run, rule)) {',
-    replace: '  if (!hasContent(run, rule)) {',
+    find: '  if (isSubsequent && !separates && !hasContent(run, rule)) {',
+    replace: '  if (!separates && !hasContent(run, rule)) {',
   },
   {
     name: 'skip the nested containers of a rule',

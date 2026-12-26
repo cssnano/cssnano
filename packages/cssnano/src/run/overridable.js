@@ -6,6 +6,7 @@ import { remove } from '../ir/treeEdits.js';
 /** @import {ArenaIndex, BlockRecord} from '../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../ir/blockRecords.js' */
 /** @import {DeclarationKeys} from '../ir/declarationKey.js' */
+/** @import {TokenLists} from '../ir/tokenLists.js' */
 
 const OVERRIDABLE_RULES = new Set(['keyframes', 'counter-style']);
 const SCOPE_RULES = new Set(['media', 'supports', 'container', 'layer']);
@@ -99,17 +100,23 @@ export function scopeKeyOf(records, keys, index) {
  * each scope is seen first. A removal makes no message.
  *
  * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
  * @param {DeclarationKeys} keys the run's interner
  * @param {readonly ArenaIndex[]} overridable the outermost overridable at-rules, in document order
  * @return {void}
  */
-export function discardOverriddenAtRules(records, keys, overridable) {
+export function discardOverriddenAtRules(
+  records,
+  tokenLists,
+  keys,
+  overridable
+) {
   const seen = new Set();
   for (let position = overridable.length - 1; position >= 0; position--) {
     const index = overridable[position];
     const key = scopeKeyOf(records, keys, index);
     if (seen.has(key)) {
-      remove(records, index);
+      remove(records, tokenLists, index);
     } else {
       seen.add(key);
     }

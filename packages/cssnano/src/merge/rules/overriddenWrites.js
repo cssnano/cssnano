@@ -2,6 +2,7 @@ import { firstDeclaration, nextDeclaration } from '../../ir/blockChildren.js';
 import { RULE } from '../../ir/blockRecord.js';
 import { PropertyWrites } from '../../ir/propertyWrites.js';
 import { elementKeysOf, listKey } from '../../ir/selectorReads.js';
+import { containerRollsBack } from '../../ir/independence.js';
 import { PASS, crossingOf } from './crossing.js';
 import LastWriteIndex from './lastWriteIndex.js';
 import { itemOf } from '../longhand/recordDeclarations.js';
@@ -86,8 +87,16 @@ function overriddenByLater(mergeState, later, rule, declaration) {
       override = nextDeclaration(records, override)
     ) {
       if (++read > declarationLimit) return false;
+      // A rule that rolls the property back, in the override itself or beside
+      // it, overrides nothing.
       if (
         written.lastConflict(override.keys) !== -1 &&
+        !containerRollsBack(
+          records,
+          mergeState.tokenLists,
+          child.index,
+          override.keys
+        ) &&
         overridesWrite(mergeState, declaration, override)
       ) {
         return true;

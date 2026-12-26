@@ -8,11 +8,15 @@ import { AT_RULE_BLOCK, RULE } from '../../ir/blockRecord.js';
 import { isKeyframes } from '../../ir/tree/sameContainer.js';
 import {
   appendToDeclarations,
-  remove,
+  removeUnchecked,
   takePlaceOf,
 } from '../../ir/treeEdits.js';
 import { adopt } from '../../ir/arenaEdits.js';
 import { listKey } from '../../ir/selectorReads.js';
+import {
+  areIndependentContainers,
+  keepsRunsApart,
+} from '../../ir/independence.js';
 
 /** @import MergeState from './mergeState.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
@@ -71,13 +75,7 @@ function joinKey(entry, joinRules) {
  * @return {boolean} whether anything was joined
  */
 export function joinNonAdjacent(block, mergeState) {
-  // Each join removes a live child of `block`, so L + 1 passes bound the loop.
-  let budget = mergeState.records.links.childCount(block.index) + 1;
-  let joined = joinSiblings(block, mergeState, false, !isKeyframes(block));
-  for (let again = joined, backward = true; again; backward = !backward) {
-    if (budget-- === 0) throw new Error('joins repeat past their bound');
-    again = joinSiblings(block, mergeState, backward, false);
-  }
+  let joined = sweepSiblings(block, mergeState);
   joined = joinByDeclarations(block, mergeState) || joined;
   const { records } = mergeState;
   for (let entry = records.links.firstChild(block.index); entry !== -1;) {
@@ -87,6 +85,28 @@ export function joinNonAdjacent(block, mergeState) {
     const nested = records.blockEntry(entry);
     if (nested) joined = joinNonAdjacent(nested, mergeState) || joined;
     entry = next;
+  }
+  return joined;
+}
+
+/**
+ * The sweeps over the children of `block`. None runs in a container whose
+ * runs of declarations must stay apart, since a join removes a node from
+ * between them.
+ *
+ * @param {BlockRecord} block
+ * @param {MergeState} mergeState
+ * @return {boolean} whether anything was joined
+ */
+function sweepSiblings(block, mergeState) {
+  const { records, tokenLists } = mergeState;
+  if (keepsRunsApart(records, tokenLists, block.index)) return false;
+  // Each join removes a live child of `block`, so L + 1 passes bound the loop.
+  let budget = records.links.childCount(block.index) + 1;
+  const joined = joinSiblings(block, mergeState, false, !isKeyframes(block));
+  for (let again = joined, backward = true; again; backward = !backward) {
+    if (budget-- === 0) throw new Error('joins repeat past their bound');
+    again = joinSiblings(block, mergeState, backward, false);
   }
   return joined;
 }
@@ -187,10 +207,16 @@ function joinPair(
   );
   const rule = current.kind === RULE;
   if (
-    rule &&
-    !mergeState.canMerge(
-      /** @type {RuleRecord} */ (earlier),
-      /** @type {RuleRecord} */ (later)
+    (rule &&
+      !mergeState.canMerge(
+        /** @type {RuleRecord} */ (earlier),
+        /** @type {RuleRecord} */ (later)
+      )) ||
+    !areIndependentContainers(
+      records,
+      mergeState.tokenLists,
+      earlier.index,
+      later.index
     )
   ) {
     return null;
@@ -205,7 +231,8 @@ function joinPair(
     // it is `current`.
     if (!backward) index.recordNode(records, later, visitedPosition);
     absorb(mergeState, rule, earlier, later);
-    remove(records, later.index);
+    // No sweep runs where runs must stay apart.
+    removeUnchecked(records, later.index);
     return backward ? 'current' : 'visited';
   }
 

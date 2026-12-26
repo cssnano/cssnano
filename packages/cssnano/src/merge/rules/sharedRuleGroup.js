@@ -18,13 +18,9 @@ import { listTextLength, selectorTextLength } from '../../ir/selectorReads.js';
 
 // How many rules after the pair may join the shared rule. A constant bound
 // keeps the search linear in the stylesheet. `findGroup` reads it forward and
-// `earliestPairReaching` backward through `PAIR_REACH`, so a change to the
-// window or to which rules may join needs both.
+// `earliestPairReaching` (`pairReach.js`) backward, so a change to the window or
+// to which rules may join needs both.
 export const SHARING_WINDOW = 10;
-
-// The links from a group's last possible follower back to its pair's first
-// rule, which `earliestPairReaching` walks to find each group a rewrite changes.
-const PAIR_REACH = SHARING_WINDOW + 1;
 
 /**
  * The selector ids of a pair's shared rule: the first rule's, then those of
@@ -272,7 +268,7 @@ export function findGroup(
       const index = followers.length;
       const candidate = candidates[index];
       const later = /** @type {RuleRecord} */ (records.rule(candidate));
-      const claimed = claimedBy(shared, later, records);
+      const claimed = claimedBy(shared, later, mergeState);
       const previous = index ? candidates[index - 1] : second;
       if (
         !claimed ||
@@ -307,90 +303,11 @@ export function findGroup(
  *
  * @param {DeclarationRecord[]} shared
  * @param {RuleRecord} later
- * @param {BlockRecords} records
+ * @param {import('./mergeState.js').default} mergeState
  * @return {Set<ArenaIndex> | null}
  */
-function claimedBy(shared, later, records) {
+function claimedBy(shared, later, { records, tokenLists }) {
   return later.context !== -1
     ? null
-    : claimRepeats(shared, declarationsOf(records, later.index));
-}
-
-/**
- * Keeps in `scratch` only the keys that `keySet` holds, compacting in place.
- *
- * @param {number[]} scratch
- * @param {ReadonlySet<number>} keySet
- * @return {void}
- */
-function keepKeysIn(scratch, keySet) {
-  let kept = 0;
-  for (const key of scratch) {
-    if (keySet.has(key)) scratch[kept++] = key;
-  }
-  scratch.length = kept;
-}
-
-/**
- * Records in `earliest` the farthest pair before `resume` that a rewrite at
- * `link` can change, if it is farther than the recorded pair. A later rule
- * joins a group only by repeating the shared declarations, so the walk stops
- * at the first rule that breaks that run or after `PAIR_REACH` links.
- *
- * @param {RuleSequence} sequence
- * @param {ArenaIndex} link the index of a rule that a rewrite placed
- * @param {ArenaIndex | -1} resume the sweep's resume point; only pairs before it count
- * @param {number} offset how many links `link` stands after the first new rule
- * @param {number[]} scratch the declaration keys still shared by the walk
- * @param {import('./mergeState.js').default} mergeState
- * @param {{link: ArenaIndex | -1, distance: number}} earliest the best pair so far, as
- * the index of its earlier rule, and its distance in links from the first new rule
- * @return {void}
- */
-export function earliestPairReaching(
-  sequence,
-  link,
-  resume,
-  offset,
-  scratch,
-  mergeState,
-  earliest
-) {
-  const { records } = mergeState;
-  const linked = /** @type {RuleRecord} */ (records.rule(link));
-  const parent = records.links.parentOf(linked.index);
-  let passed = false;
-  let member = link;
-  for (let depth = 1; ; depth++) {
-    const prev = sequence.prevOf(member);
-    if (prev === -1) break;
-    const prevRule = /** @type {RuleRecord} */ (records.rule(prev));
-    const other = declarationKeys(records, prevRule.index);
-    if (depth === 1) {
-      // Seed from the smaller key list, which bounds the first intersection.
-      const own = declarationKeys(records, linked.index);
-      const ownSmaller = own.kept.length <= other.kept.length;
-      const from = ownSmaller ? own : other;
-      const to = ownSmaller ? other : own;
-      scratch.length = 0;
-      for (const index of from.kept) {
-        const key = /** @type {DeclarationRecord} */ (records.entry(index)).id;
-        if (to.keySet.has(key)) scratch.push(key);
-      }
-    } else {
-      keepKeysIn(scratch, other.keySet);
-    }
-    if (scratch.length === 0) break;
-    // Walking back, the links past `resume` are earlier than it.
-    if (passed) {
-      const distance = depth - offset;
-      if (earliest.link === -1 || distance > earliest.distance) {
-        earliest.link = prev;
-        earliest.distance = distance;
-      }
-    }
-    if (prev === resume) passed = true;
-    if (depth >= PAIR_REACH || records.links.parentOf(prev) !== parent) break;
-    member = prev;
-  }
+    : claimRepeats(tokenLists, shared, declarationsOf(records, later.index));
 }

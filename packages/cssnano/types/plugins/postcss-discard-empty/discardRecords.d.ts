@@ -12,7 +12,7 @@ import type { ArenaIndex } from '../../ir/blockRecord.js';
 export declare const DISCARD_PLUGIN = "postcss-discard-empty";
 export type EntryVisitor = {
     enter(index: ArenaIndex): void;
-    visit(index: ArenaIndex): void;
+    visit(index: ArenaIndex, separates: boolean): void;
 };
 /**
  * Discards the empty entries of the stylesheet, and records each removal as a

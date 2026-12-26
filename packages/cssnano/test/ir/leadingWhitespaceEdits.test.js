@@ -2,7 +2,11 @@ import { writeBack } from '../../src/ir/tree/writeBack.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 /** @import MergeState from '../../src/merge/rules/mergeState.js' */
-import { remove, removeRules, takePlaceOf } from '../../src/ir/treeEdits.js';
+import {
+  removeUnchecked,
+  removeRules,
+  takePlaceOf,
+} from '../../src/ir/treeEdits.js';
 import {
   ruleRecordOf,
   nodesOf,
@@ -41,17 +45,17 @@ function indexOfRule(state, rule) {
   return ruleRecordOf(state.records, rule).index;
 }
 
-test("remove should give the entry after a removed first root child the removed child's whitespace before", () => {
+test("removeUnchecked should give the entry after a removed first root child the removed child's whitespace before", () => {
   const { root, state } = setup('\n\na{color:red}\n  b{color:red}');
   const [, second] = /** @type {Rule[]} */ (root.nodes);
   const secondIndex = ruleRecordOf(state.records, second).index;
-  remove(state.records, ruleRecordOf(state.records, root.first).index);
+  removeUnchecked(state.records, ruleRecordOf(state.records, root.first).index);
   assert.equal(state.records.entry(secondIndex).before, '\n\n');
 });
 
-test("remove should print the removed first child's whitespace before the new first child", () => {
+test("removeUnchecked should print the removed first child's whitespace before the new first child", () => {
   const css = printedAfter('\n\na{color:red}\n  b{width:1px}', (state, [a]) =>
-    remove(state.records, indexOfRule(state, a))
+    removeUnchecked(state.records, indexOfRule(state, a))
   );
   assert.equal(css, '\n\nb{width:1px}');
 });
@@ -60,20 +64,20 @@ test('removeRules should print the leading whitespace before the first child lef
   const css = printedAfter(
     '\n\na{color:red}\n b{width:1px}\n  c{top:0}\n d{left:0}',
     (state, [a, b, c]) => {
-      remove(state.records, indexOfRule(state, a));
-      remove(state.records, indexOfRule(state, b));
+      removeUnchecked(state.records, indexOfRule(state, a));
+      removeUnchecked(state.records, indexOfRule(state, b));
       removeRules(state, new Set([indexOfRule(state, c)]));
     }
   );
   assert.equal(css, '\n\nd{left:0}');
 });
 
-test('remove should print a later rule with its own whitespace once the rule before it leaves', () => {
+test('removeUnchecked should print a later rule with its own whitespace once the rule before it leaves', () => {
   const css = printedAfter(
     '\n\na{color:red}\n b{width:1px}\n  c{top:0}',
     (state, [a, b]) => {
-      remove(state.records, indexOfRule(state, a));
-      remove(state.records, indexOfRule(state, b));
+      removeUnchecked(state.records, indexOfRule(state, a));
+      removeUnchecked(state.records, indexOfRule(state, b));
     }
   );
   assert.equal(css, '\n\nc{top:0}');

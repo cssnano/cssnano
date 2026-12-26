@@ -1,4 +1,5 @@
 import type { DeclarationRecord } from '../../ir/declarationRecord.js';
+import type { TokenLists } from '../../ir/tokenLists.js';
 import type MergeState from './mergeState.js';
 import type { ArenaIndex, BlockRecord, ChainPosition } from '../../ir/blockRecord.js';
 import type { BlockRecords } from '../../ir/blockRecords.js';
@@ -23,11 +24,12 @@ export declare const isDeclarationRule: (records: BlockRecords, record: RuleReco
  * `declarations`, or null when a repeat does not stand first for its
  * property, since removing it would then change what `later` sets.
  *
+ * @param {TokenLists} tokenLists
  * @param {DeclarationRecord[]} declarations
  * @param {DeclarationRecord[]} later
  * @return {Set<ArenaIndex> | null} the arena indices of the later declarations
  */
-export declare function claimRepeats(declarations: DeclarationRecord[], later: DeclarationRecord[]): Set<ArenaIndex> | null;
+export declare function claimRepeats(tokenLists: TokenLists, declarations: DeclarationRecord[], later: DeclarationRecord[]): Set<ArenaIndex> | null;
 export type Group = {
     rule: RuleRecord;
     /**

@@ -35,7 +35,7 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '      remove(records, index);',
+    find: '      removeUnchecked(records, index);',
     replace: '      void index;',
   },
   {
@@ -174,8 +174,8 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '    remove(records, parent);',
-    replace: '    break;',
+    find: '  while (parent !== -1) {',
+    replace: '  while (false) {',
   },
   {
     name: 'stop after the first emptied ancestor',
@@ -192,8 +192,7 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '    const isLayer = isLayerRecord(record);\n    if (\n      !shouldDiscard(context, record, links.childCount(parent), isLayer, false)',
-    replace:
-      '    const isLayer = false;\n    if (\n      !shouldDiscard(context, record, links.childCount(parent), isLayer, false)',
+    find: '    const isLayer = isLayerRecord(record);\n    const next =',
+    replace: '    const isLayer = false;\n    const next =',
   },
 ];

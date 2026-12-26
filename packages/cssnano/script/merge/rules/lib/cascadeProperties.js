@@ -33,6 +33,36 @@ const resetByAll = [
   .toSorted();
 
 /**
+ * Whether the value is `revert-rule`, on its own or as the fallback of a
+ * `var()` whose property the generated stylesheets never set.
+ *
+ * @param {string} value
+ * @return {boolean}
+ */
+function rollsBack(value) {
+  return /^(?:revert-rule|var\(--u,\s*revert-rule\))$/iv.test(value.trim());
+}
+
+/**
+ * The value that the last of the cascade-ordered writes of one slot gives. A
+ * `revert-rule` winner takes every declaration of its rule out of the cascade
+ * (CSS Cascading and Inheritance 5).
+ *
+ * @param {{declaration: CascadedDeclaration, value: string}[]} writes
+ * @return {string | undefined}
+ */
+function winningValue(writes) {
+  const absent = new Set();
+  for (let index = writes.length - 1; index >= 0; index--) {
+    const { declaration, value } = writes[index];
+    if (absent.has(declaration.rule)) continue;
+    if (!rollsBack(declaration.value)) return value;
+    absent.add(declaration.rule);
+  }
+  return undefined;
+}
+
+/**
  * @param {CascadedDeclaration} declaration
  * @param {'ltr' | 'rtl'} direction
  * @return {string[]}
@@ -70,17 +100,18 @@ export function ownsProperty(prop) {
  * @return {'ltr' | 'rtl'}
  */
 export function directionOf(applied, environment) {
-  let direction = environment.direction ?? 'ltr';
-  for (const declaration of applied) {
+  const writes = applied.flatMap((declaration) => {
     const value = declaration.value.toLowerCase();
-    if (
-      declaration.prop.toLowerCase() === 'direction' &&
-      (value === 'ltr' || value === 'rtl')
-    ) {
-      direction = value;
-    }
-  }
-  return direction;
+    return declaration.prop.toLowerCase() === 'direction' &&
+      (value === 'ltr' || value === 'rtl' || rollsBack(value))
+      ? [{ declaration, value }]
+      : [];
+  });
+  return (
+    /** @type {'ltr' | 'rtl'} */ (
+      winningValue(writes) ?? environment.direction ?? 'ltr'
+    )
+  );
 }
 
 /**
@@ -92,19 +123,38 @@ export function directionOf(applied, environment) {
  */
 export function styleOf(applied, environment) {
   const direction = directionOf(applied, environment);
+  /** @type {Map<string, {declaration: CascadedDeclaration, value: string}[]>} */
+  const writes = new Map();
+  for (const declaration of applied) {
+    for (const [slot, value] of valuesBySlot(declaration, direction)) {
+      const earlier = writes.get(slot);
+      if (earlier) earlier.push({ declaration, value });
+      else writes.set(slot, [{ declaration, value }]);
+    }
+  }
   /** @type {Record<string, string>} */
   const style = {};
-  for (const declaration of applied) {
-    const name = declaration.prop.toLowerCase();
-    if (name === 'margin') {
-      Object.assign(style, marginSides(declaration.value));
-      continue;
-    }
-    const value =
-      name === 'all' ? `all:${declaration.value}` : declaration.value;
-    for (const slot of slotsOf(declaration, direction)) style[slot] = value;
+  for (const [slot, history] of writes) {
+    const value = winningValue(history);
+    if (value !== undefined) style[slot] = value;
   }
   return style;
+}
+
+/**
+ * The slots a declaration sets, each with the value it gets.
+ *
+ * @param {CascadedDeclaration} declaration
+ * @param {'ltr' | 'rtl'} direction
+ * @return {[string, string][]}
+ */
+function valuesBySlot(declaration, direction) {
+  const name = declaration.prop.toLowerCase();
+  if (name === 'margin') {
+    return Object.entries(marginSides(declaration.value));
+  }
+  const value = name === 'all' ? `all:${declaration.value}` : declaration.value;
+  return slotsOf(declaration, direction).map((slot) => [slot, value]);
 }
 
 /**

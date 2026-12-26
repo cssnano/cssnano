@@ -4,8 +4,9 @@ import {
   DECLARATION,
   RULE,
 } from '../../ir/blockRecord.js';
+import { keepsRunsApart, separatesRuns } from '../../ir/independence.js';
 import { propertyNameKey } from '../../ir/propertyName.js';
-import { remove } from '../../ir/treeEdits.js';
+import { remove, removeUnchecked } from '../../ir/treeEdits.js';
 import { parseLayerNames } from '../../values/layerNames.js';
 import { isBlankTokens } from '../../values/tokensText.js';
 
@@ -30,9 +31,10 @@ const EMPTY_VALUE_DESCRIPTORS = new Set(['initial-value', 'result']);
 /**
  * A per-entry transform that shares the discard walk. `enter` runs before the
  * children of a rule or an at-rule block, and `visit` on each kept entry after
- * its children.
+ * its children, with whether it separates runs of declarations that must stay
+ * apart.
  *
- * @typedef {{enter(index: ArenaIndex): void, visit(index: ArenaIndex): void}} EntryVisitor
+ * @typedef {{enter(index: ArenaIndex): void, visit(index: ArenaIndex, separates: boolean): void}} EntryVisitor
  */
 
 /**
@@ -45,9 +47,19 @@ const EMPTY_VALUE_DESCRIPTORS = new Set(['initial-value', 'result']);
  * @param {number} childCount the live children of a rule or block; 0 otherwise
  * @param {boolean} isLayer whether the entry is a layer at-rule
  * @param {boolean} isRedundantLayer whether the entry is a named layer that declares nothing new
+ * @param {boolean} separates whether the entry separates runs of declarations
+ * that must stay apart, so that it stays
  * @return {boolean}
  */
-function shouldDiscard(context, record, childCount, isLayer, isRedundantLayer) {
+function shouldDiscard(
+  context,
+  record,
+  childCount,
+  isLayer,
+  isRedundantLayer,
+  separates
+) {
+  if (separates) return false;
   const { tokenLists } = context;
   if (record.kind === DECLARATION) {
     return (
@@ -95,6 +107,31 @@ function isLayerRecord(record) {
 }
 
 /**
+ * The last declaration of a container that the walk will keep: an empty one
+ * ends no run.
+ *
+ * @param {RunContext} context
+ * @param {BlockRecords} records
+ * @param {ArenaIndex} container
+ * @return {ArenaIndex | -1}
+ */
+function lastKeptDeclaration(context, records, container) {
+  const { links } = records;
+  let index = links.lastChild(container);
+  while (index !== -1) {
+    const record = records.entry(index);
+    if (
+      record.kind === DECLARATION &&
+      !shouldDiscard(context, record, 0, false, false, false)
+    ) {
+      break;
+    }
+    index = links.prevSibling(index);
+  }
+  return index;
+}
+
+/**
  * The walk of a stylesheet's records that discards the empty entries.
  * Post-order: each entry's children are visited before the entry, and a kept
  * entry is visited after them. The layers each open condition declares live
@@ -115,7 +152,7 @@ class DiscardWalk {
    * A set is created on first use; most conditions declare no layer.
    * @type {(Set<number> | undefined)[]}
    */
-  scopes = [undefined];
+  scopes = [];
 
   /**
    * The sublayer ids of each layer by name segment, indexed by layer id. Id 0
@@ -202,9 +239,24 @@ class DiscardWalk {
   walkChildren(container, isLayer, layerId) {
     if (!isLayer) this.scopes.push(undefined);
     const { links } = this.records;
+    const apart = keepsRunsApart(
+      this.records,
+      this.context.tokenLists,
+      container
+    );
+    // Nothing after the last declaration can separate two runs.
+    const last = apart
+      ? lastKeptDeclaration(this.context, this.records, container)
+      : -1;
+    let beforeLast = apart;
     for (let entry = links.firstChild(container); entry !== -1;) {
       const next = links.nextSibling(entry);
-      this.discardEmpty(entry, layerId);
+      if (entry === last) beforeLast = false;
+      this.discardEmpty(
+        entry,
+        layerId,
+        beforeLast && separatesRuns(this.records, entry)
+      );
       entry = next;
     }
     if (!isLayer) this.scopes.pop();
@@ -226,9 +278,11 @@ class DiscardWalk {
   /**
    * @param {ArenaIndex} index
    * @param {number} parentId id of the enclosing layer, 0 outside layers
+   * @param {boolean} separates whether the entry separates runs of
+   * declarations that must stay apart
    * @return {void}
    */
-  discardEmpty(index, parentId = 0) {
+  discardEmpty(index, parentId, separates) {
     const { records, context } = this;
     const record = records.entry(index);
     const hasChildren = record.kind === RULE || record.kind === AT_RULE_BLOCK;
@@ -260,12 +314,21 @@ class DiscardWalk {
     const isRedundantLayer =
       name !== undefined && childCount === 0 && this.isDeclared(layerId);
 
-    if (shouldDiscard(context, record, childCount, isLayer, isRedundantLayer)) {
-      remove(records, index);
+    if (
+      shouldDiscard(
+        context,
+        record,
+        childCount,
+        isLayer,
+        isRedundantLayer,
+        separates
+      )
+    ) {
+      removeUnchecked(records, index);
       context.messages.push({ index, type: 'removal', plugin: DISCARD_PLUGIN });
     } else {
       if (name !== undefined) this.declare(parentId, name);
-      if (this.visitor) this.visitor.visit(index);
+      if (this.visitor) this.visitor.visit(index, separates);
     }
   }
 }
@@ -281,13 +344,11 @@ class DiscardWalk {
  * @return {void}
  */
 export function discardEmptyRecords(records, context, visitor) {
-  const walk = new DiscardWalk(records, context, visitor);
-  const { links, root } = records;
-  for (let entry = links.firstChild(root.index); entry !== -1;) {
-    const next = links.nextSibling(entry);
-    walk.discardEmpty(entry);
-    entry = next;
-  }
+  new DiscardWalk(records, context, visitor).walkChildren(
+    records.root.index,
+    false,
+    0
+  );
 }
 
 /**
@@ -302,19 +363,28 @@ export function discardEmptyRecords(records, context, visitor) {
  */
 export function removeAndDiscardEmptiedRecords(records, context, index) {
   const { links } = records;
+  const { tokenLists } = context;
   let parent = links.parentOf(index);
-  remove(records, index);
+  if (!remove(records, tokenLists, index)) return;
   while (parent !== -1) {
     const record = records.entry(parent);
     if (record.kind !== RULE && record.kind !== AT_RULE_BLOCK) break;
     const isLayer = isLayerRecord(record);
+    const next = links.parentOf(parent);
     if (
-      !shouldDiscard(context, record, links.childCount(parent), isLayer, false)
+      !shouldDiscard(
+        context,
+        record,
+        links.childCount(parent),
+        isLayer,
+        false,
+        // `remove` checks whether the entry separates runs.
+        false
+      ) ||
+      !remove(records, tokenLists, /** @type {ArenaIndex} */ (parent))
     ) {
       break;
     }
-    const next = links.parentOf(parent);
-    remove(records, parent);
     context.messages.push({
       index: parent,
       type: 'removal',

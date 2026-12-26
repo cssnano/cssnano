@@ -7,6 +7,7 @@ import {
   RULE,
 } from '../../ir/blockRecord.js';
 import { tokensText } from '../../values/tokensText.js';
+import { keepsRunsApart } from '../../ir/independence.js';
 import cssnanoUtils from '#utils';
 
 const { endsWithEscapingBackslash, isCSSWhitespace } = cssnanoUtils;
@@ -65,7 +66,7 @@ export function itemOf(record, context) {
 /**
  * Whether a child of a block ends a run of declarations: a nested rule with
  * children, or an at-rule, as `endsDeclarationRun` gives for nodes. A bare
- * comment and an empty rule do not.
+ * comment and an empty rule do not by themselves.
  *
  * @param {BlockRecords} records
  * @param {BlockRecord | RuleRecord | DeclarationRecord | NodeEntry} entry
@@ -113,7 +114,12 @@ export function declarationsFromRecords(records, context, container) {
       chain.push(items.length);
       items.push(itemOf(declaration, context));
       indexes.push(/** @type {ArenaIndex} */ (declaration.index));
-    } else if (endsRun(records, record)) {
+    } else if (
+      endsRun(records, record) ||
+      // An empty rule still ends a rule to `revert-rule`.
+      (record.kind === RULE &&
+        keepsRunsApart(records, context.tokenLists, container))
+    ) {
       chain.push(RUN_END);
     }
   }

@@ -77,9 +77,8 @@ export const mutations = [
   {
     name: 'a rebuild keeps the writes',
     target: irSource('declarationCache.js'),
-    find: '      this.#entries[index] = { kept, keySet, writes: undefined };\n',
-    replace:
-      '      this.#entries[index] = { kept, keySet, writes: this.#entries[index]?.writes };\n',
+    find: '        writes: undefined,\n',
+    replace: '        writes: this.#entries[index]?.writes,\n',
   },
   {
     name: 'a fresh read leaves the writes undefined',

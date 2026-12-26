@@ -15,7 +15,7 @@ import {
   NodeEntry,
   STYLESHEET,
 } from '../../../src/ir/blockRecord.js';
-import { remove } from '../../../src/ir/treeEdits.js';
+import { removeUnchecked } from '../../../src/ir/treeEdits.js';
 import {
   blockRecordOf,
   ruleRecordOf,
@@ -54,7 +54,7 @@ test('assertRecordsWellFormed should accept a block removed with its declaration
   const earlier = /** @type {BlockRecord} */ (
     blockRecordOf(state.records, /** @type {Container} */ (root.first))
   );
-  remove(state.records, earlier.index);
+  removeUnchecked(state.records, earlier.index);
   assert.doesNotThrow(() => assertRecordsWellFormed(state));
 });
 
@@ -121,7 +121,7 @@ test('assertRecordsWellFormed should accept the chains after a rule moves out of
   const [media, layer] = /** @type {any[]} */ (root.nodes);
   const rule = ruleRecordOf(state.records, media.first);
   moveRule(state.records, state.records.root.index, rule.index);
-  remove(state.records, blockRecordOf(state.records, layer).index);
+  removeUnchecked(state.records, blockRecordOf(state.records, layer).index);
   assert.doesNotThrow(() => assertRecordsWellFormed(state));
 });
 
