@@ -123,8 +123,11 @@ describe('plugins configured by each preset', () => {
       for (const { name, optionKeys, guards } of units) {
         const [key] = optionKeys;
         if (key === undefined) continue;
-        // A guarded key takes a boolean, the only kind of value a guard in the presets accepts.
-        const value = guards?.[key] ? false : 'replaced';
+        // The guards in the presets accept a boolean or an integer.
+        const guard = guards?.[key];
+        const value = guard
+          ? [false, 2].find((candidate) => guard.isValid(candidate))
+          : 'replaced';
         const call = configuredCalls(entries, {
           options: { [name]: { [key]: value } },
         }).find((recorded) => recorded.name === name);

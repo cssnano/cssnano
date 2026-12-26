@@ -169,4 +169,64 @@ describe('a merge transform that was split into options', () => {
       validate({ options: { merge: { rules: false } } })
     );
   });
+
+  test('throws for a zindex start index that is not an integer, since z-index takes only integers', () => {
+    assert.throws(
+      () =>
+        validate(
+          { options: { zindex: { startIndex: 1.5 } } },
+          'inline',
+          'advanced'
+        ),
+      {
+        message:
+          'Option "options.zindex.startIndex" must be a positive integer up to 2147483647.',
+      }
+    );
+  });
+
+  test('throws for a zindex start index of zero, which would tie with elements at z-index 0', () => {
+    assert.throws(
+      () =>
+        validate(
+          { options: { zindex: { startIndex: 0 } } },
+          'inline',
+          'advanced'
+        ),
+      {
+        message:
+          'Option "options.zindex.startIndex" must be a positive integer up to 2147483647.',
+      }
+    );
+  });
+
+  test('throws for a negative zindex start index, which would move layers below z-index 0', () => {
+    assert.throws(
+      () =>
+        validate(
+          { options: { zindex: { startIndex: -3 } } },
+          'inline',
+          'advanced'
+        ),
+      {
+        message:
+          'Option "options.zindex.startIndex" must be a positive integer up to 2147483647.',
+      }
+    );
+  });
+
+  test('throws for a zindex start index above the largest z-index browsers keep distinct', () => {
+    assert.throws(
+      () =>
+        validate(
+          { options: { zindex: { startIndex: 2147483648 } } },
+          'inline',
+          'advanced'
+        ),
+      {
+        message:
+          'Option "options.zindex.startIndex" must be a positive integer up to 2147483647.',
+      }
+    );
+  });
 });

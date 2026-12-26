@@ -103,3 +103,8 @@ test('an unrelated malformed block prevents all value transformations', async ()
   const result = await processor(root);
   assert.strictEqual(result.root.nodes[0].value, 'cubic-bezier(0,0,1,1), foo(');
 });
+
+test(
+  'should keep `steps(1.0,start)`, whose count is not an <integer>, instead of making it valid',
+  passthroughCSS('h1{animation-timing-function:steps(1.0,start)}')
+);

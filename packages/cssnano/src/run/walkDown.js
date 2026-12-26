@@ -121,12 +121,7 @@ class RecordWalk {
    */
   #walkContainer(index, context, parentContext) {
     const { kind } = this.#records.entry(index);
-    const bits = recordContextOf(
-      this.#records,
-      this.#context.tokenLists,
-      index,
-      context
-    );
+    const bits = recordContextOf(this.#records, index, context);
     let own = /** @type {BlockRecord | RuleRecord} */ (
       this.#records.entry(index)
     ).context;
@@ -209,7 +204,7 @@ class RecordWalk {
           this.#plans,
           records,
           this.#context,
-          statementContextOf(records, this.#context.tokenLists, entry, context),
+          statementContextOf(records, entry, context),
           entry
         );
         this.#noteNamespace(entry, prelude);

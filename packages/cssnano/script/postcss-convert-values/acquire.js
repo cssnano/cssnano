@@ -1,8 +1,10 @@
 /**
- * Builds data/zeroUnits.json from @webref/css: the properties where dropping
- * the unit of a zero would turn an ignored declaration into a valid one.
- * `script/acquire.js` writes it, and `pnpm test` checks that the committed
- * copy matches.
+ * Builds two files from @webref/css. data/zeroUnits.json lists the properties
+ * where dropping the unit of a zero would turn an ignored declaration into a
+ * valid one. data/integerOnly.json lists the properties and descriptors whose
+ * bare numbers must be integers.
+ * `script/acquire.js` writes them, and `pnpm test` checks that the committed
+ * copies match.
  */
 import {
   expectAll,
@@ -11,7 +13,7 @@ import {
   serializeJson,
 } from '../../../../util/webref/webref.js';
 import { reachableProductions } from '../../../../util/webref/webrefWalk.js';
-import { stripVendorPrefix } from '../../src/plugins/postcss-convert-values/lib/findReplacements.js';
+import { stripVendorPrefix } from '../../src/plugins/postcss-convert-values/lib/stripVendorPrefix.js';
 
 // A function written out in a grammar, such as `fit-content( <length> )`. Its
 // arguments say nothing about the value outside it, and the plugin handles
@@ -44,6 +46,34 @@ function keptUnits(types) {
 }
 
 /**
+ * @param {Set<string>} types the productions a grammar reaches
+ * @return {boolean}
+ */
+function takesOnlyIntegers(types) {
+  return types.has('integer') && !types.has('number');
+}
+
+/**
+ * The descriptors whose bare numbers must be integers. webref also lists the
+ * media features as descriptors of `@media`, but those are not declarations.
+ *
+ * @param {import('../../../../util/webref/webref.js').WebrefAtRule[]} atrules
+ * @param {Map<string, string>} grammars
+ * @return {string[]}
+ */
+function integerDescriptors(atrules, grammars) {
+  return atrules
+    .filter(({ name }) => name !== '@media')
+    .flatMap(({ descriptors = [] }) => descriptors)
+    .filter(({ syntax = '' }) =>
+      takesOnlyIntegers(
+        reachableProductions(grammars, outsideFunctions(syntax)).references
+      )
+    )
+    .map(({ name }) => name);
+}
+
+/**
  * @param {{ webref: any }} inputs
  * @return {{ files: Record<string, string>, summary: string }}
  */
@@ -58,6 +88,8 @@ export function acquire({ webref }) {
   const keepsZeroLength = new Set();
   /** @type {Set<string>} */
   const keepsZeroPercent = new Set();
+  /** @type {Set<string>} */
+  const integerOnly = new Set(integerDescriptors(webref.atrules, grammars));
 
   for (const { name, legacyAliasOf } of webref.properties) {
     const { references } = reachableProductions(
@@ -68,12 +100,16 @@ export function acquire({ webref }) {
     const lookupName = stripVendorPrefix(name);
     if (kept.length) keepsZeroLength.add(lookupName);
     if (kept.percentage) keepsZeroPercent.add(lookupName);
+    if (takesOnlyIntegers(references)) integerOnly.add(lookupName);
   }
 
   const data = {
     keepsZeroLength: [...keepsZeroLength].toSorted(),
     keepsZeroPercent: [...keepsZeroPercent].toSorted(),
   };
+  const integers = [...integerOnly].toSorted();
+  expectAll(integers, ['columns', 'order', 'pad', 'z-index'], 'integerOnly');
+  expectNone(integers, ['flex-grow', 'font-weight', 'opacity'], 'integerOnly');
   for (const [list, names] of Object.entries(data)) {
     expectAll(names, ['flex-grow'], list);
     expectNone(names, ['margin-top', 'transform'], list);
@@ -84,9 +120,12 @@ export function acquire({ webref }) {
     files: {
       'src/plugins/postcss-convert-values/data/zeroUnits.json':
         serializeJson(data),
+      'src/plugins/postcss-convert-values/data/integerOnly.json':
+        serializeJson(integers),
     },
     summary:
-      `${data.keepsZeroLength.length} properties keeping a zero length and ` +
-      `${data.keepsZeroPercent.length} keeping a zero percentage`,
+      `${data.keepsZeroLength.length} properties keeping a zero length, ` +
+      `${data.keepsZeroPercent.length} keeping a zero percentage and ` +
+      `${integers.length} names taking only integers`,
   };
 }

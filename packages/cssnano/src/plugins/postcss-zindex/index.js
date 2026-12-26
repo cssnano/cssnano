@@ -1,15 +1,23 @@
-import { TokenType } from '@csstools/css-tokenizer';
-import LayerCache from './lib/layerCache.js';
+import { NumberType, TokenType } from '@csstools/css-tokenizer';
+import cssnanoUtils from '#utils';
 import { isRecordAttached } from '../../run/symbolLists.js';
-import { declaredValue } from '../../ir/declaredText.js';
 import { writeValue } from '../../ir/valueEdits.js';
-import { identifierWithText, numeric } from '../../values/tokenConstructors.js';
+import { integer } from '../../values/tokenConstructors.js';
 
+const { asciiLowerCase, skipTrivia } = cssnanoUtils;
+
+/** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {ArenaIndex} from '../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {DeclarationRecord} from '../../ir/declarationRecord.js' */
 /** @import {RecordSymbolLists} from '../../run/symbolLists.js' */
 /** @import {RunContext} from '../../run/runContext.js' */
+
+/**
+ * The largest z-index browsers keep distinct: they store it as a signed 32-bit
+ * integer and clamp anything above.
+ */
+export const MAX_Z_INDEX = 2147483647;
 
 /**
  * @typedef {object} Options
@@ -19,7 +27,8 @@ import { identifierWithText, numeric } from '../../values/tokenConstructors.js';
 /**
  * Rebases the z-index values of the walk up's lists to small
  * integers that keep their order. Rebasing is only safe when every index is
- * a positive number, so one negative value leaves them all alone.
+ * a positive number, so one negative value leaves them all alone. So do more
+ * layers than fit below the largest z-index, which browsers would clamp together.
  *
  * @param {RecordSymbolLists} lists
  * @param {Options} options
@@ -29,61 +38,77 @@ import { identifierWithText, numeric } from '../../values/tokenConstructors.js';
  * @return {void}
  */
 export function zindexSymbols(lists, options, _remove, records, context) {
-  const { tokenLists } = context;
-  /** @type {ArenaIndex[]} */
-  const nodes = lists.zIndexDecls.filter(
-    (index) =>
-      isRecordAttached(records, index) &&
-      hasOneComponent(records, context, index)
+  /** @type {Map<ArenaIndex, number>} */
+  const layers = new Map();
+  for (const index of lists.zIndexDecls) {
+    if (!isRecordAttached(records, index)) continue;
+    const layer = integerOf(records, context, index);
+    if (layer === undefined || layer === 0) continue;
+    if (layer < 0) return;
+    // An integer this large may not be exact, so it cannot be ranked.
+    if (!Number.isSafeInteger(layer)) continue;
+    layers.set(index, layer);
+  }
+
+  const start = options.startIndex || 1;
+  const distinct = new Set(layers.values());
+  if (start + distinct.size - 1 > MAX_Z_INDEX) return;
+  const ranks = new Map(
+    [...distinct]
+      .toSorted((a, b) => a - b)
+      .map((layer, rank) => [layer, integer(start + rank)])
   );
-  /** @param {ArenaIndex} index */
-  const valueOf = (index) =>
-    declaredValue(
-      tokenLists,
-      /** @type {DeclarationRecord} */ (records.entry(index))
-    );
-  if (nodes.length === 0 || nodes.some((index) => valueOf(index)[0] === '-')) {
-    return;
-  }
-
-  const cache = new LayerCache();
-  for (const index of nodes) {
-    cache.addValue(valueOf(index));
-  }
-  cache.optimizeValues(options.startIndex || 1);
-
-  for (const index of nodes) {
+  for (const [index, layer] of layers) {
     writeValue(records, context, index, [
-      tokenOf(cache.getValue(valueOf(index)).toString()),
+      /** @type {CSSToken} */ (ranks.get(layer)),
     ]);
   }
 }
 
 /**
- * Whether the value is a single component. A value of several components is
- * invalid, and rewriting it to one number would make the declaration valid.
+ * The <integer> a declaration's value is, or undefined for any other value.
+ * A value such as `5.5`, `5px` or `1 2` is invalid, and rewriting it to an
+ * integer would make the declaration valid. A calc() of one number is valid:
+ * it rounds to the nearest integer, and a half rounds up.
  *
  * @param {BlockRecords} records
  * @param {RunContext} context
  * @param {ArenaIndex} index
- * @return {boolean}
+ * @return {number | undefined}
  */
-function hasOneComponent(records, context, index) {
+function integerOf(records, context, index) {
   const { valueList } = /** @type {DeclarationRecord} */ (records.entry(index));
-  let count = 0;
-  for (const [type] of context.tokenLists.get(valueList)) {
-    if (type !== TokenType.Whitespace && type !== TokenType.Comment) count++;
+  const list = context.tokenLists.get(valueList);
+  const first = skipTrivia(list, 0);
+  const token = list[first];
+  if (token === undefined) return undefined;
+  if (token[0] === TokenType.Number) {
+    return token[4].type === NumberType.Integer && endsAfter(list, first)
+      ? token[4].value
+      : undefined;
   }
-  return count === 1;
+  if (
+    token[0] !== TokenType.Function ||
+    asciiLowerCase(token[4].value) !== 'calc'
+  ) {
+    return undefined;
+  }
+  const inner = skipTrivia(list, first + 1);
+  const number = list[inner];
+  if (number?.[0] !== TokenType.Number) return undefined;
+  const close = skipTrivia(list, inner + 1);
+  return list[close]?.[0] === TokenType.CloseParen && endsAfter(list, close)
+    ? Math.round(number[4].value)
+    : undefined;
 }
 
 /**
- * The token of a z-index's new text: a number token for an integer, and an
- * identifier that keeps its text otherwise, such as `auto`.
+ * Whether only whitespace and comments follow a token.
  *
- * @param {string} text
- * @return {import('@csstools/css-tokenizer').CSSToken}
+ * @param {readonly CSSToken[]} list
+ * @param {number} index
+ * @return {boolean}
  */
-function tokenOf(text) {
-  return /^\d+$/v.test(text) ? numeric(text) : identifierWithText(text, text);
+function endsAfter(list, index) {
+  return skipTrivia(list, index + 1) >= list.length;
 }

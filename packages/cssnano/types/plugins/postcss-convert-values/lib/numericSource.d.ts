@@ -4,10 +4,10 @@ export type NumericSource = {
     raw: string;
     number: number;
     unit: string;
-    hasDecimal: boolean;
+    isInteger: boolean;
 };
 /** @typedef {ReturnType<typeof import('#utils').default.tokens>[number]} CSSToken */
-/** @typedef {{index: number, raw: string, number: number, unit: string, hasDecimal: boolean}} NumericSource */
+/** @typedef {{index: number, raw: string, number: number, unit: string, isInteger: boolean}} NumericSource */
 /**
  * Capture one numeric token as a source spelling. A dot after a number is not
  * part of it, as CSS reads `1.` and `1.em` as a number and a delim: those are

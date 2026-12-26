@@ -155,10 +155,10 @@ describe('@property initial-value', () => {
   );
 
   test(
-    `should strip the percentage from 0 for known non-percentage @property syntax`,
+    `should keep the invalid 0% of a known non-percentage @property syntax`,
     processCSS(
       `@property --number{syntax:'<number>';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number>';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number>';inherits:false;initial-value:0%;}`
     )
   );
 
@@ -211,10 +211,10 @@ describe('@property initial-value', () => {
   );
 
   test(
-    `should parse ident syntax components and strip percentage from 0 when percentage is not allowed`,
+    `should keep the invalid 0% of an @property whose syntax has only idents`,
     processCSS(
       `@property --size{syntax:'small | large';inherits:false;initial-value:0%;}`,
-      `@property --size{syntax:'small | large';inherits:false;initial-value:0;}`
+      `@property --size{syntax:'small | large';inherits:false;initial-value:0%;}`
     )
   );
 
@@ -227,66 +227,66 @@ describe('@property initial-value', () => {
   );
 
   test(
-    `should strip percentage from 0 in @property for optional multiplier <number>?`,
+    `should keep the invalid 0% in @property for optional multiplier <number>?`,
     processCSS(
       `@property --number{syntax:'<number>?';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number>?';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number>?';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for star multiplier <number>*`,
+    `should keep the invalid 0% in @property for star multiplier <number>*`,
     processCSS(
       `@property --number{syntax:'<number>*';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number>*';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number>*';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for bounded repetition <number>{1,3}`,
+    `should keep the invalid 0% in @property for bounded repetition <number>{1,3}`,
     processCSS(
       `@property --number{syntax:'<number>{1,3}';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number>{1,3}';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number>{1,3}';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for range restriction <number [0,10]>`,
+    `should keep the invalid 0% in @property for range restriction <number [0,10]>`,
     processCSS(
       `@property --number{syntax:'<number [0,10]>';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number [0,10]>';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number [0,10]>';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for grouped optional component [ <number> | <length> ]?`,
+    `should keep the invalid 0% in @property for grouped optional component [ <number> | <length> ]?`,
     processCSS(
       `@property --number{syntax:'[ <number> | <length> ]?';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'[ <number> | <length> ]?';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'[ <number> | <length> ]?';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for boolean combinator <number> || <length>`,
+    `should keep the invalid 0% in @property for boolean combinator <number> || <length>`,
     processCSS(
       `@property --number{syntax:'<number> || <length>';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number> || <length>';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number> || <length>';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for ampersand combinator <number> && <length>`,
+    `should keep the invalid 0% in @property for ampersand combinator <number> && <length>`,
     processCSS(
       `@property --number{syntax:'<number> && <length>';inherits:false;initial-value:0%;}`,
-      `@property --number{syntax:'<number> && <length>';inherits:false;initial-value:0;}`
+      `@property --number{syntax:'<number> && <length>';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for sequence <number> <length>`,
+    `should keep the invalid 0% in @property for sequence <number> <length>`,
     processCSS(
       `@property --number{syntax:'<number> <length>';inherits:false;initial-value:0% 10px;}`,
-      `@property --number{syntax:'<number> <length>';inherits:false;initial-value:0 10px;}`
+      `@property --number{syntax:'<number> <length>';inherits:false;initial-value:0% 10px;}`
     )
   );
 
@@ -299,55 +299,55 @@ describe('@property initial-value', () => {
   );
 
   test(
-    `should strip percentage from 0 in @property for nested group not allowing percentage [ [ <length> ] ]`,
+    `should keep the invalid 0% in @property for nested group not allowing percentage [ [ <length> ] ]`,
     processCSS(
       `@property --test{syntax:'[ [ <length> ] ]';inherits:false;initial-value:0%;}`,
-      `@property --test{syntax:'[ [ <length> ] ]';inherits:false;initial-value:0;}`
+      `@property --test{syntax:'[ [ <length> ] ]';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for exclamation multiplier <number>!`,
+    `should keep the invalid 0% in @property for exclamation multiplier <number>!`,
     processCSS(
       `@property --test{syntax:'<number>!';inherits:false;initial-value:0%;}`,
-      `@property --test{syntax:'<number>!';inherits:false;initial-value:0;}`
+      `@property --test{syntax:'<number>!';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for ident with multiplier small+`,
+    `should keep the invalid 0% in @property for ident with multiplier small+`,
     processCSS(
       `@property --test{syntax:'small+';inherits:false;initial-value:0%;}`,
-      `@property --test{syntax:'small+';inherits:false;initial-value:0;}`
+      `@property --test{syntax:'small+';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for ident with repetition small{1,3}`,
+    `should keep the invalid 0% in @property for ident with repetition small{1,3}`,
     processCSS(
       `@property --test{syntax:'small{1,3}';inherits:false;initial-value:0%;}`,
-      `@property --test{syntax:'small{1,3}';inherits:false;initial-value:0;}`
+      `@property --test{syntax:'small{1,3}';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property for group with repetition [ <number> ]{1,3}`,
+    `should keep the invalid 0% in @property for group with repetition [ <number> ]{1,3}`,
     processCSS(
       `@property --test{syntax:'[ <number> ]{1,3}';inherits:false;initial-value:0%;}`,
-      `@property --test{syntax:'[ <number> ]{1,3}';inherits:false;initial-value:0;}`
+      `@property --test{syntax:'[ <number> ]{1,3}';inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    `should strip percentage from 0 in @property with comments surrounding syntax string`,
+    `should keep the invalid 0% in @property with comments surrounding syntax string`,
     processCSS(
       `@property --test{syntax:/* a */ '<length>' /* b */;inherits:false;initial-value:0%;}`,
-      `@property --test{syntax:/* a */ '<length>' /* b */;inherits:false;initial-value:0;}`
+      `@property --test{syntax:/* a */ '<length>' /* b */;inherits:false;initial-value:0%;}`
     )
   );
 
   test(
-    'should reuse cached syntax evaluation for multiple initial-value declarations in @property',
+    'should not strip the percentage from 0 in either of two initial-value declarations in @property',
     processCSS(
       `@property --percent{syntax:'<percentage>';inherits:false;initial-value:0%;initial-value:0%;}`,
       `@property --percent{syntax:'<percentage>';inherits:false;initial-value:0%;initial-value:0%;}`
