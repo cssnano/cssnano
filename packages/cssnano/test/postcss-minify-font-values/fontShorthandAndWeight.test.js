@@ -109,6 +109,11 @@ describe('Font shorthand property', () => {
       'h1{font:16px Menlo,monospace}'
     )
   );
+
+  test(
+    'should keep an empty quoted font-family in the font shorthand because omitting it makes the declaration invalid',
+    passthroughCSS('h1{font:16px ""}')
+  );
 });
 
 describe('Font weight minification', () => {

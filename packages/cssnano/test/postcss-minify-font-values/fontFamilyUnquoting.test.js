@@ -208,4 +208,9 @@ describe('Font family escaping and special characters', () => {
       'h1{font-family:HW Impey \\ Bold}'
     )
   );
+
+  test(
+    'should keep an empty quoted font-family name because an unquoted family name requires at least one identifier',
+    passthroughCSS('h1{font-family:""}')
+  );
 });

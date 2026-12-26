@@ -225,6 +225,7 @@ function familyOf(segment, removeQuotes) {
   let family = collapseSpaces(segment);
   if (
     typeof raw === 'string' &&
+    raw.length > 0 &&
     token?.[0] === TokenType.String &&
     !token[1].includes('\\') &&
     removeQuotes &&
