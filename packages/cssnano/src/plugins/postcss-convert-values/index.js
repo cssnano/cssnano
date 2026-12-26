@@ -123,6 +123,13 @@ const keepsZeroLength = new Set([
   'box-flex',
 ]);
 
+const takesOnlyIntegers = new Set([
+  ...zeroUnits.integerOnly,
+  // -ms-flex-order and -webkit-box-ordinal-group, which webref does not define.
+  'flex-order',
+  'box-ordinal-group',
+]);
+
 /**
  * @param {string} property the lowercased property, without a vendor prefix
  * @param {Options} opts
@@ -156,6 +163,7 @@ function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
     keepZeroLength: keepsZeroLength.has(strippedProp) || isAtProperty,
     clampAlpha: !inKeyframes,
     isAlpha,
+    isInteger: takesOnlyIntegers.has(strippedProp),
     isFont: strippedProp === 'font',
     isCustomProperty: strippedProp.startsWith('--'),
   };

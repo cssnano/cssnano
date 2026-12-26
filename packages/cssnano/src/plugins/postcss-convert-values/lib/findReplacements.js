@@ -18,7 +18,7 @@ const { TokenType, asciiLowerCase, closeForOpening, decoded, lengthUnits } =
 /** @typedef {{precision?: false | number, transformCustomProperties?: boolean} & ConvertOptions} Options */
 /** @typedef {import('./convert.js').Spelling} Spelling */
 /** @typedef {ReturnType<typeof cssnanoUtils.tokens>[number]} CSSToken */
-/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, isFont: boolean, isCustomProperty: boolean}} ReplacementFlags */
+/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, isInteger: boolean, isFont: boolean, isCustomProperty: boolean}} ReplacementFlags */
 
 /**
  * @param {string} unit
@@ -45,6 +45,14 @@ function formatZero(
     return { representation: '0', unit: keepZeroLength ? unit : '' };
   }
   return { representation: '0', unit: '' };
+}
+
+/**
+ * @param {string} raw the source of a number without a unit
+ * @return {boolean}
+ */
+function writtenAsInteger(raw) {
+  return !raw.includes('.') && !raw.toLowerCase().includes('e');
 }
 
 /** @param {number} number @param {string} unit @param {string} raw @param {Options} opts @param {boolean} keepZeroPercent @param {boolean} keepZeroLength @param {boolean} hasDecimal @return {Spelling | undefined} the spelling, or undefined to keep the source */
@@ -89,9 +97,10 @@ function parseNumber(
   // integer may sit where only <integer> is allowed. Dimensions and numbers
   // already written as non-integers cannot.
   if (unit === '') {
-    const writtenAsInteger =
-      !raw.includes('.') && !raw.toLowerCase().includes('e');
-    return { representation: formatNumber(num, !writtenAsInteger), unit: '' };
+    return {
+      representation: formatNumber(num, !writtenAsInteger(raw)),
+      unit: '',
+    };
   }
   return convert(num, unit, opts);
 }
@@ -267,6 +276,11 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
   // declaration invalid. Clamping it or dropping a zero's unit would make it
   // valid, so it stays as written.
   if (isAlpha && source.unit !== '' && source.unit !== '%') return undefined;
+  // `1.0` and `1e0` are never an <integer>, so writing them as `1` would make
+  // an ignored declaration valid. A math function rounds its result instead.
+  if (flags.isInteger && frames.isTopLevel && !writtenAsInteger(source.raw)) {
+    return undefined;
+  }
   const currentKeepZeroPercent = frames.keepZeroPercent || isLineHeight;
   const currentKeepZeroLength = frames.keepZeroLength || isLineHeight;
 

@@ -12,6 +12,7 @@ export type ReplacementFlags = {
     keepZeroLength: boolean;
     clampAlpha: boolean;
     isAlpha: boolean;
+    isInteger: boolean;
     isFont: boolean;
     isCustomProperty: boolean;
 };

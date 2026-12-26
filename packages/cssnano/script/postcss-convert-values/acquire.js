@@ -1,6 +1,7 @@
 /**
  * Builds data/zeroUnits.json from @webref/css: the properties where dropping
- * the unit of a zero would turn an ignored declaration into a valid one.
+ * the unit of a zero would turn an ignored declaration into a valid one, and
+ * the ones where shortening `1.0` to `1` would.
  * `script/acquire.js` writes it, and `pnpm test` checks that the committed
  * copy matches.
  */
@@ -44,6 +45,20 @@ function keptUnits(types) {
 }
 
 /**
+ * @param {Set<string>} types the productions a property's grammar reaches
+ * @return {boolean} whether every number without a unit must be an <integer>;
+ *   a length also takes a unitless zero, which may be written `0.0`
+ */
+function takesOnlyIntegers(types) {
+  return (
+    types.has('integer') &&
+    !types.has('number') &&
+    !types.has('length') &&
+    !types.has('length-percentage')
+  );
+}
+
+/**
  * @param {{ webref: any }} inputs
  * @return {{ files: Record<string, string>, summary: string }}
  */
@@ -58,6 +73,8 @@ export function acquire({ webref }) {
   const keepsZeroLength = new Set();
   /** @type {Set<string>} */
   const keepsZeroPercent = new Set();
+  /** @type {Set<string>} */
+  const integerOnly = new Set();
 
   for (const { name, legacyAliasOf } of webref.properties) {
     const { references } = reachableProductions(
@@ -68,17 +85,28 @@ export function acquire({ webref }) {
     const lookupName = stripVendorPrefix(name);
     if (kept.length) keepsZeroLength.add(lookupName);
     if (kept.percentage) keepsZeroPercent.add(lookupName);
+    if (takesOnlyIntegers(references)) integerOnly.add(lookupName);
   }
 
   const data = {
     keepsZeroLength: [...keepsZeroLength].toSorted(),
     keepsZeroPercent: [...keepsZeroPercent].toSorted(),
+    integerOnly: [...integerOnly].toSorted(),
   };
-  for (const [list, names] of Object.entries(data)) {
-    expectAll(names, ['flex-grow'], list);
-    expectNone(names, ['margin-top', 'transform'], list);
+  for (const list of /** @type {const} */ ([
+    'keepsZeroLength',
+    'keepsZeroPercent',
+  ])) {
+    expectAll(data[list], ['flex-grow'], list);
+    expectNone(data[list], ['margin-top', 'transform'], list);
   }
   expectAll(data.keepsZeroPercent, ['border-top-width'], 'keepsZeroPercent');
+  expectAll(data.integerOnly, ['order', 'z-index'], 'integerOnly');
+  expectNone(
+    data.integerOnly,
+    ['columns', 'flex-grow', 'font-weight', 'opacity', 'tab-size'],
+    'integerOnly'
+  );
 
   return {
     files: {
@@ -86,7 +114,8 @@ export function acquire({ webref }) {
         serializeJson(data),
     },
     summary:
-      `${data.keepsZeroLength.length} properties keeping a zero length and ` +
-      `${data.keepsZeroPercent.length} keeping a zero percentage`,
+      `${data.keepsZeroLength.length} properties keeping a zero length, ` +
+      `${data.keepsZeroPercent.length} keeping a zero percentage and ` +
+      `${data.integerOnly.length} taking only integers`,
   };
 }
