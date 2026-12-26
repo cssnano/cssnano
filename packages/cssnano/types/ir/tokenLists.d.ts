@@ -1,14 +1,7 @@
-/** @import {CSSToken} from '@csstools/css-tokenizer' */
 import type { CSSToken } from '@csstools/css-tokenizer';
 export type TokenListId = number & {
     readonly brand: unique symbol;
 };
-/**
- * The index of a token list, which is the id of a selector whose tokens it
- * holds.
- *
- * @typedef {number & {readonly brand: unique symbol}} TokenListId
- */
 /**
  * The token lists of one run, each at its index. A selector's id is the index
  * of the list that spells it, so a list is found by its id. Lists are only
@@ -34,6 +27,11 @@ export declare class TokenLists {
      * @return {boolean} whether the text the list spells holds `/*`
      */
     holdsCommentStart(index: TokenListId): boolean;
+    /**
+     * @param {TokenListId} index an index that `push` returned
+     * @return {boolean} whether the list holds the `revert-rule` keyword
+     */
+    holdsRevertRule(index: TokenListId): boolean;
     /**
      * @param {TokenListId} index an index that `push` returned
      * @return {readonly CSSToken[]}

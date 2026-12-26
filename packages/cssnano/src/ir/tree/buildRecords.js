@@ -242,11 +242,11 @@ class RecordBuild {
       } else if (child.type === 'atrule' && child.nodes) {
         this.#fillBlock(container, child);
       } else if (child.type === 'decl') {
-        this.place(
-          container.index,
-          recordDeclaration(child, this.context),
-          child
-        );
+        const declaration = recordDeclaration(child, this.context);
+        this.place(container.index, declaration, child);
+        if (this.context.tokenLists.holdsRevertRule(declaration.valueList)) {
+          container.revertsRule = true;
+        }
       } else if (child.type === 'atrule') {
         this.#fillStatement(container, child);
       } else {

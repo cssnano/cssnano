@@ -26,3 +26,25 @@ test('textLength of an earlier list is unchanged by a later push', () => {
   lists.push(tokenize('a longer value'));
   assert.strictEqual(lists.textLength(first), '10px'.length);
 });
+
+test('holdsRevertRule of a list tells whether it holds the keyword', () => {
+  const lists = new TokenLists();
+  const values = {
+    'revert-rule': true,
+    'Revert-Rule': true,
+    'revert\\-rule': true,
+    'var(--x, revert-rule)': true,
+    'revert-layer': false,
+    'revert-rules': false,
+    '--revert-rule': false,
+    '"revert-rule"': false,
+    'revert-rule()': false,
+  };
+  for (const [value, expected] of Object.entries(values)) {
+    assert.strictEqual(
+      lists.holdsRevertRule(lists.push(tokenize(value))),
+      expected,
+      `holdsRevertRule for ${value}`
+    );
+  }
+});
