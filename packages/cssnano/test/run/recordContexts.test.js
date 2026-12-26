@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import postcss from 'postcss';
+import cssnano from '../../src/index.js';
+import defaultPreset from '../../src/presets/default.js';
 import { buildRecords } from '../../src/ir/tree/buildRecords.js';
 import { AT_RULE_BLOCK, RULE } from '../../src/ir/blockRecord.js';
 import { createRunContext } from '../../src/run/runContext.js';
@@ -184,4 +186,13 @@ describe('the record form of a container context', () => {
     );
     assert.deepEqual(record, node);
   });
+});
+
+test('an @property whose syntax nests brackets too deep to parse keeps the unit of 0%', async () => {
+  const syntax = `${'['.repeat(513)}<length>${']'.repeat(513)}`;
+  const css = `@property --a{syntax:"${syntax}";inherits:false;initial-value:0%}`;
+  const result = await cssnano({ preset: defaultPreset }).process(css, {
+    from: undefined,
+  });
+  assert.equal(result.css, css);
 });

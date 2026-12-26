@@ -25,6 +25,18 @@ const mathType = new URL(
 
 export const mutations = [
   {
+    name: 'drop the math nesting limit',
+    target: mathType,
+    find: 'if (this.#depth === MAX_NESTING_DEPTH) return undefined;',
+    replace: '',
+  },
+  {
+    name: 'never close a math argument list',
+    target: mathType,
+    find: '    this.#depth--;\n',
+    replace: '',
+  },
+  {
     name: 'accept a border value that specifies a component twice',
     target: parseWsc,
     find: 'if (width !== undefined) return null;',

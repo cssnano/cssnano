@@ -20,6 +20,9 @@ const constants = new Set(['e', 'pi', 'infinity', '-infinity', 'nan']);
 /* The rounding strategies that may lead the arguments of round(). */
 const roundingStrategies = new Set(['nearest', 'up', 'down', 'to-zero']);
 
+/** The parser recurses once per level; deeper input is one it cannot tell. */
+const MAX_NESTING_DEPTH = 512;
+
 /**
  * @typedef {object} MathFunction
  * @property {number} least the fewest arguments
@@ -102,6 +105,8 @@ class MathParser {
   #index;
   /** @type {number} the index just past the expression */
   #end;
+  /** How many argument lists are open. */
+  #depth = 0;
 
   /**
    * @param {readonly CSSToken[]} tokens
@@ -244,6 +249,20 @@ class MathParser {
    * arguments, up to the closing parenthesis
    */
   #arguments(least, most, loneNumber = false) {
+    if (this.#depth === MAX_NESTING_DEPTH) return undefined;
+    this.#depth++;
+    const type = this.#argumentList(least, most, loneNumber);
+    this.#depth--;
+    return type;
+  }
+
+  /**
+   * @param {number} least
+   * @param {number} most
+   * @param {boolean} loneNumber
+   * @return {MathType | undefined} what {@link MathParser.#arguments} returns
+   */
+  #argumentList(least, most, loneNumber) {
     let count = 0;
     /** @type {MathType | undefined} */
     let type;

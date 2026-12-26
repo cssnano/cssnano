@@ -191,16 +191,11 @@ function collectColorStops(input, structure, args, linear, conic) {
       directionEdit = lineDirectionEdit(input, parts);
     const end = colorEnd(input, structure, parts);
     const leading = input[parts[0]];
-    const color = asciiLowerCase(
-      input
-        .slice(parts[0], end + 1)
-        .map((token) => token[1])
-        .join('')
-    );
+    // A function's text is never looked up: it holds every level nested in it.
     const isColor =
-      isKnownColor(color) ||
-      (leading[0] === TokenType.Function &&
-        !positionFunctions.has(asciiLowerCase(decoded(leading))));
+      leading[0] === TokenType.Function
+        ? !positionFunctions.has(asciiLowerCase(decoded(leading)))
+        : isKnownColor(asciiLowerCase(leading[1]));
     const position = isColor ? parts.slice(1) : parts;
     if (
       !isColor &&

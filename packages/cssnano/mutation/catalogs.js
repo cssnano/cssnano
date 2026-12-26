@@ -209,6 +209,17 @@ export const catalogs = [
     test: true,
   },
   {
+    url: new URL('./ir/tree/mutation-catalog-nesting.js', import.meta.url),
+    test: true,
+  },
+  {
+    url: new URL(
+      './utils/mutation-catalog-syntax-percentage.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
     url: new URL('./values/mutation-catalog-buffer.js', import.meta.url),
     test: true,
   },

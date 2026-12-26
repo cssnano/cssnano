@@ -150,3 +150,19 @@ test('validateRadius rejects a calc() beside var() as one term', () => {
   const list = tokenize({ css: 'calc(1%) var(--x)' }).slice(0, -1);
   assert.equal(isValidLengthPercentage(list), false);
 });
+
+/** @param {number} depth */
+const parenthesized = (depth) => `${'('.repeat(depth)}1px${')'.repeat(depth)}`;
+
+test('types parentheses nested 512 deep', () => {
+  assert.equal(typeOf(parenthesized(512)), 'length');
+});
+
+test('cannot tell the type of parentheses nested 513 deep', () => {
+  assert.equal(typeOf(parenthesized(513)), undefined);
+});
+
+test('counts sibling parentheses from their common depth', () => {
+  const siblings = Array.from({ length: 1000 }, () => '(1px)').join(',');
+  assert.equal(typeOf(`min(${siblings})`), 'length');
+});

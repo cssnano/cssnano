@@ -30,6 +30,9 @@ import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
 /** @import {SelectorIds} from '../selectorIds.js' */
 const { asciiLowerCase, isAnonymousLayer, sourceValue } = cssnanoUtils;
 
+/** The walks recurse once per level; the limit keeps them within the call stack. */
+const MAX_NESTING_DEPTH = 512;
+
 /**
  * The name a record holds: the ASCII-folded name, except that `@CHARSET` keeps
  * its spelling. Browsers read an encoding only from the exact lowercase bytes,
@@ -188,6 +191,9 @@ export function buildRecords(root, context) {
 
 /** The records and the node table that one build fills in document order. */
 class RecordBuild {
+  /** The nesting level of the container being filled; the stylesheet's is 0. */
+  depth = 0;
+
   /**
    * @param {BlockRecords} records
    * @param {Root} root
@@ -220,8 +226,15 @@ class RecordBuild {
    * @param {BlockRecord | RuleRecord} container
    * @param {Container} node the container's node
    * @return {void}
+   * @throws {import('postcss').CssSyntaxError} past the nesting limit
    */
   fillChildren(container, node) {
+    if (this.depth > MAX_NESTING_DEPTH) {
+      throw node.error(
+        `Nesting exceeds the limit of ${MAX_NESTING_DEPTH} levels`
+      );
+    }
+    this.depth++;
     // A node a plugin emptied may have no child list, which holds no children.
     for (const child of /** @type {ChildNode[]} */ (node.nodes ?? [])) {
       if (child.type === 'rule') {
@@ -240,6 +253,7 @@ class RecordBuild {
         this.#fillComment(container, /** @type {Comment} */ (child));
       }
     }
+    this.depth--;
   }
 
   /**
