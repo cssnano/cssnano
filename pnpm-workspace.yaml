@@ -13,7 +13,7 @@ catalog:
   postcss: ^8.5.35
   '@webref/css': 8.8.4
   mdn-data: 2.39.0
-  '@colordx/core': ^7.6.0
+  '@colordx/core': ^7.6.1
   '@mdn/browser-compat-data': ^8.1.14
 
 minimumReleaseAgeExclude:
