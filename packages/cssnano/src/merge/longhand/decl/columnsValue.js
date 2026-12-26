@@ -1,6 +1,5 @@
 import cssnanoUtils from '#utils';
 import { hasHack } from '#stylehacks';
-import { longhandsOf } from '../../../ir/propertyTable.js';
 import { initialValues, cssWideKeywords } from '../../../ir/spec.js';
 import { isLengthValue } from '../lengthGrammar.js';
 import { isFunctionOfType, mathType } from '../mathType.js';
@@ -11,15 +10,12 @@ import { closingTokens } from '../valueComponents.js';
 const { TokenType, asciiLowerCase, closeForOpening } = cssnanoUtils;
 
 export const columns = 'columns';
-const columnProperties = ['column-width', 'column-count'];
+export const columnProperties = ['column-width', 'column-count'];
 /** Slot of each longhand in the parsed `columns` value. */
 export const columnSlots = new Map(
   columnProperties.map((name, slot) => [name, slot])
 );
 export const allColumnProps = new Set([columns, ...columnProperties]);
-const otherColumnProperties = new Set(
-  longhandsOf(columns).filter((p) => !allColumnProps.has(p))
-);
 const auto = /** @type {string} */ (initialValues.get(columnProperties[0]));
 
 /** The term being read, and the terms read before it. */
@@ -54,12 +50,11 @@ class TermScan {
 /**
  * @param {string} value
  * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} list the tokens of `value`
- * @return {{ value: string, hasTopLevelSlash: boolean, terms: { start: number, end: number, tokenCount: number, type: import('@csstools/css-tokenizer').TokenType, decoded: unknown }[] }}
+ * @return {{ value: string, terms: { start: number, end: number, tokenCount: number, type: import('@csstools/css-tokenizer').TokenType, decoded: unknown }[] }}
  */
 function tokenizeColumns(value, list) {
   const scan = new TermScan();
   let depth = 0;
-  let hasTopLevelSlash = false;
 
   for (const token of list) {
     const tokenType = token[0];
@@ -75,9 +70,6 @@ function tokenizeColumns(value, list) {
       );
       scan.decoded = token[4];
     }
-    if (depth === 0 && tokenType === TokenType.Delim && token[1] === '/') {
-      hasTopLevelSlash = true;
-    }
     scan.tokenCount++;
     scan.end = token[3] + 1;
     if (closeForOpening(tokenType) !== undefined) {
@@ -89,7 +81,7 @@ function tokenizeColumns(value, list) {
   scan.close();
   const { terms } = scan;
 
-  return { value, hasTopLevelSlash, terms };
+  return { value, terms };
 }
 
 /**
@@ -222,19 +214,6 @@ export function parseColumns(parsed, roles = termRoles(parsed)) {
   );
 }
 
-/**
- * Check if a declaration sets column properties beyond column-width/count.
- * The `columns: <width> / <height>` form sets column-height via top-level slash.
- * The shorthand resets column-wrap but cannot set it.
- *
- * @param {DeclarationItem} declaration
- * @return {boolean}
- */
-export const setsOtherColumnProperty = (declaration) =>
-  otherColumnProperties.has(asciiLowerCase(declaration.prop)) ||
-  (asciiLowerCase(declaration.prop) === columns &&
-    parsedValue(declaration).hasTopLevelSlash);
-
 /* A count is an integer, which a calculation of a number rounds to. */
 const widthTypes = /** @type {const} */ (['length']);
 const countTypes = /** @type {const} */ (['number']);
@@ -287,7 +266,6 @@ export function isValidColumns(d) {
   const parsed = parsedValue(d);
   const roles = termRoles(parsed);
   if (parseColumns(parsed, roles)) return true;
-  if (parsed.hasTopLevelSlash) return true;
 
   if (parsed.terms.length === 1) {
     const val = asciiLowerCase(

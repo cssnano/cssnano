@@ -1,11 +1,13 @@
 /**
  * Builds src/ir/data/properties.json and the property groups the tests use as
- * a reference from @webref/css. The shorthand structure comes from the freshly
- * built longhands.json, so the two data sets always agree.
- * `script/acquire.js` writes them, and `pnpm test` checks that the committed
- * copies match.
+ * a reference from @webref/css. The property table covers everything that the
+ * freshly built longhands.json lists, and may hold more. `script/acquire.js`
+ * writes them, and `pnpm test` checks that the committed copies match.
  */
-import { correctProperties } from './lib/webrefCorrections.js';
+import {
+  correctProperties,
+  referencedLonghands,
+} from './lib/webrefCorrections.js';
 import {
   buildProperties,
   buildPropertyGroups,
@@ -30,12 +32,16 @@ export function acquire({ webref, longhands }) {
   });
   const groups = buildPropertyGroups(properties);
   validate(groups);
+  const derived = Array.from(
+    referencedLonghands(webref.properties),
+    ([shorthand, names]) => `${shorthand} (${names.join(', ')})`
+  );
 
   return {
     files: {
       'src/ir/data/properties.json': serializeProperties(entries),
       'script/ir/lib/propertyGroups.json': serializePropertyGroups(groups),
     },
-    summary: `${Object.keys(entries).length} properties`,
+    summary: `${Object.keys(entries).length} properties; longhands derived from grammar: ${derived.join(', ')}`,
   };
 }

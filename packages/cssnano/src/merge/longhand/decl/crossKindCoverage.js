@@ -63,15 +63,23 @@ function coversEveryCell(
  * `writing-mode` and `direction`, since flow-relative and physical properties
  * alias each other. A later declaration does not count when the earlier is
  * its fallback, or when some target understands the earlier but not the later.
+ * A blocked shorthand stays, because the sides do not cover what else it resets.
  *
  * @param {BlockDeclarations} list
  * @param {readonly number[]} lane - one importance lane of a group in source
  * order; barriers that belong to no family are skipped
  * @param {import('../targetSupport.js').BoxSupport} support
+ * @param {ReadonlySet<string>} blocked the shorthands whose other resets matter
  * @param {ReadonlySet<string>} features the features every target supports
  * @return {void}
  */
-export function discardDeadDeclarations(list, lane, support, features) {
+export function discardDeadDeclarations(
+  list,
+  lane,
+  support,
+  blocked,
+  features
+) {
   const plain = new Uint8Array(cellCount);
   /* Per cell, the later declarations that may cover it, each followed by its
    * property so the check looks neither up. */
@@ -94,15 +102,17 @@ export function discardDeadDeclarations(list, lane, support, features) {
     )
       continue;
     const { cells } = property;
-    const isCovered = coversEveryCell(
-      list,
-      position,
-      property,
-      plain,
-      others,
-      support,
-      features
-    );
+    const isCovered =
+      !blocked.has(property.name) &&
+      coversEveryCell(
+        list,
+        position,
+        property,
+        plain,
+        others,
+        support,
+        features
+      );
     if (isCovered) {
       list.remove(position);
     } else if (

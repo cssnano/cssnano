@@ -90,10 +90,11 @@ function hasInvalid(list, decls) {
  * @param {BlockDeclarations} list
  * @param {BoxDeclarations} box
  * @param {import('../targetSupport.js').BoxSupport} support
+ * @param {ReadonlySet<string>} blocked the shorthands no merge may write or drop
  * @param {ReadonlySet<string>} features the features every target supports
  * @return {void}
  */
-export function reduceBox(list, box, support, features) {
+export function reduceBox(list, box, support, blocked, features) {
   const { group, decls, lanes } = box;
 
   if (decls.length === 0 || hasInvalid(list, decls)) return;
@@ -101,7 +102,7 @@ export function reduceBox(list, box, support, features) {
   discardOverriddenInLanes(list, lanes, features, group.properties);
   if (box.flow) {
     for (const lane of lanes) {
-      discardDeadDeclarations(list, lane, support, features);
+      discardDeadDeclarations(list, lane, support, blocked, features);
     }
   }
 
@@ -131,7 +132,8 @@ export function reduceBox(list, box, support, features) {
         group.physical,
         laneDecls,
         lane,
-        support.supportsAll(group.physical.shorthand),
+        support.supportsAll(group.physical.shorthand) &&
+          !blocked.has(group.physical.shorthand),
         features
       );
     }
@@ -142,7 +144,7 @@ export function reduceBox(list, box, support, features) {
         family,
         laneDecls,
         lane,
-        support.supportsAll(family.shorthand),
+        support.supportsAll(family.shorthand) && !blocked.has(family.shorthand),
         features
       );
     }

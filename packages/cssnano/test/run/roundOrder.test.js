@@ -72,12 +72,12 @@ const AFTER_MERGE = [
   'rawCache',
 ];
 
-test('an overridden @keyframes that sets column-height does not stop column-width and column-count joining in a later rule', async () => {
+test('an overridden @keyframes that sets column-height stops column-width and column-count joining, since the guard reads the stylesheet as built', async () => {
   assert.equal(
     await run(
       '@keyframes k{from{column-height:1px}}@keyframes k{to{color:red}}b{column-width:1px;column-count:2}'
     ),
-    '@keyframes k{to{color:red}}b{columns:1px 2}'
+    '@keyframes k{to{color:red}}b{column-width:1px;column-count:2}'
   );
 });
 

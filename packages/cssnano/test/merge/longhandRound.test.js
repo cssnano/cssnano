@@ -30,7 +30,8 @@ function setUp(css) {
     support.placeShorthands,
     support.boxSupport,
     support.pairShorthands,
-    run
+    run,
+    records
   );
   return { root, records, nodes, run, round };
 }
@@ -75,14 +76,6 @@ test('a rule with only a nested rule is left byte-identical by its own round cal
   assert.equal(textOf(setup), css);
 });
 
-test('a round call on a rule with only a nested rule gathers no column rule', () => {
-  const setup = setUp('a{b{column-width:10px;column-count:2}}');
-  const outer = setup.records.links.firstChild(setup.records.root.index);
-  setup.round.first(setup.records, outer);
-  assert.equal(setup.round.columnRules.length, 0);
-  assert.equal(setup.round.otherColumnBlocks.length, 0);
-});
-
 test('a column-width and column-count pair without a column-height set elsewhere is reduced by the two rounds', () => {
   const setup = setUp('a{column-width:10px;column-count:2}');
   canonicalizeRecords(setup.records, setup.round);
@@ -102,35 +95,6 @@ test('a column-width and column-count pair with a column-height set elsewhere is
     textOf(setup),
     'a{columns:10px/2}b{column-width:10px;column-count:2}'
   );
-});
-
-test('the second round gathers no column rule or column block', () => {
-  const setup = setUp('a{columns:10px/2;column-width:10px;column-count:2}');
-  canonicalizeRecords(setup.records, setup.round);
-  eachBlock(setup.records, setup.records.root.index, (entry) =>
-    setup.round.second(setup.records, entry)
-  );
-  assert.equal(setup.round.columnRules.length, 0);
-  assert.equal(setup.round.otherColumnBlocks.length, 0);
-});
-
-test('after the first round, the round holds no column rule or column block', () => {
-  const setup = setUp('a{columns:10px/2}b{column-width:10px;column-count:2}');
-  canonicalizeRecords(setup.records, setup.round);
-  assert.equal(setup.round.columnRules.length, 0);
-  assert.equal(setup.round.otherColumnBlocks.length, 0);
-});
-
-test('the first round keeps setsOtherColumn true when a column-height is set elsewhere', () => {
-  const setup = setUp('a{columns:10px/2}b{column-width:10px;column-count:2}');
-  canonicalizeRecords(setup.records, setup.round);
-  assert.equal(setup.round.setsOtherColumn, true);
-});
-
-test('the first round keeps setsOtherColumn false when no column-height is set', () => {
-  const setup = setUp('a{column-width:10px;column-count:2}');
-  canonicalizeRecords(setup.records, setup.round);
-  assert.equal(setup.round.setsOtherColumn, false);
 });
 
 // The guards of the second round's skip condition. Each sheet's nested rule or
@@ -183,7 +147,7 @@ test('a merge that removes a nested rule with a declaration joins the longhand r
   );
 });
 
-test('the second round leaves the stamp of each block that the first round and finishColumns left alone', () => {
+test('the second round leaves the stamp of each block that the first round left alone', () => {
   // The first round edits `a`; `b`, `c`, `d`, `e` and `f` are left alone, with
   // a column pair with and without a column-height set elsewhere.
   const setup = setUp(

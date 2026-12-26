@@ -27,19 +27,19 @@ import { reduceColumns } from './decl/columns.js';
  *   families: Map<FamilyDeclarations['family'], FamilyDeclarations> | null,
  * }} state
  * @param {LonghandRound} context
- * @param {boolean} columnsDeferred whether the round is the first, which defers its column rules
  * @return {void}
  */
-export function reduceClassifiedContainer(
-  block,
-  state,
-  context,
-  columnsDeferred
-) {
+export function reduceClassifiedContainer(block, state, context) {
   const { list } = block;
   if (state.boxes) {
     for (const box of state.boxes.values()) {
-      reduceBox(list, box, context.boxSupport, context.features);
+      reduceBox(
+        list,
+        box,
+        context.boxSupport,
+        context.blockedShorthands,
+        context.features
+      );
     }
   }
   if (state.borderRadiusDecls.length) {
@@ -55,6 +55,7 @@ export function reduceClassifiedContainer(
       list,
       state.borderDeclarations,
       state.hasForeignBorder,
+      context.blockedShorthands.has('border'),
       context.features
     );
   }
@@ -68,20 +69,13 @@ export function reduceClassifiedContainer(
     }
   }
   if (state.columnDecls.length) {
-    if (columnsDeferred) {
-      context.columnRules.push({
-        block,
-        positions: state.columnDecls,
-        lanes: state.columnLanes,
-      });
-    } else if (!context.setsOtherColumn) {
-      reduceColumns(
-        list,
-        state.columnDecls,
-        state.columnLanes,
-        context.features
-      );
-    }
+    reduceColumns(
+      list,
+      state.columnDecls,
+      state.columnLanes,
+      context.features,
+      !context.blockedShorthands.has('columns')
+    );
   }
 }
 

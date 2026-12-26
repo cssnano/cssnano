@@ -114,7 +114,7 @@ export function reduceBoxRuns(rule, name, support = defaultSupport) {
       const box = boxDeclarations(group, run, list);
       if (box.decls.length === 0) continue;
       if (box.flow.size === 0) box.flow = null;
-      reduceBox(list, box, support, longstandingFeatures);
+      reduceBox(list, box, support, new Set(), longstandingFeatures);
     }
   });
 }
@@ -171,7 +171,7 @@ export function reduceBorderRuns(rule) {
     reduceFamilyRuns(
       list,
       (p) => allPhysicalBorderProperties.has(list.at(p).prop.toLowerCase()),
-      (decls) => reduceBorder(list, decls, foreign, longstandingFeatures)
+      (decls) => reduceBorder(list, decls, foreign, false, longstandingFeatures)
     );
   });
 }
@@ -194,7 +194,8 @@ export function secondRoundOfText(css, browsers) {
     support.placeShorthands,
     support.boxSupport,
     support.pairShorthands,
-    run
+    run,
+    records
   );
   canonicalizeRecords(records, context);
   writeBack(records, nodes, run.tokenLists);

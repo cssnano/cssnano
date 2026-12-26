@@ -6,7 +6,7 @@ import type { RunContext } from '../run/runContext.js';
 export type RecordTransform = (records: BlockRecords, browsers: readonly string[], context: RunContext) => void;
 export type MergeRunner = {
     support: (browsers: readonly string[]) => ReturnType<typeof targetSupportOf>;
-    round: (support: ReturnType<typeof targetSupportOf>, context: RunContext) => LonghandRound | undefined;
+    round: (support: ReturnType<typeof targetSupportOf>, context: RunContext, records: BlockRecords) => LonghandRound | undefined;
     merge: (records: BlockRecords, browsers: readonly string[], context: RunContext, options: {
         rules?: boolean;
     }) => void;

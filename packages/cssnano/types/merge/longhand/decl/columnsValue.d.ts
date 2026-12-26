@@ -1,16 +1,16 @@
 import type { DeclarationItem } from '../blockDeclarations.js';
 export declare const columns = "columns";
+export declare const columnProperties: string[];
 /** Slot of each longhand in the parsed `columns` value. */
 export declare const columnSlots: Map<string, number>;
 export declare const allColumnProps: Set<string>;
 /**
  * @param {string} value
  * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} list the tokens of `value`
- * @return {{ value: string, hasTopLevelSlash: boolean, terms: { start: number, end: number, tokenCount: number, type: import('@csstools/css-tokenizer').TokenType, decoded: unknown }[] }}
+ * @return {{ value: string, terms: { start: number, end: number, tokenCount: number, type: import('@csstools/css-tokenizer').TokenType, decoded: unknown }[] }}
  */
 declare function tokenizeColumns(value: string, list: readonly import('@csstools/css-tokenizer').CSSToken[]): {
     value: string;
-    hasTopLevelSlash: boolean;
     terms: {
         start: number;
         end: number;
@@ -44,15 +44,6 @@ export declare function normalize([w, c]: [string, string]): string;
  * @return {[string, string] | undefined}
  */
 export declare function parseColumns(parsed: ReturnType<typeof tokenizeColumns>, roles?: ('width' | 'count' | 'initial' | undefined)[]): [string, string] | undefined;
-/**
- * Check if a declaration sets column properties beyond column-width/count.
- * The `columns: <width> / <height>` form sets column-height via top-level slash.
- * The shorthand resets column-wrap but cannot set it.
- *
- * @param {DeclarationItem} declaration
- * @return {boolean}
- */
-export declare const setsOtherColumnProperty: (declaration: DeclarationItem) => boolean;
 /**
  * @param {DeclarationItem} d
  * @return {boolean}

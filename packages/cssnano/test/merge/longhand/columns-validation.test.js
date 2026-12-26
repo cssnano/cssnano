@@ -314,10 +314,9 @@ test(
 );
 
 test(
-  'keeps the merge of column longhands before a two-term var() columns value, because a substitution is typed at computed-value time',
-  processCSS(
-    'a{column-width:10px;column-count:2;columns:var(--x) var(--y)}',
-    'a{columns:10px 2;columns:var(--x) var(--y)}'
+  'keeps column longhands before a two-term var() columns value, which can set column-height and so blocks a merged columns',
+  passthroughCSS(
+    'a{column-width:10px;column-count:2;columns:var(--x) var(--y)}'
   )
 );
 

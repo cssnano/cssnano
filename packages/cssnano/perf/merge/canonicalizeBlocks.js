@@ -30,7 +30,7 @@ function roundOf(css) {
   const { records, nodes } = buildRecords(root, run);
   canonicalizeRecords(
     records,
-    new LonghandRound(placeShorthands, boxSupport, pairShorthands, run)
+    new LonghandRound(placeShorthands, boxSupport, pairShorthands, run, records)
   );
   writeBack(records, nodes, run.tokenLists);
   return root.toString();

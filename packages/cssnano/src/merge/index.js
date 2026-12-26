@@ -20,7 +20,7 @@ import { isBoolean } from '../optionGuards.js';
  *
  * @typedef {{
  *   support: (browsers: readonly string[]) => ReturnType<typeof targetSupportOf>,
- *   round: (support: ReturnType<typeof targetSupportOf>, context: RunContext) => LonghandRound | undefined,
+ *   round: (support: ReturnType<typeof targetSupportOf>, context: RunContext, records: BlockRecords) => LonghandRound | undefined,
  *   merge: (records: BlockRecords, browsers: readonly string[], context: RunContext, options: {rules?: boolean}) => void,
  * }} MergeRunner
  */
@@ -30,14 +30,16 @@ import { isBoolean } from '../optionGuards.js';
  *
  * @param {ReturnType<typeof targetSupportOf>} support
  * @param {RunContext} context
+ * @param {BlockRecords} records the run's records as built
  * @return {LonghandRound}
  */
-function roundOf(support, context) {
+function roundOf(support, context, records) {
   return new LonghandRound(
     support.placeShorthands,
     support.boxSupport,
     support.pairShorthands,
-    context
+    context,
+    records
   );
 }
 
@@ -76,8 +78,10 @@ export const mergeRunner = Object.freeze({
 export function transformRunner(...names) {
   return Object.freeze({
     support: targetSupportOf,
-    round: (support, context) =>
-      names.includes('mergeLonghand') ? roundOf(support, context) : undefined,
+    round: (support, context, records) =>
+      names.includes('mergeLonghand')
+        ? roundOf(support, context, records)
+        : undefined,
     merge: (records, browsers, context) => {
       for (const [name, transform] of NAMED_MERGE_STEPS) {
         if (names.includes(name)) transform(records, browsers, context);

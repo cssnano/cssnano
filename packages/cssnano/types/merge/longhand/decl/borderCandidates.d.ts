@@ -32,6 +32,7 @@ export declare function generateCandidates(state: SegmentState, lane: boolean, l
  * @param {Set<number>} touched
  * @param {boolean} lane
  * @param {number[]} segment
+ * @param {boolean} keepBorder whether a `border` must stay for its other resets
  * @return {{ cand: (typeof candidates)[0], repList: number[], removable: number[], diff: number, size: number, fallbacks: Set<number> } | null}
  */
 export declare function selectBestCandidate(list: BlockDeclarations, candidates: {
@@ -43,7 +44,7 @@ export declare function selectBestCandidate(list: BlockDeclarations, candidates:
     mask: number;
     resetIndex?: number;
     coveredCells: Set<number>;
-}[], cellHistory: Set<number>[], fallbacks: Set<number>, touched: Set<number>, lane: boolean, segment: number[]): {
+}[], cellHistory: Set<number>[], fallbacks: Set<number>, touched: Set<number>, lane: boolean, segment: number[], keepBorder: boolean): {
     cand: (typeof candidates)[0];
     repList: number[];
     removable: number[];

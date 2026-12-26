@@ -68,7 +68,7 @@ export const writingModes = [
  * @return {BoxFamily}
  */
 function createFamily(group, name, kind, owner) {
-  const { longhands } = shorthand(name);
+  const longhands = shorthand(name);
   // `inset` names its physical longhands after the bare sides.
   const prefix = kind === 'physical' && group === 'inset' ? '' : `${group}-`;
   return {

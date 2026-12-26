@@ -46,7 +46,8 @@ function mergedRecords(css) {
     support.placeShorthands,
     support.boxSupport,
     support.pairShorthands,
-    context
+    context,
+    records
   );
   canonicalizeRecords(records, longhand);
   discardDuplicates(records, browsers, context);

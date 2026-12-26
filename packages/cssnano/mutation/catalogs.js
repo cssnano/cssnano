@@ -154,6 +154,13 @@ export const catalogs = [
     test: true,
   },
   {
+    url: new URL(
+      './merge/longhand/mutation-catalog-shorthand-resets.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
     url: new URL('./merge/duplicates/mutation-catalog.js', import.meta.url),
     suites: duplicatesSuites,
     test: true,

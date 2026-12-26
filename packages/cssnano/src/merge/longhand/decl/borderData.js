@@ -8,9 +8,7 @@ export const sides = spec.sides;
 /** @param {string[]} parts */
 const borderProperty = (...parts) => `border-${parts.join('-')}`;
 const physicalBorderShorthands = spec.sides.map((side) => borderProperty(side));
-export const allSidesBorderShorthands = new Set(
-  spec.shorthand('border').longhands
-);
+export const allSidesBorderShorthands = new Set(spec.shorthand('border'));
 
 /** @type {string[]} */
 const physicalDirectionalProperties = [];

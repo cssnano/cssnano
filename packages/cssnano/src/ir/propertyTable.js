@@ -144,6 +144,15 @@ export class PropertyNames {
   #keys = new Map();
 
   /**
+   * The keys of every property the run has seen.
+   *
+   * @return {Iterable<PropertyKeys>}
+   */
+  seen() {
+    return this.#keys.values();
+  }
+
+  /**
    * The keys of a property name, built on its first use in the run.
    *
    * @param {string} prop

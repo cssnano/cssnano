@@ -165,3 +165,47 @@ describe('unified border reduction', () => {
     )
   );
 });
+
+/* `border` also resets border-image, which the component shorthands do not, so
+ * dropping it would let a border-image from another matching rule apply. */
+describe('a border whose components are all overridden', () => {
+  const overridden =
+    'border:0;border-color:red;border-style:solid;border-width:1px 2px';
+
+  for (const css of [
+    '.a{border-image-source:url(x)}',
+    '.a{border-image:url(x) 30}',
+    '.a{-webkit-border-image:url(x) 30}',
+    '.a{border:inherit}',
+    '.a{border:var(--b)}',
+    '.a{border:--line()}',
+    '.a{border:\\69nherit}',
+    '.a{all:inherit}',
+  ]) {
+    test(
+      `stays beside ${css}, which can set border-image`,
+      passthroughCSS(`${css}.b{${overridden}}`)
+    );
+  }
+
+  test(
+    'stays before a later rule that sets border-image',
+    passthroughCSS(`.b{${overridden}}.a{border-image:url(x) 30}`)
+  );
+
+  test(
+    'is dropped when nothing sets border-image',
+    processCSS(
+      `.a{border-radius:1px}.b{${overridden}}`,
+      '.a{border-radius:1px}.b{border-color:red;border-style:solid;border-width:1px 2px}'
+    )
+  );
+
+  test(
+    'still merges into a border beside border-image',
+    processCSS(
+      '.a{border-image:url(x) 30}.b{border:1px solid red;border-color:blue}',
+      '.a{border-image:url(x) 30}.b{border:1px solid blue}'
+    )
+  );
+});

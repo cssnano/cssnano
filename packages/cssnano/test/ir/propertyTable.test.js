@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import data from '../../script/ir/lib/propertyGroups.json' with { type: 'json' };
 import { isConflictingProp } from '../../script/ir/lib/propertyRelations.js';
 import { conflicts } from '../../script/ir/lib/tableConflicts.js';
-import { setsLonghands } from '../../src/ir/spec.js';
-import { PropertyNames } from '../../src/ir/propertyTable.js';
+import longhandsData from '../../src/ir/data/longhands.json' with { type: 'json' };
+import { longhandsSetBy } from '../../script/ir/lib/webrefProperties.js';
+import { longhandsOf, PropertyNames } from '../../src/ir/propertyTable.js';
 
 // Every property the webref data names, plus its aliases.
 const known = [
   ...new Set([...data.properties, ...Object.keys(data.aliases)]),
 ].toSorted();
+
+const setsLonghands = longhandsSetBy(longhandsData.shorthands);
 
 // The family tables' own answer: two names conflict when the longhands they
 // set intersect. Independent of the group and alias data the relation uses.
@@ -137,4 +140,46 @@ test('a property table gives a vendor-prefixed name and its standard name differ
 test('a property table gives each distinct name a different id', () => {
   const names = new PropertyNames();
   assert.notStrictEqual(names.keysOf('color').id, names.keysOf('margin').id);
+});
+
+test('border sets the border-image longhands it resets without naming them', () => {
+  const border = new Set(longhandsOf('border'));
+
+  for (const property of [
+    'border-image-source',
+    'border-image-slice',
+    'border-image-width',
+    'border-image-outset',
+    'border-image-repeat',
+  ]) {
+    assert.ok(
+      border.has(property),
+      `border resets ${property}, so a declaration cannot move past one`
+    );
+  }
+});
+
+test('a physical box shorthand sets no flow-relative longhand because flow-relative properties only alias the physical ones', () => {
+  assert.deepEqual(
+    new Set(longhandsOf('scroll-padding')),
+    new Set([
+      'scroll-padding-top',
+      'scroll-padding-right',
+      'scroll-padding-bottom',
+      'scroll-padding-left',
+    ])
+  );
+  assert.ok(!longhandsOf('inset').some((name) => name.includes('-block')));
+  assert.ok(!longhandsOf('inset').some((name) => name.includes('-inline')));
+});
+
+test('an axis shorthand sets its start and end longhands', () => {
+  assert.deepEqual(
+    new Set(longhandsOf('margin-block')),
+    new Set(['margin-block-start', 'margin-block-end'])
+  );
+  assert.deepEqual(
+    new Set(longhandsOf('inset-inline')),
+    new Set(['inset-inline-start', 'inset-inline-end'])
+  );
 });

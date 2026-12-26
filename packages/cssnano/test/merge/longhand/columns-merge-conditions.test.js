@@ -300,3 +300,55 @@ describe('newer syntax a browser may reject', () => {
     processCSS('a{column-width:10px;columns:2 10px}', 'a{columns:10px 2}')
   );
 });
+
+describe('columns values that can set column-height or column-wrap', () => {
+  for (const value of [
+    'columns:var(--x)',
+    'columns:inherit',
+    'columns:--c()',
+    'all:inherit',
+    'all:var(--x)',
+  ]) {
+    test(
+      `should not merge longhands beside ${value}`,
+      passthroughCSS(`h1{${value}}h2{column-width:10em;column-count:2}`)
+    );
+  }
+
+  for (const value of ['columns:initial', 'all:unset']) {
+    test(
+      `should merge longhands beside ${value}, which only resets`,
+      processCSS(
+        `h1{${value}}h2{column-width:10em;column-count:2}`,
+        `h1{${value}}h2{columns:10em 2}`
+      )
+    );
+  }
+});
+
+describe('columns values with a slash or a substitution', () => {
+  test(
+    'should merge longhands beside a columns whose slash and var() are inside calc(), which cannot set column-height',
+    processCSS(
+      'h1{columns:calc(var(--x)/2) 3}h2{column-width:10em;column-count:2}',
+      'h1{columns:calc(var(--x)/2) 3}h2{columns:10em 2}'
+    )
+  );
+
+  test(
+    'should not merge longhands beside a var() that follows a function, since it can set column-height',
+    passthroughCSS(
+      'h1{columns:calc(1px)var(--x)}h2{column-width:10em;column-count:2}'
+    )
+  );
+
+  test(
+    'should keep a column-width before an invalid columns value with a slash, which browsers ignore',
+    passthroughCSS('a{column-width:10px;columns:2/foo}')
+  );
+
+  test(
+    'should keep a columns before one with a column-height, which older browsers ignore',
+    passthroughCSS('a{columns:2;columns:2/5px}')
+  );
+});
