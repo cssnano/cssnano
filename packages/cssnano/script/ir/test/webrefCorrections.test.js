@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  addMissingResets,
-  correctProperties,
-} from '../lib/webrefCorrections.js';
+import { correctProperties } from '../lib/webrefCorrections.js';
 
 const upstream = [
+  {
+    name: 'columns',
+    longhands: ['column-width', 'column-count', 'column-height'],
+  },
   { name: 'event-trigger' },
   { name: 'inset-top', longhands: ['top'] },
   { name: 'inset-right', longhands: ['top'] },
@@ -56,17 +57,11 @@ test('correctProperties adds the longhands of a shorthand webref lists without a
   );
 });
 
-test('addMissingResets adds column-wrap to the resets of columns', () => {
-  assert.deepStrictEqual(
-    addMissingResets([{ name: 'columns' }, { name: 'color' }]),
-    [{ name: 'columns', resetLonghands: ['column-wrap'] }, { name: 'color' }]
+test('correctProperties rejects a shorthand whose resets webref has completed', () => {
+  const fixed = upstream.map((property) =>
+    property.name === 'columns'
+      ? { ...property, resetLonghands: ['column-wrap'] }
+      : property
   );
-});
-
-test('addMissingResets rejects a shorthand whose resets webref has completed', () => {
-  assert.throws(
-    () =>
-      addMissingResets([{ name: 'columns', resetLonghands: ['column-wrap'] }]),
-    /webref changed columns;/v
-  );
+  assert.throws(() => correctProperties(fixed), /webref changed columns;/v);
 });

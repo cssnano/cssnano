@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import { serializeJson } from '../../../../../util/webref/webref.js';
 import bcd from '@mdn/browser-compat-data' with { type: 'json' };
 
-import { addMissingResets } from '../../ir/lib/webrefCorrections.js';
 import { buildLonghands, serialize, validate } from './lib/webrefLonghands.js';
 import {
   buildShorthandIdentities,
@@ -57,10 +56,7 @@ const DATA = 'src/merge/longhand/data';
  * @return {{ files: Record<string, string>, summary: string }}
  */
 export function acquire({ webref }) {
-  const data = buildLonghands({
-    ...webref,
-    properties: addMissingResets(webref.properties),
-  });
+  const data = buildLonghands(webref);
   validate(data);
   const identities = buildShorthandIdentities(webref);
   validateShorthandIdentities(identities);

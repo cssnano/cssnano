@@ -1,6 +1,7 @@
 import cssnanoUtils from '#utils';
 import { hasHack } from '#stylehacks';
-import { shorthand, initialValues, cssWideKeywords } from '../../../ir/spec.js';
+import { longhandsOf } from '../../../ir/propertyTable.js';
+import { initialValues, cssWideKeywords } from '../../../ir/spec.js';
 import { isLengthValue } from '../lengthGrammar.js';
 import { isFunctionOfType, mathType } from '../mathType.js';
 import { closingTokens } from '../valueComponents.js';
@@ -16,9 +17,8 @@ export const columnSlots = new Map(
   columnProperties.map((name, slot) => [name, slot])
 );
 export const allColumnProps = new Set([columns, ...columnProperties]);
-const { longhands, resets } = shorthand(columns);
 const otherColumnProperties = new Set(
-  [...longhands, ...resets].filter((p) => !allColumnProps.has(p))
+  longhandsOf(columns).filter((p) => !allColumnProps.has(p))
 );
 const auto = /** @type {string} */ (initialValues.get(columnProperties[0]));
 

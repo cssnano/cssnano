@@ -150,7 +150,7 @@
     },
     "columns": {
       "longhands": ["column-width", "column-count", "column-height"],
-      "resets": ["column-wrap"]
+      "resets": []
     }
   },
   "boxGroups": {

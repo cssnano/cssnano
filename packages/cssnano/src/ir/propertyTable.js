@@ -53,12 +53,12 @@ export function resolveProperty(name) {
 }
 
 /**
- * The longhands a known property sets. A longhand sets only itself.
+ * The longhands a known property sets or resets. A longhand sets only itself.
  *
  * @param {string} name
  * @return {string[]}
  */
-function longhandsOf(name) {
+export function longhandsOf(name) {
   return entries.get(name)?.writes ?? [name];
 }
 
