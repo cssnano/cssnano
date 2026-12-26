@@ -239,12 +239,18 @@ const catalogUrl = (path) => new URL(path, import.meta.url);
 // `--all`.
 //
 // A group is what one command judges: each run names its catalogs, the check
-// that judges them and whether unkilled mutants fail it. The fuzz oracles
-// leave some mutants unkilled by design; the selector writers must lose all.
+// that judges them and whether unkilled mutants fail it. The unit tests must
+// kill every rule mutant. The oracle group measures what the fuzzers can see,
+// so it is not part of the gate.
 const mergeRules = {
+  check: 'test',
+  allowUnkilled: false,
+  catalogs: [catalogUrl('./merge/rules/mutation-catalog.js')],
+};
+const mergeRulesOracle = {
   check: 'oracle',
   allowUnkilled: true,
-  catalogs: [catalogUrl('./merge/rules/mutation-catalog.js')],
+  catalogs: mergeRules.catalogs,
 };
 const mergeDuplicates = {
   check: 'oracle',
@@ -286,6 +292,7 @@ const mergeLinks = {
 
 export const groups = {
   'merge-rules': [mergeRules],
+  'merge-rules-oracle': [mergeRulesOracle],
   'merge-duplicates': [mergeDuplicates],
   'merge-selector-writers': [mergeSelectorWriters],
   'merge-cache': [mergeCache],
