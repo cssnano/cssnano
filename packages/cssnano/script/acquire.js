@@ -18,10 +18,10 @@ import { acquire as acquireProperties } from './ir/acquire.js';
 import { acquire as acquireColormin } from './postcss-colormin/acquire.js';
 import { acquire as acquireConvertValues } from './postcss-convert-values/acquire.js';
 import { acquire as acquireMergeIdents } from './postcss-merge-idents/acquire.js';
-import { acquire as acquireFontValues } from './postcss-minify-font-values/acquire.js';
 import { acquire as acquireOrderedValues } from './postcss-ordered-values/acquire.js';
 import { acquire as acquireReduceIdents } from './postcss-reduce-idents/acquire.js';
 import { acquire as acquireReduceInitial } from './postcss-reduce-initial/acquire.js';
+import { acquire as acquireValues } from './values/acquire.js';
 
 export const packageRoot = join(import.meta.dirname, '..');
 
@@ -43,7 +43,7 @@ export async function acquireAll() {
     acquireColormin({ webref }),
     acquireConvertValues({ webref }),
     acquireMergeIdents({ webref }),
-    acquireFontValues({ webref }),
+    acquireValues({ webref }),
     acquireOrderedValues({ webref }),
     acquireReduceIdents({ webref }),
     acquireReduceInitial(),

@@ -12,7 +12,7 @@ import {
   placeUnlinked,
   recordsOf,
 } from './liveRecords.js';
-import { remove, takePlaceOf } from '../../../src/ir/treeEdits.js';
+import { removeUnchecked, takePlaceOf } from '../../../src/ir/treeEdits.js';
 import { adopt, moveRule, substitute } from '../../../src/ir/arenaEdits.js';
 import { RuleRecord } from '../../../src/ir/ruleRecord.js';
 import { TokenLists } from '../../../src/ir/tokenLists.js';
@@ -146,12 +146,12 @@ test('adopt should append the children of the source to the target and leave the
   );
 });
 
-test('remove should unlink a rule and leave its block count one less', () => {
+test('removeUnchecked should unlink a rule and leave its block count one less', () => {
   const { root, state } = setup('@media print{a{color:red}b{width:1px}}');
   const [media] = /** @type {Container[]} */ (root.nodes);
   const [a] = /** @type {Rule[]} */ (/** @type {Container} */ (media).nodes);
   const rule = ruleRecordOf(state.records, a);
-  remove(state.records, rule.index);
+  removeUnchecked(state.records, rule.index);
   assert.equal(state.records.links.parentOf(rule.index), -1);
   assert.equal(
     state.records.links.childCount(blockRecordOf(state.records, media).index),
@@ -159,11 +159,11 @@ test('remove should unlink a rule and leave its block count one less', () => {
   );
 });
 
-test('remove should unlink a block and leave its container count one less', () => {
+test('removeUnchecked should unlink a block and leave its container count one less', () => {
   const { root, state } = setup('@media print{a{color:red}}b{width:1px}');
   const [media] = /** @type {Container[]} */ (root.nodes);
   const block = blockRecordOf(state.records, media);
-  remove(state.records, block.index);
+  removeUnchecked(state.records, block.index);
   assert.equal(state.records.links.parentOf(block.index), -1);
   assert.equal(state.records.links.childCount(state.records.root.index), 1);
 });
@@ -219,7 +219,7 @@ test("substitute should print a removed head's whitespace before a replacement t
   const css = printedAfter(
     '\n\na{color:red}\n b{width:1px}\n  c{top:0}',
     (state, [a, b, c]) => {
-      remove(state.records, a);
+      removeUnchecked(state.records, a);
       substitute(state.records, b, [c, b]);
     }
   );

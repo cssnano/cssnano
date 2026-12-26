@@ -54,10 +54,10 @@ describe('invalid value handling', () => {
     passthroughCSS('a{margin-left:1px;margin-left:rgb(0 0 0)}')
   );
 
-  /* `revert-rule` is defined in the CSS spec but no browser implements it,
-   * so the declaration counts as invalid and earlier declarations remain in effect. */
+  /* Some default targets lack `revert-rule`, so they drop the declaration
+   * and the earlier one remains in effect. */
   test(
-    'should not let a CSS-wide keyword no browser ships override the one before it',
+    'should not let a CSS-wide keyword some targets lack override the one before it',
     passthroughCSS('a{padding-top:1px;padding:revert-rule}')
   );
 

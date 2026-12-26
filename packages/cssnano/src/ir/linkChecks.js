@@ -1,4 +1,5 @@
 import { isRuleOrAtRuleKind, RULE } from './blockRecord.js';
+import { separatesDependentRuns } from './independence.js';
 
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {ArenaIndex} from './blockRecord.js' */
@@ -8,10 +9,11 @@ const PLAIN_RULE =
   'a rule or an at-rule is linked into a rule that holds no rules';
 const NOT_REACHED = 'a rule is read that the root does not reach';
 const LINKED_TWICE = 'an entry is linked while it stands in a chain';
+const JOINS_RUNS = 'a removal joins two runs of declarations that stay apart';
 
 /**
- * The checks of the arena's links. Each one only reads and throws, so the
- * arena calls it under checks and production never runs it.
+ * The checks of the arena's links. Each one only throws, and returns at once
+ * unless the run checks consistency, so production never does its work.
  */
 
 /**
@@ -50,6 +52,20 @@ export function assertCanLink(records, block, index) {
   if (records.links.parentOf(index) !== -1) throw new Error(LINKED_TWICE);
   assertReachesRoot(records, block);
   assertCanHold(records, block, index);
+}
+
+/**
+ * Under checks, throws when removing the entry at `index` would put two runs of
+ * declarations, which its container keeps apart, into one rule.
+ *
+ * @param {BlockRecords} records
+ * @param {ArenaIndex} index a linked entry
+ * @return {void}
+ * @throws {Error} under checks, when the removal joins runs that stay apart
+ */
+export function assertJoinsNoRuns(records, index) {
+  if (!records.consistencyChecks) return;
+  if (separatesDependentRuns(records, index)) throw new Error(JOINS_RUNS);
 }
 
 /**

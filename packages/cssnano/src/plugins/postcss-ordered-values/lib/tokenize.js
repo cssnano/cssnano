@@ -1,5 +1,5 @@
 import cssnanoUtils from '#utils';
-import cssWideKeywords from '../rules/cssWideKeywords.json' with { type: 'json' };
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { comma, whitespace } from '../../../values/punctuationTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -218,7 +218,7 @@ function argumentTokens(arguments_) {
 }
 
 /* `default` is reserved for custom identifiers although it is not CSS-wide. */
-const reservedIdentKeywords = new Set([...cssWideKeywords.keywords, 'default']);
+const reservedIdentKeywords = new Set([...cssWideKeywords, 'default']);
 
 /**
  * Fills one slot per term in a `slot1 || slot2 || ...` grammar. Returns `null`

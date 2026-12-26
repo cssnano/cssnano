@@ -1,7 +1,8 @@
 import type { BlockRecords } from './blockRecords.js';
+import type { ArenaIndex } from './blockRecord.js';
 /**
- * The checks of the arena's links. Each one only reads and throws, so the
- * arena calls it under checks and production never runs it.
+ * The checks of the arena's links. Each one only throws, and returns at once
+ * unless the run checks consistency, so production never does its work.
  */
 /**
  * Under checks, walks `parentOf` up from `index` and throws when the walk stops
@@ -25,4 +26,14 @@ export declare function assertReached(records: BlockRecords, index: number): voi
  * @throws {Error} under checks, when the link would lose the entry or leave it in two chains
  */
 export declare function assertCanLink(records: BlockRecords, block: number, index: number): void;
+/**
+ * Under checks, throws when removing the entry at `index` would put two runs of
+ * declarations, which its container keeps apart, into one rule.
+ *
+ * @param {BlockRecords} records
+ * @param {ArenaIndex} index a linked entry
+ * @return {void}
+ * @throws {Error} under checks, when the removal joins runs that stay apart
+ */
+export declare function assertJoinsNoRuns(records: BlockRecords, index: ArenaIndex): void;
 //# sourceMappingURL=linkChecks.d.ts.map

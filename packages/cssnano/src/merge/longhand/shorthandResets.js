@@ -1,7 +1,7 @@
 import cssnanoUtils from '#utils';
 import { DECLARATION } from '../../ir/blockRecord.js';
 import { longhandsOf } from '../../ir/propertyTable.js';
-import { cssWideKeywords } from '../../ir/spec.js';
+import { cssWideKeywords } from '../../values/cssWideKeywords.js';
 import { alignmentFamilies } from './decl/alignmentForms.js';
 import { cellProperties } from './decl/borderData.js';
 import { boxGroups } from './decl/boxGroups.js';

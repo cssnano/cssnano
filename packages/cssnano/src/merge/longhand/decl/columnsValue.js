@@ -1,6 +1,7 @@
 import cssnanoUtils from '#utils';
 import { hasHack } from '#stylehacks';
-import { initialValues, cssWideKeywords } from '../../../ir/spec.js';
+import { initialValues } from '../../../ir/spec.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { isLengthValue } from '../lengthGrammar.js';
 import { isFunctionOfType, mathType } from '../mathType.js';
 import { closingTokens } from '../valueComponents.js';

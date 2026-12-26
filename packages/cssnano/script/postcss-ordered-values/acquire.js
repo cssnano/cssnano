@@ -4,11 +4,6 @@
  * committed copies match.
  */
 import {
-  buildCssWideKeywords,
-  serialize as serializeCssWideKeywords,
-  validate as validateCssWideKeywords,
-} from '../../../../util/webref/cssWideKeywords.js';
-import {
   buildEasingFunctions,
   serialize as serializeEasingFunctions,
   validate as validateEasingFunctions,
@@ -26,8 +21,6 @@ import {
 export function acquire({ webref }) {
   const easing = buildEasingFunctions(webref);
   validateEasingFunctions(easing);
-  const cssWide = buildCssWideKeywords(webref);
-  validateCssWideKeywords(cssWide);
   const keywordGroups = buildKeywordGroups(webref);
   validateKeywordGroups(keywordGroups);
 
@@ -35,14 +28,11 @@ export function acquire({ webref }) {
     files: {
       'src/plugins/postcss-ordered-values/rules/easingFunctions.json':
         serializeEasingFunctions(easing),
-      'src/plugins/postcss-ordered-values/rules/cssWideKeywords.json':
-        serializeCssWideKeywords(cssWide),
       'src/plugins/postcss-ordered-values/rules/keywordGroups.json':
         serializeKeywordGroups(keywordGroups),
     },
     summary:
-      `${easing.functions.length} easing functions, ` +
-      `${cssWide.keywords.length} CSS-wide keywords and ` +
+      `${easing.functions.length} easing functions and ` +
       `${Object.keys(keywordGroups).length} keyword group lists`,
   };
 }

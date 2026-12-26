@@ -5,16 +5,6 @@ import { expectAll } from '../../../../../util/webref/webref.js';
  */
 
 /** @type {string[]} */
-const CSS_WIDE_KEYWORD_EXPECTATIONS = [
-  'inherit',
-  'initial',
-  'revert',
-  'revert-layer',
-  'revert-rule',
-  'unset',
-];
-
-/** @type {string[]} */
 const KEYFRAMES_SHORTHAND_KEYWORD_EXPECTATIONS = [
   'alternate',
   'alternate-reverse',
@@ -63,11 +53,6 @@ const COUNTER_STYLE_KEYWORD_EXPECTATIONS = [
  * @return {void}
  */
 export function validate(data) {
-  expectAll(
-    data.cssWideKeywords,
-    CSS_WIDE_KEYWORD_EXPECTATIONS,
-    'the CSS-wide keywords'
-  );
   expectAll(
     data.keyframes.shorthandKeywords,
     KEYFRAMES_SHORTHAND_KEYWORD_EXPECTATIONS,

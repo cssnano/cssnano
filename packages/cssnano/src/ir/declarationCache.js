@@ -1,20 +1,25 @@
 import { DECLARATION } from './blockRecord.js';
 import { PropertyWrites } from './propertyWrites.js';
+import { Effects } from './independence.js';
 
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {ArenaIndex} from './blockRecord.js' */
 /** @import {DeclarationRecord} from './declarationRecord.js' */
+/** @import {TokenLists} from './tokenLists.js' */
 
 const STALE_KEYS =
   'declaration keys of a rule record are out of step with its chain';
 const STALE_WRITES =
   'the writes of a rule record are out of step with its declarations';
+const STALE_EFFECTS =
+  'the effects of a rule record are out of step with its declarations';
 
 /**
  * @typedef {object} RuleDeclarationKeys
  * @property {readonly ArenaIndex[]} kept the indices of the declarations of the rule, in order
  * @property {ReadonlySet<number>} keySet the ids of the declarations
  * @property {PropertyWrites | undefined} writes the writes of `kept`, numbered by position; undefined until a caller asks
+ * @property {Effects | undefined} effects what `kept` sets and rolls back; undefined until a caller asks, and then `writes` is its writes
  */
 
 /** @typedef {RuleDeclarationKeys & {writes: PropertyWrites}} ReceivingDeclarations */
@@ -49,9 +54,16 @@ export class DeclarationCache {
   /** @type {boolean} whether a cached answer is compared with a fresh walk, fixed at construction */
   #checks;
 
-  /** @param {boolean} consistencyChecks */
-  constructor(consistencyChecks) {
+  /** @type {TokenLists} the run's token lists, which the values of the declarations name */
+  #tokenLists;
+
+  /**
+   * @param {boolean} consistencyChecks
+   * @param {TokenLists} tokenLists
+   */
+  constructor(consistencyChecks, tokenLists) {
     this.#checks = consistencyChecks;
+    this.#tokenLists = tokenLists;
   }
 
   /** @type {RebuildCounts} the rebuilds each reader ran */
@@ -107,6 +119,26 @@ export class DeclarationCache {
   }
 
   /**
+   * What the declarations of the container at `index` set and roll back, built
+   * on first asking. Its writes become those of the entry. Under checks,
+   * effects already built are compared with a fresh build.
+   *
+   * @param {BlockRecords} records the arena that holds the container's children
+   * @param {ArenaIndex} index an index that the arena gave
+   * @return {Effects}
+   */
+  effectsOf(records, index) {
+    const entry = this.#refresh(records, index, this.#rebuilds.keys);
+    if (entry.effects === undefined) {
+      entry.effects = effectsOfKept(records, this.#tokenLists, entry.kept);
+      entry.writes = entry.effects.writes;
+    } else if (this.#checks) {
+      assertEffectsFresh(records, this.#tokenLists, entry);
+    }
+    return entry.effects;
+  }
+
+  /**
    * Rebuilds the entry of `index` when it is stale, and checks it under
    * consistency checks. Both readers go through here, so this is the only
    * freshness test and the only rebuild.
@@ -135,7 +167,12 @@ export class DeclarationCache {
           keySet.add(item.id);
         }
       }
-      this.#entries[index] = { kept, keySet, writes: undefined };
+      this.#entries[index] = {
+        kept,
+        keySet,
+        writes: undefined,
+        effects: undefined,
+      };
       this.#builtAt[index] = stamp;
     } else if (this.#checks) {
       assertKeysFresh(
@@ -166,13 +203,13 @@ export class DeclarationCache {
       /** @type {ArenaIndex} */ (declaration.index)
     );
     /** @type {Set<number>} */ (entry.keySet).add(declaration.id);
-    if (entry.writes)
-      entry.writes.record(declaration.keys, entry.kept.length - 1);
+    if (entry.effects) entry.effects.add(this.#tokenLists, declaration);
+    else entry.writes?.record(declaration.keys, entry.kept.length - 1);
     this.#builtAt[index] = after;
   }
 }
 
-/** @typedef {Pick<DeclarationCache, 'keysOf' | 'receivingOf' | 'rebuilds'>} DeclarationCacheReader */
+/** @typedef {Pick<DeclarationCache, 'keysOf' | 'receivingOf' | 'effectsOf' | 'rebuilds'>} DeclarationCacheReader */
 
 /**
  * The declarations of the rule at `index`, in chain order. The entry is the
@@ -227,6 +264,25 @@ function writesOfKept(records, kept) {
 }
 
 /**
+ * The effects of the declarations `kept` names, added in one pass.
+ *
+ * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
+ * @param {readonly ArenaIndex[]} kept
+ * @return {Effects}
+ */
+function effectsOfKept(records, tokenLists, kept) {
+  const effects = new Effects();
+  for (const index of kept) {
+    effects.add(
+      tokenLists,
+      /** @type {DeclarationRecord} */ (records.entry(index))
+    );
+  }
+  return effects;
+}
+
+/**
  * Under consistency checks, throws when the kept indices differ from the
  * declarations the chain holds, in order, or when the ids differ from theirs.
  *
@@ -272,6 +328,29 @@ function assertWritesFresh(records, entry) {
     const { keys } = /** @type {DeclarationRecord} */ (records.entry(index));
     if (writes.lastConflict(keys) !== fresh.lastConflict(keys)) {
       throw new Error(STALE_WRITES);
+    }
+  }
+}
+
+/**
+ * Under consistency checks, throws when the effects of an entry differ from a
+ * fresh build: in the writes, the rollbacks or whether it is dependent.
+ *
+ * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
+ * @param {RuleDeclarationKeys} entry an entry whose effects are built
+ * @return {void}
+ * @throws {Error} when the effects are out of step with the declarations
+ */
+function assertEffectsFresh(records, tokenLists, entry) {
+  assertWritesFresh(records, entry);
+  const fresh = effectsOfKept(records, tokenLists, entry.kept);
+  const effects = /** @type {Effects} */ (entry.effects);
+  if (effects.dependent !== fresh.dependent) throw new Error(STALE_EFFECTS);
+  for (const index of entry.kept) {
+    const { keys } = /** @type {DeclarationRecord} */ (records.entry(index));
+    if (effects.rollsBack(keys) !== fresh.rollsBack(keys)) {
+      throw new Error(STALE_EFFECTS);
     }
   }
 }

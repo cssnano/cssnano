@@ -25,6 +25,10 @@ test('requires keyword support for revert-layer', () => {
   assert.deepEqual(requires('Revert-Layer'), new Set(['keyword:revert-layer']));
 });
 
+test('requires keyword support for revert-rule', () => {
+  assert.deepEqual(requires('Revert-Rule'), new Set(['keyword:revert-rule']));
+});
+
 test('requires alpha hex support for a four-digit hex colour', () => {
   assert.deepEqual(requires('#ffff'), new Set(['hex-alpha']));
 });

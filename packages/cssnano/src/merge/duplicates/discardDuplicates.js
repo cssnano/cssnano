@@ -5,12 +5,17 @@ import {
   CONDITIONAL_GROUP,
   DECLARATION,
   IMPORT,
-  isRuleOrAtRuleKind,
   LAYER,
   RULE,
   STYLESHEET,
 } from '../../ir/blockRecord.js';
-import { remove } from '../../ir/treeEdits.js';
+import { removeUnchecked } from '../../ir/treeEdits.js';
+import { declarationsOf } from '../../ir/blockChildren.js';
+import {
+  dependentDeclarations,
+  keepsRunsApart,
+  separatesRuns,
+} from '../../ir/independence.js';
 import { commentId, containerId, statementId } from '../../ir/structuralIds.js';
 
 /** @import {BlockRecord, NodeEntry} from '../../ir/blockRecord.js' */
@@ -19,6 +24,7 @@ import { commentId, containerId, statementId } from '../../ir/structuralIds.js';
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {RunContext} from '../../run/runContext.js' */
 /** @import {DeclarationKeys} from '../../ir/declarationKey.js' */
+/** @import {TokenLists} from '../../ir/tokenLists.js' */
 
 // The entry was removed; a kept entry returns its structural id, or 0 when no
 // ancestor needs one.
@@ -37,18 +43,11 @@ const REMOVED = -1;
 /**
  * @typedef {{
  *   records: BlockRecords,
+ *   tokenLists: TokenLists,
  *   keys: DeclarationKeys,
  *   layered: Set<number>,
  * }} Run
  */
-
-/**
- * @param {BlockRecord | RuleRecord | NodeEntry | DeclarationRecord} entry
- * @return {boolean} whether the entry is a rule or an at-rule
- */
-function isRuleOrAtRule(entry) {
-  return isRuleOrAtRuleKind(entry.kind);
-}
 
 /**
  * Whether a container keeps anything but ordinary comments.
@@ -73,6 +72,23 @@ function hasContent(run, container) {
 }
 
 /**
+ * The declarations of a container that a rollback ties to the rest of it. Such
+ * a copy is neither dropped nor taken as the reason to drop another.
+ *
+ * @param {Run} run
+ * @param {BlockRecord | RuleRecord} container
+ * @return {Set<DeclarationRecord> | null} null when there is none
+ */
+function tiedDeclarations({ records, tokenLists }, container) {
+  return keepsRunsApart(records, container.index)
+    ? dependentDeclarations(
+        tokenLists,
+        declarationsOf(records, container.index)
+      )
+    : null;
+}
+
+/**
  * @param {Scope} scope
  * @param {number} context the context of a block, which names its scope
  * @return {Scope}
@@ -88,34 +104,45 @@ function childScope(scope, context) {
 }
 
 /**
- * Dedupes the entries of a container, back to front, against the scope of the
- * container. Each entry is read before it is handled, so a removal is safe.
+ * Dedupes the entries of a container, back to front. Each entry is read before
+ * it is handled, so a removal is safe. A rule has no scope of its own yet, so
+ * one is made for its first nested entry.
  *
  * @param {Run} run
  * @param {BlockRecord | RuleRecord} container
- * @param {Scope} scope
+ * @param {Scope | undefined} scope the scope of the container; none for a rule
  * @param {boolean} wantIds whether an ancestor needs the ids of the kept entries
+ * @param {Set<number>} [declIds] the ids of the declarations to dedupe against, in place of those of the scope
  * @return {number[] | undefined} the ids of the kept entries, back to front, when `wantIds`
  */
-function dedupeEntries(run, container, scope, wantIds) {
+function dedupeEntries(run, container, scope, wantIds, declIds) {
   const { records } = run;
   const { links } = records;
   /** @type {number[] | undefined} */
   const ids = wantIds ? [] : undefined;
   /** @type {Set<number> | undefined} */
   let seenAtRules;
+  const tied = tiedDeclarations(run, container);
+  const apart = tied !== null;
+  let inner = scope;
   for (let index = links.lastChild(container.index); index !== -1;) {
     const prev = links.prevSibling(index);
     const entry = records.entry(index);
+    const separates = apart && separatesRuns(records, index);
     let id;
     if (entry.kind === DECLARATION) {
-      id = dedupeDeclaration(run, entry, scope);
+      id = dedupeDeclaration(run, entry, tied, declIds, inner);
     } else if (entry.kind === RULE) {
-      id = dedupeRule(run, entry, scope, wantIds);
+      id = dedupeRule(run, entry, (inner ??= {}), wantIds, separates);
     } else if (entry.kind === STYLESHEET || entry.kind === AT_RULE_BLOCK) {
-      id = dedupeBlock(run, entry, scope, (seenAtRules ??= new Set()), wantIds);
-    } else if (entry.kind === COMMENT || entry.kind === AT_RULE_STATEMENT) {
-      id = dedupeNode(run, entry, (seenAtRules ??= new Set()), wantIds);
+      seenAtRules ??= new Set();
+      inner ??= {};
+      id = dedupeBlock(run, entry, inner, seenAtRules, wantIds, separates);
+    } else if (entry.kind === COMMENT) {
+      id = wantIds ? commentId(run.keys, entry.text) : 0;
+    } else if (entry.kind === AT_RULE_STATEMENT) {
+      seenAtRules ??= new Set();
+      id = dedupeStatement(run, entry, seenAtRules, wantIds, separates);
     }
     if (ids && id !== undefined && id !== REMOVED) ids.push(id);
     index = prev;
@@ -124,16 +151,22 @@ function dedupeEntries(run, container, scope, wantIds) {
 }
 
 /**
+ * A declaration that a rollback ties to its container stays, and hides no
+ * other copy.
+ *
  * @param {Run} run
  * @param {DeclarationRecord} entry
- * @param {Scope} scope
+ * @param {Set<DeclarationRecord> | null} tied
+ * @param {Set<number> | undefined} declIds the ids to dedupe against, in place of those of the scope
+ * @param {Scope | undefined} scope the scope of the container, when it has no `declIds`
  * @return {number} the declaration's id, or REMOVED
  */
-function dedupeDeclaration(run, entry, scope) {
+function dedupeDeclaration(run, entry, tied, declIds, scope) {
   const { id } = entry;
-  const seen = (scope.decls ??= new Set());
+  if (tied?.has(entry)) return id;
+  const seen = declIds ?? (/** @type {Scope} */ (scope).decls ??= new Set());
   if (seen.has(id)) {
-    remove(run.records, entry.index);
+    removeUnchecked(run.records, entry.index);
     return REMOVED;
   }
   seen.add(id);
@@ -141,19 +174,17 @@ function dedupeDeclaration(run, entry, scope) {
 }
 
 /**
- * A rule first dedupes its declarations against the rules of its selector in
- * the scope. Then, when it nests, it dedupes its children against a scope of
- * its own, and a rule that nests nothing after that is plain.
+ * A rule dedupes its declarations against the rules of its selector in the
+ * scope, and its nested entries against a scope of its own.
  *
  * @param {Run} run
  * @param {RuleRecord} rule
  * @param {Scope} scope
  * @param {boolean} wantIds
+ * @param {boolean} separates whether the rule separates runs that must stay apart
  * @return {number}
  */
-function dedupeRule(run, rule, scope, wantIds) {
-  const { records } = run;
-  const { links } = records;
+function dedupeRule(run, rule, scope, wantIds, separates) {
   // The ids of a selector list spell it one way, so spacing around commas is not a difference.
   const listKey = rule.selectorIds.join(',');
   const ruleDecls = (scope.ruleDecls ??= new Map());
@@ -164,48 +195,13 @@ function dedupeRule(run, rule, scope, wantIds) {
     ruleDecls.set(listKey, declMap);
   }
 
-  let hasContainers = false;
-  for (let index = links.lastChild(rule.index); index !== -1;) {
-    const prev = links.prevSibling(index);
-    const entry = records.entry(index);
-    if (entry.kind === DECLARATION) {
-      if (declMap.has(entry.id)) remove(records, entry.index);
-      else declMap.add(entry.id);
-    } else if (isRuleOrAtRule(entry)) {
-      hasContainers = true;
-    }
-    index = prev;
-  }
+  const childIds = dedupeEntries(run, rule, undefined, wantIds, declMap);
 
-  if (isSubsequent && !hasContent(run, rule)) {
-    remove(records, rule.index);
+  if (isSubsequent && !separates && !hasContent(run, rule)) {
+    removeUnchecked(run.records, rule.index);
     return REMOVED;
   }
-
-  if (!hasContainers && !wantIds) return 0;
-  // The second walk visits the declarations too; the ones that survived the
-  // first are distinct, so it removes none of them.
-  const childIds = dedupeEntries(run, rule, {}, wantIds);
-  if (hasContainers && !hasNestedEntry(records, rule)) rule.context = -1;
-  return wantIds && childIds
-    ? containerId(run.keys, run.layered, rule, childIds)
-    : 0;
-}
-
-/**
- * @param {BlockRecords} records
- * @param {RuleRecord} rule
- * @return {boolean} whether a rule or an at-rule is still linked in the rule
- */
-function hasNestedEntry(records, rule) {
-  for (
-    let index = records.links.firstChild(rule.index);
-    index !== -1;
-    index = records.links.nextSibling(index)
-  ) {
-    if (isRuleOrAtRule(records.entry(index))) return true;
-  }
-  return false;
+  return childIds ? containerId(run.keys, run.layered, rule, childIds) : 0;
 }
 
 /**
@@ -217,9 +213,10 @@ function hasNestedEntry(records, rule) {
  * @param {Scope} scope
  * @param {Set<number>} seenAtRules the ids of the kept at-rules of the container
  * @param {boolean} wantIds
+ * @param {boolean} separates whether the block separates runs that must stay apart
  * @return {number}
  */
-function dedupeBlock(run, block, scope, seenAtRules, wantIds) {
+function dedupeBlock(run, block, scope, seenAtRules, wantIds, separates) {
   if (block.atRuleKind === LAYER) {
     const ids = dedupeEntries(
       run,
@@ -241,11 +238,11 @@ function dedupeBlock(run, block, scope, seenAtRules, wantIds) {
       childScope(scope, block.context),
       true
     );
-    if (hadContent && !hasContent(run, block)) {
-      remove(run.records, block.index);
+    if (hadContent && !separates && !hasContent(run, block)) {
+      removeUnchecked(run.records, block.index);
       return REMOVED;
     }
-    return keepAtRule(run, block, ids, seenAtRules);
+    return keepAtRule(run, block, ids, seenAtRules, separates);
   }
 
   const ids = dedupeEntries(run, block, {}, true);
@@ -253,7 +250,7 @@ function dedupeBlock(run, block, scope, seenAtRules, wantIds) {
   // @import can fix a layer's place in the layer order.
   if (block.atRuleKind === IMPORT)
     return wantIds && ids ? containerId(run.keys, run.layered, block, ids) : 0;
-  return keepAtRule(run, block, ids, seenAtRules);
+  return keepAtRule(run, block, ids, seenAtRules, separates);
 }
 
 /**
@@ -264,12 +261,13 @@ function dedupeBlock(run, block, scope, seenAtRules, wantIds) {
  * @param {BlockRecord} block
  * @param {number[] | undefined} ids the ids of its kept entries, back to front
  * @param {Set<number>} seenAtRules
+ * @param {boolean} separates whether the entry separates runs that must stay apart
  * @return {number}
  */
-function keepAtRule(run, block, ids, seenAtRules) {
+function keepAtRule(run, block, ids, seenAtRules, separates) {
   const id = containerId(run.keys, run.layered, block, ids ?? []);
-  if (seenAtRules.has(id) && !run.layered.has(id)) {
-    remove(run.records, block.index);
+  if (!separates && seenAtRules.has(id) && !run.layered.has(id)) {
+    removeUnchecked(run.records, block.index);
     return REMOVED;
   }
   seenAtRules.add(id);
@@ -277,26 +275,23 @@ function keepAtRule(run, block, ids, seenAtRules) {
 }
 
 /**
- * A comment, or a statement at-rule, which has no block.
+ * A statement at-rule, which has no block.
  *
  * @param {Run} run
  * @param {NodeEntry} entry
  * @param {Set<number>} seenAtRules
  * @param {boolean} wantIds
+ * @param {boolean} separates whether the entry separates runs that must stay apart
  * @return {number}
  */
-function dedupeNode(run, entry, seenAtRules, wantIds) {
-  if (entry.kind === COMMENT) {
-    return wantIds ? commentId(run.keys, entry.text) : 0;
-  }
-  if (entry.kind !== AT_RULE_STATEMENT) return 0;
+function dedupeStatement(run, entry, seenAtRules, wantIds, separates) {
   // A statement layer is never removed, and an @import is kept too.
   if (entry.atRuleKind === LAYER || entry.atRuleKind === IMPORT) {
     return wantIds ? statementId(run.keys, run.layered, entry) : 0;
   }
   const id = statementId(run.keys, run.layered, entry);
-  if (seenAtRules.has(id) && !run.layered.has(id)) {
-    remove(run.records, entry.index);
+  if (!separates && seenAtRules.has(id) && !run.layered.has(id)) {
+    removeUnchecked(run.records, entry.index);
     return REMOVED;
   }
   seenAtRules.add(id);
@@ -316,6 +311,7 @@ export function discardDuplicates(records, _browsers, context) {
   dedupeEntries(
     {
       records,
+      tokenLists: context.tokenLists,
       keys: context.declarations,
       layered: new Set(),
     },

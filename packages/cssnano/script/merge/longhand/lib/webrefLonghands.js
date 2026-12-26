@@ -1,5 +1,4 @@
 import {
-  cssWideKeywords,
   isFlowRelative,
   serializeJson,
   sortedByName,
@@ -67,7 +66,6 @@ const MISSING_INITIAL_VALUES = new Map([['column-width', 'auto']]);
  * @property {string[]} borderProperties Every property in the border family.
  * @property {string[]} flowRelativeBorderProperties The ones named after the
  * block and inline axes rather than after the sides of the box.
- * @property {string[]} cssWideKeywords
  * @property {string[]} lineStyles
  * @property {string[]} lineWidthKeywords
  * @property {string[]} namedColors
@@ -253,7 +251,6 @@ export function buildLonghands(data) {
     initialValues: new Map(sortedByName(initialValues)),
     borderProperties: borderProperties.toSorted(),
     flowRelativeBorderProperties: flowRelativeBorderProperties.toSorted(),
-    cssWideKeywords: implemented(cssWideKeywords(data)),
     lineStyles: implemented(
       keywordTerminals(
         data.types.find((type) => type.name === 'line-style')?.syntax
@@ -288,7 +285,6 @@ export function serialize(data) {
     initialValues: Object.fromEntries(data.initialValues),
     borderProperties: data.borderProperties,
     flowRelativeBorderProperties: data.flowRelativeBorderProperties,
-    cssWideKeywords: data.cssWideKeywords,
     lineStyles: data.lineStyles,
     lineWidthKeywords: data.lineWidthKeywords,
     namedColors: data.namedColors,

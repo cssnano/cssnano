@@ -139,28 +139,6 @@ test('splits a function grammar at its own commas only', () => {
   );
 });
 
-test('derives the CSS-wide keywords from the all property', () => {
-  const data = buildMergeIdents(
-    webref({
-      properties: [
-        {
-          name: 'all',
-          syntax:
-            'initial | inherit | unset | revert | revert-layer | revert-rule',
-        },
-      ],
-    })
-  );
-  assert.deepStrictEqual(data.cssWideKeywords, [
-    'inherit',
-    'initial',
-    'revert',
-    'revert-layer',
-    'revert-rule',
-    'unset',
-  ]);
-});
-
 test('follows an animation value to the keywords a keyframes name is ambiguous with', () => {
   const data = buildMergeIdents(
     webref({
@@ -332,12 +310,6 @@ test('pools the alternatives of a production two specs define', () => {
 
 test('validates a complete stand-in and rejects gutted data', () => {
   assert.doesNotThrow(() => validate(buildMergeIdents(validWebref())));
-
-  const missingWide = buildMergeIdents(validWebref());
-  missingWide.cssWideKeywords = missingWide.cssWideKeywords.filter(
-    (keyword) => keyword !== 'unset'
-  );
-  assert.throws(() => validate(missingWide), /CSS-wide keywords/v);
 
   const missingShorthand = buildMergeIdents(validWebref());
   missingShorthand.keyframes.shorthandKeywords =

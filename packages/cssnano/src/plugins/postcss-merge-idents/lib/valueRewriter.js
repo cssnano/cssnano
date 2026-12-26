@@ -2,7 +2,6 @@ import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 import {
   COUNTER_STYLE_RESERVED,
-  CSS_WIDE_KEYWORDS,
   KEYFRAMES_SHORTHAND_KEYWORDS,
 } from './grammar.js';
 import { walkValue } from './valueWalk.js';
@@ -13,6 +12,7 @@ import {
 } from '../../../values/tokenConstructors.js';
 import { ValueBuffer } from '../../../values/valueBuffer.js';
 import { writeValue } from '../../../ir/valueEdits.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 
 const { asciiLowerCase, decoded, tokens } = cssnanoUtils;
 
@@ -164,7 +164,7 @@ function createAnimationVisitor(kind, renames, tokenList) {
     const isReserved =
       kind === 'animation-shorthand'
         ? KEYFRAMES_SHORTHAND_KEYWORDS.has(lower) || val.startsWith('--')
-        : CSS_WIDE_KEYWORDS.has(lower) || lower === 'none';
+        : cssWideKeywords.has(lower) || lower === 'none';
     const rep = isReserved ? undefined : renames.get(val);
     return rep && createNameEdit(tokenList, index, rep);
   };

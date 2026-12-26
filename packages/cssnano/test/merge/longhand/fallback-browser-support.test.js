@@ -52,6 +52,18 @@ describe('fallbacks dropped when every browserslist target supports the syntax',
     });
   }
 
+  test('keeps margin:1px before margin:revert-rule for a browser without the keyword', async () => {
+    const css = 'a{margin:1px;margin:revert-rule}';
+    assert.equal(await run(css, withTargets('chrome 147')), css);
+  });
+
+  test('drops margin:1px before margin:revert-rule for Chrome 148', async () => {
+    assert.equal(
+      await run('a{margin:1px;margin:revert-rule}', withTargets('chrome 148')),
+      'a{margin:revert-rule}'
+    );
+  });
+
   test('keeps margin:1px before margin:1vmax for IE 11, which has no vmax', async () => {
     const css = 'a{margin:1px;margin:1vmax}';
     assert.equal(await run(css, withTargets('ie 11')), css);

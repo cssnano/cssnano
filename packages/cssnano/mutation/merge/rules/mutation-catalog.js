@@ -156,15 +156,27 @@ export const mutations = [
       '    if (next !== -1) records.entry(next).before = records.entry(index).before;\n  }\n',
   },
   {
+    name: 'a removal that leaves a rule nesting after its last nested entry',
+    target: irSource('treeEdits.js'),
+    find: '    writeContainerContext(holder, -1);\n',
+    replace: '',
+  },
+  {
+    name: 'a removal that makes a rule plain while it still nests',
+    target: irSource('treeEdits.js'),
+    find: '    !nestsAround(records, prev, next)\n',
+    replace: '    true\n',
+  },
+  {
     name: 'a removal of a rule set that leaves its rules in their chains',
     target: irSource('treeEdits.js'),
-    find: '    remove(arena, index);\n',
+    find: '    removeUnchecked(arena, index);\n',
     replace: '',
   },
   {
     name: 'a sweep that leaves an emptied block in its chain',
     target: source('ruleSequence.js'),
-    find: '      remove(records, at);\n',
+    find: '      removeUnchecked(records, at);\n',
     replace: '',
   },
   {
@@ -317,7 +329,7 @@ export const mutations = [
   {
     name: 'a pair across a barrier earns a merge benefit in the sweep',
     target: source('scan.js'),
-    find: '    if (!sequence.sameSegment(first, second)) return NO_BENEFIT;\n',
+    find: 'sequence.sameSegment(first, second) &&',
     replace: '',
   },
   {

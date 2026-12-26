@@ -1,16 +1,16 @@
 import postcss from 'postcss';
 import { directionOf, ownsProperty, styleOf } from './cascadeProperties.js';
+import { compileSelector, elements } from './cascadeElements.js';
 
-export { directionOf, ownsProperty, styleOf };
+export { directionOf, elements, ownsProperty, styleOf };
 
 /** @import {ChildNode, Container} from 'postcss' */
+/** @import {CompiledSelector, Element} from './cascadeElements.js' */
 
 /**
  * @typedef {{print?: boolean, direction?: 'ltr' | 'rtl'}} Environment
- * @typedef {{tag: string, classes: string[], id: boolean, inDiv: boolean, pseudo: boolean, name: string}} Element
- * @typedef {{matches: (element: Element) => boolean, specificity: number}} CompiledSelector
  * @typedef {{children: LayerNode[], named: Map<string, LayerNode>, rank: number}} LayerNode
- * @typedef {{selectors: CompiledSelector[], prop: string, value: string, important: boolean, layer: LayerNode, segment: number, order: number}} CascadedDeclaration
+ * @typedef {{selectors: CompiledSelector[], prop: string, value: string, important: boolean, layer: LayerNode, segment: number, order: number, rule: number}} CascadedDeclaration
  */
 
 // At-rules whose blocks style no element, so the cascade skips them and no
@@ -29,82 +29,6 @@ const styleFreeNames = new Set([
   'view-transition',
   'viewport',
 ]);
-
-const classSets = [
-  [],
-  ['a'],
-  ['b'],
-  ['c'],
-  ['a', 'b'],
-  ['a', 'c'],
-  ['b', 'c'],
-  ['a', 'b', 'c'],
-];
-// Each element has the id `i` or not, occurs inside a `div` ancestor or not,
-// and as its `::before` pseudo-element or not: every combination of the three.
-/** @type {{id: boolean, inDiv: boolean, pseudo: boolean}[]} */
-const flagSets = [false, true].flatMap((id) =>
-  [false, true].flatMap((inDiv) =>
-    [false, true].map((pseudo) => ({ id, inDiv, pseudo }))
-  )
-);
-/** @type {Element[]} */
-export const elements = [];
-for (const tag of ['div', 'span', 'p']) {
-  for (const classes of classSets) {
-    for (const { id, inDiv, pseudo } of flagSets) {
-      const name = [
-        inDiv ? 'div>' : '',
-        tag,
-        ...classes.map((className) => `.${className}`),
-        id ? '#i' : '',
-        pseudo ? '::before' : '',
-      ].join('');
-      elements.push({ tag, classes, id, inDiv, pseudo, name });
-    }
-  }
-}
-
-/**
- * An optional `div` ancestor, then a compound selector of an optional type,
- * classes and the id `i`, then an optional `::before`.
- *
- * @param {string} selector
- * @return {CompiledSelector}
- */
-function compileSelector(selector) {
-  const match =
-    /^(?:(?<ancestor>div) )?(?<tag>[a-z]+)?(?<rest>(?:[.#][a-z]+)*)(?<pseudo>::?before)?$/v.exec(
-      selector
-    );
-  if (!match?.groups) {
-    throw new Error(`selector outside the generated grammar: ${selector}`);
-  }
-  const { ancestor, tag, pseudo } = match.groups;
-  const parts = [...match.groups.rest.matchAll(/[.#][a-z]+/gv)].map(
-    ([part]) => part
-  );
-  const classes = parts
-    .filter((part) => part[0] === '.')
-    .map((part) => part.slice(1));
-  const ids = parts
-    .filter((part) => part[0] === '#')
-    .map((part) => part.slice(1));
-  return {
-    matches: (element) =>
-      (!tag || element.tag === tag) &&
-      (!ancestor || element.inDiv) &&
-      element.pseudo === Boolean(pseudo) &&
-      classes.every((name) => element.classes.includes(name)) &&
-      ids.every((name) => element.id && name === 'i'),
-    specificity:
-      ids.length * 10000 +
-      classes.length * 100 +
-      (tag ? 1 : 0) +
-      (ancestor ? 1 : 0) +
-      (pseudo ? 1 : 0),
-  };
-}
 
 /** @return {LayerNode} */
 function newLayer() {
@@ -172,27 +96,76 @@ function collectCascade(css, environment) {
   // Declarations seen when the last boundary began.
   let boundaryStart = 0;
   const root = newLayer();
+  // Each run of declarations is a rule of its own to `revert-rule`.
+  let runs = 0;
+
+  /**
+   * The declarations that `container` holds directly, for the elements of
+   * `selectors`. A nested rule or at-rule ends a run.
+   *
+   * @param {Container} container
+   * @param {CompiledSelector[]} selectors
+   * @param {LayerNode} layer
+   */
+  const visitStyle = (container, selectors, layer) => {
+    let run = 0;
+    for (const node of /** @type {ChildNode[]} */ (container.nodes ?? [])) {
+      if (node.type === 'decl') {
+        run ||= ++runs;
+        declarations.push({
+          selectors,
+          prop: node.prop,
+          value: node.value,
+          important: node.important,
+          layer,
+          segment: boundaries.length,
+          order: declarations.length,
+          rule: run,
+        });
+        continue;
+      }
+      if (node.type === 'comment') continue;
+      run = 0;
+      if (node.type === 'atrule') {
+        visitNestedAtRule(node, selectors, layer);
+      } else if (node.nodes.length > 0) {
+        throw new Error('nested style rule outside the generated grammar');
+      }
+    }
+  };
+  /**
+   * @param {import('postcss').AtRule} node
+   * @param {CompiledSelector[]} selectors
+   * @param {LayerNode} layer
+   */
+  const visitNestedAtRule = (node, selectors, layer) => {
+    if (!node.nodes || node.nodes.length === 0) return;
+    if (styleFreeNames.has(node.name)) return;
+    if (node.name !== 'media' || node.params !== 'print') {
+      throw new Error(`nested at-rule outside the grammar: @${node.name}`);
+    }
+    if (environment.print) visitStyle(node, selectors, layer);
+  };
   /** @param {Container} container @param {LayerNode} layer */
   const visit = (container, layer) => {
     for (const node of /** @type {ChildNode[]} */ (container.nodes ?? [])) {
       if (node.type === 'rule') {
-        const compiled = node.selectors.map(compileSelector);
-        for (const child of node.nodes) {
-          if (child.type !== 'decl') continue;
-          declarations.push({
-            selectors: compiled,
-            prop: child.prop,
-            value: child.value,
-            important: child.important,
-            layer,
-            segment: boundaries.length,
-            order: declarations.length,
-          });
-        }
+        visitStyle(node, node.selectors.map(compileSelector), layer);
       } else if (node.type === 'atrule') {
         visitAtRule(node, layer);
       }
     }
+  };
+  /**
+   * `@scope (root)`, whose own declarations match the root with no
+   * specificity.
+   *
+   * @param {import('postcss').AtRule} node
+   * @param {LayerNode} layer
+   */
+  const visitScope = (node, layer) => {
+    const { matches } = compileSelector(node.params.slice(1, -1).trim());
+    visitStyle(node, [{ matches, specificity: 0 }], layer);
   };
   /** @param {import('postcss').AtRule} node @param {LayerNode} layer */
   const visitAtRule = (node, layer) => {
@@ -224,7 +197,11 @@ function collectCascade(css, environment) {
       visit(node, layer);
       return;
     }
-    if (name === 'scope' || name === 'container') {
+    if (name === 'scope') {
+      visitScope(node, layer);
+      return;
+    }
+    if (name === 'container') {
       throw new Error(`at-rule outside the generated grammar: @${name}`);
     }
     const isStatement = !node.nodes;

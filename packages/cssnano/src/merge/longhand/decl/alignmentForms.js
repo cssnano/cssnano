@@ -1,6 +1,6 @@
 import cssnanoUtils from '#utils';
 import { isCssWideKeyword } from '../isCssWideKeyword.js';
-import { cssWideKeywords } from '../../../ir/spec.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import isCustomProp from '../isCustomProp.js';
 import { splitValue } from '../valueComponents.js';
 import { withoutVendorPrefix } from '../../../ir/vendorPrefix.js';

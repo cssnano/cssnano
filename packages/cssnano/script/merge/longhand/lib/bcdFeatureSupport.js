@@ -90,6 +90,7 @@ export const featureBcdPaths = new Map([
   ['keyword:unset', 'css.types.global_keywords.unset'],
   ['keyword:revert', 'css.types.global_keywords.revert'],
   ['keyword:revert-layer', 'css.types.global_keywords.revert-layer'],
+  ['keyword:revert-rule', 'css.types.global_keywords.revert-rule'],
   // Math constants, which only a math function parses.
   ...['e', 'pi', 'infinity'].map(
     (name) =>

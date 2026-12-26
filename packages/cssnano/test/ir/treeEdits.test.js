@@ -9,7 +9,7 @@ import { test } from 'node:test';
 /** @import MergeState from '../../src/merge/rules/mergeState.js' */
 import {
   appendToDeclarations,
-  remove,
+  removeUnchecked,
   removeRules,
   takePlaceOf,
 } from '../../src/ir/treeEdits.js';
@@ -73,9 +73,9 @@ test('adopt should move the declarations of the source into the target and its a
   );
   // The source keeps its emptied block until the pair is joined, so the
   // ancestors are read once the source is removed.
-  remove(
+  removeUnchecked(
     state.records,
-    blockRecordOf(state.records, /** @type {Container} */ (other))
+    blockRecordOf(state.records, /** @type {Container} */ (other)).index
   );
   writeBack(state.records, nodesOf(state.records), state.tokenLists);
 
@@ -97,14 +97,14 @@ test('adopt should leave the source container holding no children', () => {
   assert.deepEqual(/** @type {Container} */ (other).nodes, []);
 });
 
-test('remove should drop the declarations of the removed node from its ancestors once written back', () => {
+test('removeUnchecked should drop the declarations of the removed node from its ancestors once written back', () => {
   const { root, state } = setup(
     '@supports (a:b){@media print{a{color:red}}@media print{b{width:1px}}}'
   );
   const [supports] = /** @type {Container} */ (root.nodes);
   const [, removed] = /** @type {Container} */ (supports).nodes;
 
-  remove(
+  removeUnchecked(
     state.records,
     blockRecordOf(state.records, /** @type {Container} */ (removed)).index
   );
@@ -113,10 +113,10 @@ test('remove should drop the declarations of the removed node from its ancestors
   assert.deepEqual(treeProps(supports), ['color']);
 });
 
-test('remove should take the node out of the records of its parent at once', () => {
+test('removeUnchecked should take the node out of the records of its parent at once', () => {
   const { root, state } = setup('a{color:red}b{color:red}');
   const [first, second] = /** @type {Rule[]} */ (root.nodes);
-  remove(state.records, ruleRecordOf(state.records, first).index);
+  removeUnchecked(state.records, ruleRecordOf(state.records, first).index);
   assert.deepEqual(
     childNodesOf(
       state.records,
@@ -129,7 +129,7 @@ test('remove should take the node out of the records of its parent at once', () 
 
 test('writeBack should drop the removed nodes from the child list of the parent', () => {
   const { root, state } = setup('a{color:red}b{color:red}c{color:red}');
-  remove(state.records, ruleRecordOf(state.records, root.first).index);
+  removeUnchecked(state.records, ruleRecordOf(state.records, root.first).index);
   writeBack(state.records, nodesOf(state.records), state.tokenLists);
   assert.deepEqual(selectorsOf(root), ['b', 'c']);
 });
@@ -161,7 +161,7 @@ test('takePlaceOf should keep the whitespace before the later node', () => {
 test('takePlaceOf should place the earlier node after a removal in the same parent', () => {
   const { root, state } = setup('x{color:red}\na{color:red}\nb{color:red}');
   const [removed, earlier, later] = /** @type {Rule[]} */ (root.nodes);
-  remove(state.records, ruleRecordOf(state.records, removed).index);
+  removeUnchecked(state.records, ruleRecordOf(state.records, removed).index);
   takePlaceOf(
     state.records,
     ruleRecordOf(state.records, earlier).index,
@@ -174,7 +174,7 @@ test('takePlaceOf should place the earlier node after a removal in the same pare
 test('takePlaceOf should hand the leading whitespace of a removed first root child to the next child', () => {
   const { root, state } = setup('x{color:red}\na{color:red}\nb{color:red}');
   const [removed, earlier, later] = /** @type {Rule[]} */ (root.nodes);
-  remove(state.records, ruleRecordOf(state.records, removed).index);
+  removeUnchecked(state.records, ruleRecordOf(state.records, removed).index);
   takePlaceOf(
     state.records,
     ruleRecordOf(state.records, earlier).index,
@@ -364,3 +364,36 @@ test('appendToDeclarations should walk the chain of the receiving rule once, how
     writes: { rebuilds: 1, walked: size },
   });
 });
+
+test('removing the last nested entry of a rule leaves the rule plain', () => {
+  const { root, state } = setup('a{color:red;b{top:0}left:0}');
+  const parent = /** @type {Rule} */ (root.first);
+  const record = ruleRecordOf(state.records, parent);
+
+  removeUnchecked(
+    state.records,
+    ruleRecordOf(state.records, /** @type {Rule} */ (parent.nodes[1])).index
+  );
+
+  assert.equal(record.context, -1);
+});
+
+for (const [place, position] of /** @type {const} */ ([
+  ['before', 2],
+  ['after', 0],
+])) {
+  test(`removing a nested entry keeps the context of a rule that nests another ${place} it`, () => {
+    const { root, state } = setup('a{b{top:0}color:red;c{top:0}}');
+    const parent = /** @type {Rule} */ (root.first);
+    const record = ruleRecordOf(state.records, parent);
+    const { context } = record;
+
+    removeUnchecked(
+      state.records,
+      ruleRecordOf(state.records, /** @type {Rule} */ (parent.nodes[position]))
+        .index
+    );
+
+    assert.equal(record.context, context);
+  });
+}

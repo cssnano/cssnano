@@ -60,13 +60,13 @@ export type Walk = {
  */
 declare function encodedIdent(name: string): CSSToken;
 /**
- * Return the decoded identifier an at-rule's prelude holds, such as an
- * `@keyframes` name, ignoring the whitespace and comments around it.
+ * Return the token that names an at-rule, such as the identifier or the string
+ * of `@keyframes`, ignoring the whitespace and comments around it.
  *
  * @param {readonly CSSToken[]} parsedTokens the tokens of the prelude
- * @return {string | undefined}
+ * @return {import('@csstools/css-tokenizer').TokenIdent | import('@csstools/css-tokenizer').TokenString | undefined}
  */
-declare function atRuleIdent(parsedTokens: readonly CSSToken[]): string | undefined;
+declare function atRuleNameToken(parsedTokens: readonly CSSToken[]): import('@csstools/css-tokenizer').TokenIdent | import('@csstools/css-tokenizer').TokenString | undefined;
 /**
  * Walk a value's tokens in source order and let the callback replace
  * spellings; each token's position tells where it sits.
@@ -97,5 +97,5 @@ declare function tokenEdits(parsedTokens: readonly CSSToken[], callback: (token:
  * @param {readonly CSSToken[]} [parsedTokens]
  */
 declare function collectOpaqueIdents(value: string, into: Set<string>, parsedTokens?: readonly CSSToken[]): void;
-export { TokenType, atRuleIdent, collectOpaqueIdents, encodedIdent, rewrite, sharedTokens as tokens, tokenEdits, };
+export { TokenType, atRuleNameToken, collectOpaqueIdents, encodedIdent, rewrite, sharedTokens as tokens, tokenEdits, };
 //# sourceMappingURL=value.d.ts.map

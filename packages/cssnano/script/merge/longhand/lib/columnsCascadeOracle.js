@@ -12,6 +12,7 @@ const CSS_WIDE = new Set([
   'unset',
   'revert',
   'revert-layer',
+  'revert-rule',
 ]);
 const COUNT_RE = /^\+?[1-9]\d*$/v;
 const LENGTH_RE =

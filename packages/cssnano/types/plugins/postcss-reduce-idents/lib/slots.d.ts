@@ -14,7 +14,6 @@ export declare function resolveProperty(prop: string): string;
  * @return {string}
  */
 export declare function resolveAtRule(name: string): string;
-export declare const cssWideKeywords: string[];
 export declare const keyframes: {
     atRule: string;
     properties: Set<string>;

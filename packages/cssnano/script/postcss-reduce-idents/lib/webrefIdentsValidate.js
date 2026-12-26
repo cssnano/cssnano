@@ -12,11 +12,6 @@ import { expectAll } from '../../../../../util/webref/webref.js';
  */
 export function validate(data) {
   expectAll(
-    data.cssWideKeywords,
-    ['inherit', 'initial', 'revert', 'unset'],
-    'the CSS-wide keywords'
-  );
-  expectAll(
     data.keyframes.properties,
     ['animation', 'animation-name'],
     'the keyframes name properties'

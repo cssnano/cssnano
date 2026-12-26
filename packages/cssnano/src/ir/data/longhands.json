@@ -380,7 +380,6 @@
     "border-start-end-radius",
     "border-start-start-radius"
   ],
-  "cssWideKeywords": ["inherit", "initial", "revert", "revert-layer", "unset"],
   "lineStyles": [
     "none",
     "hidden",

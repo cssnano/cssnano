@@ -1,6 +1,7 @@
 import type { BlockRecords } from '../../ir/blockRecords.js';
 import type { RunContext } from '../../run/runContext.js';
 import type { DeclarationKeys } from '../../ir/declarationKey.js';
+import type { TokenLists } from '../../ir/tokenLists.js';
 export type Scope = {
     decls?: Set<number>;
     ruleDecls?: Map<string, Set<number>>;
@@ -8,6 +9,7 @@ export type Scope = {
 };
 export type Run = {
     records: BlockRecords;
+    tokenLists: TokenLists;
     keys: DeclarationKeys;
     layered: Set<number>;
 };

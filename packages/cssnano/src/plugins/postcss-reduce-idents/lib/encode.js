@@ -1,10 +1,5 @@
-import {
-  counter,
-  counterStyle,
-  cssWideKeywords,
-  grid,
-  keyframes,
-} from './slots.js';
+import { counter, counterStyle, grid, keyframes } from './slots.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { predefinedCounterStyles } from '../../../values/predefinedCounterStyles.js';
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';

@@ -18,7 +18,6 @@ export function acquire({ webref }) {
       'src/plugins/postcss-merge-idents/data/mergeIdents.json': serialize(data),
     },
     summary:
-      `${data.cssWideKeywords.length} CSS-wide, ` +
       `${data.keyframes.shorthandKeywords.length} animation and ` +
       `${data.counterStyle.keywords.length} counter style keywords, ` +
       `${data.counterStyle.functions.size} counter style function slots`,

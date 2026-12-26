@@ -214,5 +214,10 @@ describe('grid placement longhand merging', () => {
         'a{grid-row-start:\\69nherit;grid-row-end:2;grid-column:1 / 3}'
       )
     );
+
+    test(
+      'keeps longhands where one is revert-rule, because a CSS-wide keyword cannot be part of a shorthand',
+      passthroughCSS('a{grid-row-start:revert-rule;grid-row-end:2}')
+    );
   });
 });

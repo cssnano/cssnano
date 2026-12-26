@@ -54,16 +54,10 @@ const boxShorthandsOf = (group) => [
  * browser is left without, which is why the plugin cannot treat these the way
  * it treats a colour notation an old browser misses — there a required-support
  * check holds the merge back, and there is nothing to hold back here.
- *
- * Only this plugin filters the CSS-wide keywords: it treats one as permission
- * to merge, so counting a draft keyword would merge where no browser agrees,
- * whereas the identifier plugins gain safety from reserving more words.
  */
 const unimplemented = new Set([
   /* css-backgrounds spells `hairline` out in `<line-width>`. */
   'hairline',
-  /* css-cascade-6 adds `revert-rule` to `all`. */
-  'revert-rule',
   /* css-color-hdr lists `alpha()` among the colour functions, though what it
    * specifies is the alpha of a colour rather than a colour. */
   'alpha',
@@ -251,11 +245,6 @@ function validateBoxGroups(data) {
  * @return {void}
  */
 function validateKeywords(data) {
-  expectAll(
-    data.cssWideKeywords,
-    ['inherit', 'initial', 'unset', 'revert', 'revert-layer'],
-    'the CSS-wide keywords'
-  );
   expectAll(data.lineStyles, ['none', 'solid', 'dashed'], 'the line styles');
   expectAll(
     data.lineWidthKeywords,
@@ -295,7 +284,6 @@ function validateKeywords(data) {
   /* Whatever no engine implements has to stay out of every set, since these
    * decide whether the browser keeps a declaration. */
   expectNone(data.lineWidthKeywords, ['hairline'], 'the line width keywords');
-  expectNone(data.cssWideKeywords, ['revert-rule'], 'the CSS-wide keywords');
   expectNone(data.colorFunctions, ['alpha'], 'the colour functions');
 
   if (data.namedColors.length < 140) {

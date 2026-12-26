@@ -108,3 +108,10 @@ describe('the host run of the merge transforms', () => {
     assert.equal(ends, 1);
   });
 });
+
+test('a rule whose nested keyframes are overridden joins a rule with equal declarations', async () => {
+  const { result } = await runCounted(
+    '.a{color:red;@keyframes k{0%{top:0}}}.c{color:red}@keyframes k{0%{top:1px}}'
+  );
+  assert.equal(result.css, '.a,.c{color:red}@keyframes k{0%{top:1px}}');
+});

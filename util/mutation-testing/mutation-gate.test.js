@@ -141,6 +141,7 @@ test('the groups are the merge gate, its runs and the oracle measurement', () =>
     'merge-duplicates',
     'merge-links',
     'merge-move-check',
+    'merge-rollback',
     'merge-rules',
     'merge-rules-oracle',
     'merge-selector-writers',

@@ -10,10 +10,10 @@ import {
 import MergeState from '../../../src/merge/rules/mergeState.js';
 import RuleSequence from '../../../src/merge/rules/ruleSequence.js';
 import {
-  earliestPairReaching,
   findGroup,
   SHARING_WINDOW,
 } from '../../../src/merge/rules/sharedRuleGroup.js';
+import { earliestPairReaching } from '../../../src/merge/rules/pairReach.js';
 import { longSelector, sharedBackground } from './sharedRuleGroupFixtures.js';
 import { declarationKeys } from '../../../src/ir/declarationCache.js';
 import { random } from '../../../../../util/fuzzRng.js';
@@ -65,6 +65,7 @@ function groupsOf(css) {
     );
     if (shared.length === 0) continue;
     const { intersection, claimedIndices } = filterRuleIntersections(
+      mergeState.tokenLists,
       shared,
       [...declarationsOf(mergeState.records, rule(first).index)],
       [...declarationsOf(mergeState.records, rule(second).index)]

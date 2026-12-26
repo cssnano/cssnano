@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import minifyFamily from '../../src/plugins/postcss-minify-font-values/lib/minify-family.js';
-import cssWideKeywords from '../../src/plugins/postcss-minify-font-values/data/cssWideKeywords.json' with { type: 'json' };
+import { cssWideKeywords } from '../../src/values/cssWideKeywords.js';
 
 // Fixture fragments shared by the cases below.
 const timesNewRomanAndComma = [
@@ -128,9 +128,7 @@ test('keeps a family named revert-rule quoted because unquoted it is the CSS-wid
 });
 
 test('keeps every CSS-wide keyword webref lists quoted, since unquoted it is not a family name', () => {
-  const value = cssWideKeywords.keywords
-    .map((keyword) => `"${keyword}"`)
-    .join(',');
+  const value = [...cssWideKeywords].map((keyword) => `"${keyword}"`).join(',');
   assert.equal(minifyFamily(value, { removeQuotes: true }), value);
 });
 

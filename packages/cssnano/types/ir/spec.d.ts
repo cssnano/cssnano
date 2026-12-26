@@ -25,7 +25,6 @@ export declare const boxGroups: Map<string, {
         negative: boolean;
     };
 }>;
-export declare const cssWideKeywords: Set<string>;
 export declare const lineStyles: Set<string>;
 export declare const lineWidthKeywords: Set<string>;
 export declare const namedColors: Set<string>;
@@ -47,7 +46,6 @@ declare const _default: {
     initialValues: Map<string, string>;
     borderProperties: Set<string>;
     flowRelativeBorderProperties: Set<string>;
-    cssWideKeywords: Set<string>;
     lineStyles: Set<string>;
     lineWidthKeywords: Set<string>;
     namedColors: Set<string>;

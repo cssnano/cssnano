@@ -9,7 +9,6 @@ export function webref(overrides = {}) {
   const properties = [
     {
       name: 'all',
-      /* `revert-rule` is a css-cascade draft no engine implements. */
       syntax: 'initial | inherit | unset | revert | revert-layer | revert-rule',
     },
     {

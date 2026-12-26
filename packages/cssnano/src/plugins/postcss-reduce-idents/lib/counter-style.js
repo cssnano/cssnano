@@ -1,5 +1,6 @@
 import atRuleReducer from './at-rule-symbols.js';
-import { counterStyle, cssWideKeywords } from './slots.js';
+import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
+import { counterStyle } from './slots.js';
 import { predefinedCounterStyles } from '../../../values/predefinedCounterStyles.js';
 
 // Names that a generated or existing counter style must not collide with.

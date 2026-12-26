@@ -220,6 +220,18 @@
     "safari": "15.4",
     "samsung": "18.0"
   },
+  "keyword:revert-rule": {
+    "and_chr": "148",
+    "and_ff": "150",
+    "android": "148",
+    "chrome": "148",
+    "edge": "148",
+    "firefox": "150",
+    "ios_saf": "27",
+    "opera": "132",
+    "safari": "27",
+    "samsung": "31.0"
+  },
   "keyword:text-decoration-color-and-style": {
     "and_chr": "57",
     "and_ff": "6",

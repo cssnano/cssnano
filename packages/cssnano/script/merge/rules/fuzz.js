@@ -21,6 +21,11 @@ import {
   generateCascadeCases,
 } from './lib/fuzzCascade.js';
 import {
+  assertRunCoverage,
+  firstRunFailure,
+  generateRunCases,
+} from './lib/fuzzRuns.js';
+import {
   FAILURE_EXIT_CODE,
   parseFuzzArgs,
   runFuzz,
@@ -358,5 +363,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   console.log(
     `${cascadeCases.length} cascade stylesheets, seed ${seed}, clean`
+  );
+
+  // Blocks of several declaration runs, through the whole preset.
+  const runCases = generateRunCases(seed, Math.min(count, 2000));
+  assertRunCoverage(runCases);
+  const runFailure = firstRunFailure(runCases);
+  if (runFailure) {
+    console.error(
+      `seed=${seed} case=${runFailure.index} declaration-run ${runFailure.reason}\n` +
+        `input=${runFailure.input}\noutput=${runFailure.output}\n` +
+        `detail=${runFailure.detail}`
+    );
+    process.exit(FAILURE_EXIT_CODE);
+  }
+  console.log(
+    `${runCases.length} declaration-run stylesheets, seed ${seed}, clean`
   );
 }

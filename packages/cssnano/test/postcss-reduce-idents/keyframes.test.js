@@ -248,3 +248,47 @@ describe('Keyframes', () => {
     );
   });
 });
+
+describe('Keyframes names that keep their spelling', () => {
+  test(
+    'are not taken by renaming while an unreferenced definition has one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes long{to{left:9px}}@keyframes a{to{top:0}}.z{animation:long 1s}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while a var() fallback spells one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes long{to{left:9px}}@keyframes a{to{top:0}}.z{animation:long 1s;animation-name:var(--x,a)}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while a quoted definition has one, so nothing is renamed',
+    passthroughCSS(
+      '@keyframes "a"{to{top:0}}@keyframes long{to{left:9px}}.z{animation:long 1s}.y{animation:"a" 1s}'
+    )
+  );
+
+  test(
+    'include a name that is also defined in quotes, because the later definition wins',
+    passthroughCSS(
+      '@keyframes long{to{left:9px}}@keyframes "long"{to{top:0}}.z{animation:long 1s}'
+    )
+  );
+
+  test(
+    'include a name that a quoted reference spells, because the string is not renamed',
+    passthroughCSS(
+      '@keyframes long{to{left:9px}}.x{animation:long 1s}.y{animation:"long" 1s}'
+    )
+  );
+
+  test(
+    'include a name that a quoted var() fallback spells, because the string is not renamed',
+    passthroughCSS(
+      '@keyframes long{to{left:9px}}.x{animation:long 1s}.y{animation-name:var(--x,"long")}'
+    )
+  );
+});

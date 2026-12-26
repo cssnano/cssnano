@@ -287,7 +287,7 @@ const everyCell = [...groupGrammars.keys()].flatMap((group) =>
  * What `all` sets every side to, or undefined when the engine drops the
  * declaration. `all` takes only a CSS-wide keyword (CSS Cascading and
  * Inheritance 4); `initial` and `unset` agree for properties that do not
- * inherit, and `revert` and `revert-layer` are kept as written.
+ * inherit, and `revert`, `revert-layer` and `revert-rule` are kept as written.
  *
  * @param {string} value
  * @param {Engine} engine
@@ -298,7 +298,8 @@ function resetByAll(value, engine) {
   if (engine === 'legacy') return undefined;
   const keyword = value.trim().toLowerCase();
   if (keyword === 'initial' || keyword === 'unset') return 'initial';
-  if (['inherit', 'revert', 'revert-layer'].includes(keyword)) return keyword;
+  if (['inherit', 'revert', 'revert-layer', 'revert-rule'].includes(keyword))
+    return keyword;
   return undefined;
 }
 

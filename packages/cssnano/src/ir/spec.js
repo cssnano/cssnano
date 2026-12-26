@@ -40,7 +40,6 @@ export const boxGroups = new Map(Object.entries(data.boxGroups));
 const borderComponents = data.borderComponents;
 const borderProperties = new Set(data.borderProperties);
 const flowRelativeBorderProperties = new Set(data.flowRelativeBorderProperties);
-export const cssWideKeywords = new Set(data.cssWideKeywords);
 export const lineStyles = new Set(data.lineStyles);
 export const lineWidthKeywords = new Set(data.lineWidthKeywords);
 export const namedColors = new Set(data.namedColors);
@@ -55,7 +54,6 @@ export default {
   initialValues,
   borderProperties,
   flowRelativeBorderProperties,
-  cssWideKeywords,
   lineStyles,
   lineWidthKeywords,
   namedColors,
