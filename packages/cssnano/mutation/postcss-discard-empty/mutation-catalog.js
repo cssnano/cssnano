@@ -117,9 +117,9 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: 'name !== undefined && childCount === 0 && this.isDeclared(layerKey)',
+    find: 'name !== undefined && childCount === 0 && this.isDeclared(layerId)',
     replace:
-      'name !== undefined && childCount === 0 && !this.isDeclared(layerKey)',
+      'name !== undefined && childCount === 0 && !this.isDeclared(layerId)',
   },
   {
     name: 'drop non-empty layer bookkeeping',
@@ -127,8 +127,8 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '      (this.scopes[this.scopes.length - 1] ??= new Set()).add(key);',
-    replace: '      void key;',
+    find: '      (this.scopes[this.scopes.length - 1] ??= new Set()).add(id);',
+    replace: '      void id;',
   },
   {
     name: 'split escaped layer names',
@@ -136,8 +136,9 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: 'for (const segment of name.split(SEPARATOR)) {',
-    replace: 'for (const segment of name.split(/[\\0.]/v)) {',
+    find: '    for (const segment of name) {\n      id = this.sublayerId(id, segment);\n      (',
+    replace:
+      "    for (const segment of name.join('.').split('.')) {\n      id = this.sublayerId(id, segment);\n      (",
   },
   {
     name: 'drop nested layer path components',
@@ -145,8 +146,8 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '      key = joinKey(key, segment);',
-    replace: '      key = joinKey(parentKey, segment);',
+    find: '      id = this.sublayerId(id, segment);\n      (',
+    replace: '      id = this.sublayerId(parentId, segment);\n      (',
   },
   {
     name: 'record removals at the front',

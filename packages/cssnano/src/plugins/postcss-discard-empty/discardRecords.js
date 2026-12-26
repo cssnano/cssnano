@@ -6,11 +6,7 @@ import {
 } from '../../ir/blockRecord.js';
 import { propertyNameKey } from '../../ir/propertyName.js';
 import { remove } from '../../ir/treeEdits.js';
-import {
-  joinKey,
-  parseLayerNames,
-  SEPARATOR,
-} from '../../values/layerNames.js';
+import { parseLayerNames } from '../../values/layerNames.js';
 import { isBlankTokens } from '../../values/tokensText.js';
 
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
@@ -115,14 +111,18 @@ class DiscardWalk {
   visitor;
 
   /**
-   * Layer keys declared in each open condition, outermost (top level) first.
+   * Layer ids declared in each open condition, outermost (top level) first.
    * A set is created on first use; most conditions declare no layer.
-   * @type {(Set<string> | undefined)[]}
+   * @type {(Set<number> | undefined)[]}
    */
   scopes = [undefined];
 
-  /** Count of the blocks of layers that have no name. */
-  unnamedLayers = 0;
+  /**
+   * The sublayer ids of each layer by name segment, indexed by layer id. Id 0
+   * is the top level.
+   * @type {(Map<string, number> | undefined)[]}
+   */
+  sublayers = [undefined];
 
   /**
    * @param {BlockRecords} records
@@ -135,27 +135,58 @@ class DiscardWalk {
     this.visitor = visitor;
   }
 
+  /** @return {number} the id of a layer that no other layer shares */
+  addLayer() {
+    return this.sublayers.push(undefined) - 1;
+  }
+
   /**
-   * @param {string} layerKey
+   * @param {number} parentId
+   * @param {string} segment
+   * @return {number} the id of the parent's sublayer of that name
+   */
+  sublayerId(parentId, segment) {
+    const ids = (this.sublayers[parentId] ??= new Map());
+    let id = ids.get(segment);
+    if (id === undefined) {
+      id = this.addLayer();
+      ids.set(segment, id);
+    }
+    return id;
+  }
+
+  /**
+   * @param {number} parentId
+   * @param {readonly string[]} name
+   * @return {number} the id of the layer a name reaches from its parent
+   */
+  layerId(parentId, name) {
+    let id = parentId;
+    for (const segment of name) id = this.sublayerId(id, segment);
+    return id;
+  }
+
+  /**
+   * @param {number} layerId
    * @return {boolean}
    */
-  isDeclared(layerKey) {
-    return this.scopes.some((scope) => scope?.has(layerKey));
+  isDeclared(layerId) {
+    return this.scopes.some((scope) => scope?.has(layerId));
   }
 
   /**
    * Naming `a.b` also creates its parent `a` (CSS Cascade 5), so every prefix
    * of the path becomes declared.
    *
-   * @param {string} parentKey
-   * @param {string} name
+   * @param {number} parentId
+   * @param {readonly string[]} name
    * @return {void}
    */
-  declare(parentKey, name) {
-    let key = parentKey;
-    for (const segment of name.split(SEPARATOR)) {
-      key = joinKey(key, segment);
-      (this.scopes[this.scopes.length - 1] ??= new Set()).add(key);
+  declare(parentId, name) {
+    let id = parentId;
+    for (const segment of name) {
+      id = this.sublayerId(id, segment);
+      (this.scopes[this.scopes.length - 1] ??= new Set()).add(id);
     }
   }
 
@@ -165,15 +196,15 @@ class DiscardWalk {
    *
    * @param {ArenaIndex} container
    * @param {boolean} isLayer layers are transparent to conditions
-   * @param {string} layerKey
+   * @param {number} layerId
    * @return {void}
    */
-  walkChildren(container, isLayer, layerKey) {
+  walkChildren(container, isLayer, layerId) {
     if (!isLayer) this.scopes.push(undefined);
     const { links } = this.records;
     for (let entry = links.firstChild(container); entry !== -1;) {
       const next = links.nextSibling(entry);
-      this.discardEmpty(entry, layerKey);
+      this.discardEmpty(entry, layerId);
       entry = next;
     }
     if (!isLayer) this.scopes.pop();
@@ -184,26 +215,26 @@ class DiscardWalk {
    *
    * @param {ArenaIndex} index
    * @param {boolean} isLayer
-   * @param {string} layerKey
+   * @param {number} layerId
    * @return {void}
    */
-  walkBlock(index, isLayer, layerKey) {
+  walkBlock(index, isLayer, layerId) {
     if (this.visitor) this.visitor.enter(index);
-    this.walkChildren(index, isLayer, layerKey);
+    this.walkChildren(index, isLayer, layerId);
   }
 
   /**
    * @param {ArenaIndex} index
-   * @param {string} parentKey key of the enclosing layer, '' outside layers
+   * @param {number} parentId id of the enclosing layer, 0 outside layers
    * @return {void}
    */
-  discardEmpty(index, parentKey = '') {
+  discardEmpty(index, parentId = 0) {
     const { records, context } = this;
     const record = records.entry(index);
     const hasChildren = record.kind === RULE || record.kind === AT_RULE_BLOCK;
     const isLayer = isLayerRecord(record);
-    // A block takes one name; an unnamed or invalid block gets a segment no
-    // other layer can share.
+    // A block takes one name; an unnamed or invalid block gets an id of its
+    // own.
     const names = isLayer
       ? parseLayerNames(
           context.tokenLists.get(
@@ -214,29 +245,26 @@ class DiscardWalk {
         )
       : undefined;
     const name = hasChildren && names?.length === 1 ? names[0] : undefined;
-    let layerKey = parentKey;
+    let layerId = parentId;
 
     if (isLayer && hasChildren) {
-      layerKey = joinKey(
-        parentKey,
-        name ?? `${SEPARATOR}${this.unnamedLayers++}`
-      );
+      layerId = name ? this.layerId(parentId, name) : this.addLayer();
     } else if (names) {
       // `@layer a, b.c;` fixes the order of each listed layer.
-      for (const listed of names) this.declare(parentKey, listed);
+      for (const listed of names) this.declare(parentId, listed);
     }
 
-    if (hasChildren) this.walkBlock(index, isLayer, layerKey);
+    if (hasChildren) this.walkBlock(index, isLayer, layerId);
 
     const childCount = hasChildren ? records.links.childCount(index) : 0;
     const isRedundantLayer =
-      name !== undefined && childCount === 0 && this.isDeclared(layerKey);
+      name !== undefined && childCount === 0 && this.isDeclared(layerId);
 
     if (shouldDiscard(context, record, childCount, isLayer, isRedundantLayer)) {
       remove(records, index);
       context.messages.push({ index, type: 'removal', plugin: DISCARD_PLUGIN });
     } else {
-      if (name !== undefined) this.declare(parentKey, name);
+      if (name !== undefined) this.declare(parentId, name);
       if (this.visitor) this.visitor.visit(index);
     }
   }

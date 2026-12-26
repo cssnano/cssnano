@@ -10,6 +10,9 @@ const percentageSyntaxTypes = new Set([
   'frequency-percentage',
 ]);
 
+/** Brackets recurse once per level; deeper syntax counts as unparsable. */
+const MAX_NESTING_DEPTH = 512;
+
 /**
  * @param {ReturnType<typeof tokens>} tokensList
  * @param {number} startIndex
@@ -71,13 +74,15 @@ function consumeMultipliers(innerTokens, i) {
 /**
  * @param {ReturnType<typeof tokens>} innerTokens
  * @param {number} i
+ * @param {number} depth how many brackets enclose the component
  * @return {{nextIndex: number, hasPercentage: boolean} | undefined}
  */
-function consumeComponent(innerTokens, i) {
+function consumeComponent(innerTokens, i, depth) {
   const token = innerTokens[i];
   if (!token) return undefined;
 
   if (token[0] === TokenType.OpenSquare) {
+    if (depth === MAX_NESTING_DEPTH) return undefined;
     const closeIndex = skipMatching(
       innerTokens,
       i,
@@ -86,7 +91,7 @@ function consumeComponent(innerTokens, i) {
     );
     if (closeIndex === -1) return undefined;
     const subTokens = innerTokens.slice(i + 1, closeIndex - 1);
-    const hasPercentage = scanSyntaxAllowsPercentage(subTokens);
+    const hasPercentage = scanSyntaxAllowsPercentage(subTokens, depth + 1);
     let nextIndex = skipTrivia(innerTokens, closeIndex);
     nextIndex = consumeMultipliers(innerTokens, nextIndex);
     if (nextIndex === -1) return undefined;
@@ -172,9 +177,10 @@ function consumeCombinator(innerTokens, i) {
  * Parses an @property syntax string per CSS Properties and Values API Level 1 and CSS Values 4/5.
  *
  * @param {ReturnType<typeof tokens>} innerTokens
+ * @param {number} depth how many brackets enclose the tokens
  * @return {boolean}
  */
-function scanSyntaxAllowsPercentage(innerTokens) {
+function scanSyntaxAllowsPercentage(innerTokens, depth) {
   let i = skipTrivia(innerTokens, 0);
   if (i >= innerTokens.length) return true;
 
@@ -188,7 +194,7 @@ function scanSyntaxAllowsPercentage(innerTokens) {
 
   let allowsPercentage = false;
   while (i < innerTokens.length) {
-    const comp = consumeComponent(innerTokens, i);
+    const comp = consumeComponent(innerTokens, i, depth);
     if (!comp) return true;
     if (comp.hasPercentage) allowsPercentage = true;
     i = comp.nextIndex;
@@ -212,5 +218,5 @@ export function syntaxAllowsPercentage(value) {
     syntaxToken = token;
   }
   if (!syntaxToken) return true;
-  return scanSyntaxAllowsPercentage(tokens(decoded(syntaxToken)));
+  return scanSyntaxAllowsPercentage(tokens(decoded(syntaxToken)), 0);
 }
