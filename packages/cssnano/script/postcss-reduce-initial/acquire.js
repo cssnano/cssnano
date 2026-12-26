@@ -46,6 +46,10 @@ function applyKnownCorrections(groupedData) {
   // Firefox parses.
   delete groupedData.fromInitial['text-emphasis-position'];
 
+  // CSS Text 4 has `normal` as the initial value, but every browser starts
+  // from `no-autospace`: https://github.com/w3c/csswg-drafts/issues/12386
+  delete groupedData.fromInitial['text-autospace'];
+
   // Keep the shorthand entry until all supported browsers expose its
   // individual logical longhands consistently.
   groupedData.toInitial['border-block-color'] = 'currentcolor';
