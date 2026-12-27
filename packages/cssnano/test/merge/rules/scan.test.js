@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import postcss from 'postcss';
 import { onlyTransform } from '../onlyTransform.js';
-import { mergeBenefit } from '../../../src/merge/rules/scan.js';
+import { mergeBenefit } from '../../../src/merge/rules/mergeBenefit.js';
 import MergeState from '../../../src/merge/rules/mergeState.js';
 import { createRunContext } from '../../../src/run/runContext.js';
 import { buildTestRecords, ruleRecordOf } from './liveRecords.js';

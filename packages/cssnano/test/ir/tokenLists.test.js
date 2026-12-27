@@ -26,3 +26,58 @@ test('textLength of an earlier list is unchanged by a later push', () => {
   lists.push(tokenize('a longer value'));
   assert.strictEqual(lists.textLength(first), '10px'.length);
 });
+
+test('mayHoldRevertRule of a list tells whether it holds the keyword', () => {
+  const lists = new TokenLists();
+  const values = {
+    'revert-rule': true,
+    'Revert-Rule': true,
+    'revert\\-rule': true,
+    'var(--x, revert-rule)': true,
+    'if(media(print): revert-rule; else: red)': true,
+    'revert-layer': false,
+    'revert-rules': false,
+    '--revert-rule': false,
+    '"revert-rule"': false,
+    'revert-rule()': false,
+  };
+  for (const [value, expected] of Object.entries(values)) {
+    assert.strictEqual(
+      lists.mayHoldRevertRule(lists.push(tokenize(value))),
+      expected,
+      `mayHoldRevertRule for ${value}`
+    );
+  }
+});
+
+test('mayHoldRevertRule of a list tells whether a substitution can give the keyword', () => {
+  const lists = new TokenLists();
+  const values = {
+    '--f()': true,
+    '\\2d-f()': true,
+    'var(--x,--f())': true,
+    'attr(x type(*))': true,
+    'ATTR(x TYPE(*))': true,
+    // Only a `*` syntax gives the keyword, but telling the syntaxes apart is
+    // not worth the code.
+    'attr(x type(<color>))': true,
+    'attr(x)': false,
+    'var(--f)': false,
+    'image-set("a" type("image/png"))': false,
+  };
+  for (const [value, expected] of Object.entries(values)) {
+    assert.strictEqual(
+      lists.mayHoldRevertRule(lists.push(tokenize(value))),
+      expected,
+      `mayHoldRevertRule for ${value}`
+    );
+  }
+});
+
+test('anyMayHoldRevertRule turns true once a list holds the keyword', () => {
+  const lists = new TokenLists();
+  lists.push(tokenize('red'));
+  assert.strictEqual(lists.anyMayHoldRevertRule, false);
+  lists.push(tokenize('revert-rule'));
+  assert.strictEqual(lists.anyMayHoldRevertRule, true);
+});

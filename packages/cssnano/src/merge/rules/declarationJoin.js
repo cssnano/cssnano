@@ -10,6 +10,7 @@ import LastWriteIndex from './lastWriteIndex.js';
 import RepeatScan from './repeatScan.js';
 import { filterRuleIntersections } from '../../ir/declarations.js';
 import { isKeyframes } from '../../ir/tree/sameContainer.js';
+import { keepsRunsApart } from '../../ir/independence.js';
 import { removeRules } from '../../ir/treeEdits.js';
 import { RULE } from '../../ir/blockRecord.js';
 import { removeDeclarations } from '../../ir/arenaEdits.js';
@@ -41,12 +42,14 @@ export const isDeclarationRule = (records, record) =>
  * `declarations`, or null when a repeat does not stand first for its
  * property, since removing it would then change what `later` sets.
  *
+ * @param {TokenLists} tokenLists
  * @param {DeclarationRecord[]} declarations
  * @param {DeclarationRecord[]} later
  * @return {Set<ArenaIndex> | null} the arena indices of the later declarations
  */
-export function claimRepeats(declarations, later) {
+export function claimRepeats(tokenLists, declarations, later) {
   const { intersection, claimedIndices } = filterRuleIntersections(
+    tokenLists,
     declarations,
     declarations,
     later
@@ -133,7 +136,12 @@ function joinGain(records, tokenLists, group, later) {
  * @return {boolean}
  */
 export default function joinByDeclarations(block, mergeState) {
-  if (isKeyframes(block)) return false;
+  if (
+    isKeyframes(block) ||
+    keepsRunsApart(mergeState.records, mergeState.tokenLists, block.index)
+  ) {
+    return false;
+  }
   const entries = childEntriesOf(mergeState.records, block.index);
   const declarationRules = entries.map(
     (entry) =>
@@ -277,6 +285,7 @@ class DeclarationJoin {
           continue;
         }
         const claimedIndices = claimRepeats(
+          mergeState.tokenLists,
           group.declarations,
           laterDeclarations
         );

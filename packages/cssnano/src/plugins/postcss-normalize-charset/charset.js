@@ -7,7 +7,7 @@ import {
 } from '../../ir/blockRecord.js';
 import { placeStatementBefore } from '../../ir/arenaEdits.js';
 import { writeBefore } from '../../ir/rawEdits.js';
-import { remove } from '../../ir/treeEdits.js';
+import { remove, removeUnchecked } from '../../ir/treeEdits.js';
 import { tokensText } from '../../values/tokensText.js';
 import { holdsNonAscii } from '../../values/nonAscii.js';
 
@@ -150,9 +150,11 @@ function entryHoldsNonAscii(records, context, index) {
  * @param {RunContext} context
  * @param {ArenaIndex} index
  * @param {CharsetScan} scan
+ * @param {boolean} separates whether the entry separates runs of declarations
+ * that must stay apart, so that a nested charset stays
  * @return {void}
  */
-export function charsetVisit(records, context, index, scan) {
+export function charsetVisit(records, context, index, scan, separates) {
   const record = records.entry(index);
   const isTop = records.links.parentOf(index) === records.root.index;
   if (
@@ -162,8 +164,8 @@ export function charsetVisit(records, context, index, scan) {
     if (scan.first === -1) scan.first = index;
     if (isTop) {
       scan.charsets.push(index);
-    } else {
-      remove(records, index);
+    } else if (!separates) {
+      removeUnchecked(records, index);
     }
   } else if (
     (scan.nonAscii === -1 || scan.candidates) &&
@@ -194,8 +196,9 @@ export function rescanNonAscii(records, context, scan) {
 }
 
 /**
- * Removes the top-level charsets. A stylesheet with non-ASCII text keeps the
- * first charset at the top, or adds one when `add` is not false. The new
+ * Removes the top-level charsets, except one that may keep apart two runs of
+ * declarations. A stylesheet with non-ASCII text has the first charset at the
+ * top, or a new one when `add` is not false. The new
  * entry takes the first charset's prelude and spellings, and the template of
  * the first entry with non-ASCII text, whose source its node takes. The
  * separator after the first charset is read before the removal.
@@ -213,7 +216,7 @@ export function decideCharset(records, context, scan, opts) {
   const next = firstIsHead ? links.nextSibling(first) : -1;
   const separator = next === -1 ? null : records.entry(next).before;
   const firstBefore = first === -1 ? null : records.entry(first).before;
-  for (const index of charsets) remove(records, index);
+  for (const index of charsets) remove(records, context.tokenLists, index);
   if (nonAscii === -1) return;
   if (first === -1 && opts.add === false) return;
 

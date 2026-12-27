@@ -4,9 +4,9 @@ import {
   mergeSharedDeclarations,
 } from './merge.js';
 import { assertSweepLowers, sweepPotential } from './sweepPotential.js';
-import { earliestPairReaching } from './sharedRuleGroup.js';
+import { earliestPairReaching } from './pairReach.js';
 import RuleSequence from './ruleSequence.js';
-import { sameContainer } from '../../ir/tree/sameContainer.js';
+import { joinBenefit, mergeBenefit, NO_BENEFIT } from './mergeBenefit.js';
 import { declarationKeys } from '../../ir/declarationCache.js';
 import { hasSameSelectors } from '../../ir/selectorReads.js';
 
@@ -15,8 +15,6 @@ import { hasSameSelectors } from '../../ir/selectorReads.js';
 /** @import {BlockRecord} from '../../ir/blockRecord.js' */
 /** @import MergeState from './mergeState.js' */
 /** @import {Placement} from './ruleSequence.js' */
-
-const NO_BENEFIT = -1;
 
 /**
  * Measures the reach of each rule of `rules`, the new rules of one slot.
@@ -29,6 +27,7 @@ const NO_BENEFIT = -1;
  * @param {number[]} scratch
  * @param {MergeState} mergeState
  * @param {{link: ArenaIndex | -1, distance: number}} earliest
+ * @param {number} [grownFrom]
  * @return {number} the offset after the last rule of `rules`
  */
 function reachRules(
@@ -38,7 +37,8 @@ function reachRules(
   offset,
   scratch,
   mergeState,
-  earliest
+  earliest,
+  grownFrom
 ) {
   for (let index = 0; index < rules.length; index++) {
     earliestPairReaching(
@@ -48,7 +48,8 @@ function reachRules(
       offset + index,
       scratch,
       mergeState,
-      earliest
+      earliest,
+      grownFrom
     );
   }
   return offset + rules.length;
@@ -74,42 +75,6 @@ function checkPlacedRules(sequence, rules, replacement, previous) {
     last = rule;
   }
   return last;
-}
-
-/**
- * Orders pairs for merging. For equal selectors it is the number of
- * declarations in both rules, since the selector is written once. Otherwise
- * it is the number of declarations the rules share, or 0 when only a move
- * into an equivalent parent or the removal of empty rules applies.
- *
- * @param {MergeState} mergeState its records hold both rules
- * @param {ArenaIndex} firstIndex
- * @param {ArenaIndex} secondIndex
- * @return {number} NO_BENEFIT when merging the pair cannot rewrite anything
- */
-export function mergeBenefit(mergeState, firstIndex, secondIndex) {
-  const { records } = mergeState;
-  const first = /** @type {RuleRecord} */ (records.rule(firstIndex));
-  const second = /** @type {RuleRecord} */ (records.rule(secondIndex));
-  const a = declarationKeys(records, firstIndex);
-  const b = declarationKeys(records, secondIndex);
-  if (hasSameSelectors(records, firstIndex, secondIndex)) {
-    return a.kept.length + b.kept.length;
-  }
-  const aSmaller = a.kept.length <= b.kept.length;
-  const smaller = aSmaller ? a : b;
-  const larger = aSmaller ? b.keySet : a.keySet;
-  let shared = 0;
-  for (const key of smaller.keySet) {
-    if (larger.has(key)) shared++;
-  }
-  if (shared > 0) return shared;
-  const rewritesStructure =
-    (a.kept.length === 0 && b.kept.length === 0) ||
-    (records.links.parentOf(firstIndex) !==
-      records.links.parentOf(secondIndex) &&
-      sameContainer(mergeState.blockOf(first), mergeState.blockOf(second)));
-  return rewritesStructure ? 0 : NO_BENEFIT;
 }
 
 /**
@@ -146,6 +111,10 @@ class RuleSweeps {
     // they are skipped until another rewrite can change the outcome.
     /** @type {Map<number, number>} */
     this.unmergeablePairs = new Map();
+    // Pairs of one selector that a rollback keeps apart. Their rules stay tied
+    // while they only gain declarations, so only another rewrite clears them.
+    /** @type {Map<number, number>} */
+    this.tiedPairs = new Map();
     /** @type {number[]} */
     this.scratch = [];
     /** @type {{link: ArenaIndex | -1, distance: number}} */
@@ -164,13 +133,48 @@ class RuleSweeps {
    * @param {RuleSequence} sequence
    * @param {ArenaIndex} first
    * @param {ArenaIndex} second
+   * @return {boolean} whether the sweep may try to merge the pair
+   */
+  mayTry(sequence, first, second) {
+    return (
+      sequence.sameSegment(first, second) &&
+      this.unmergeablePairs.get(first) !== second
+    );
+  }
+
+  /**
+   * @param {RuleSequence} sequence
+   * @param {ArenaIndex} first
+   * @param {ArenaIndex} second
    * @return {number}
    */
   pairBenefit(sequence, first, second) {
-    if (!sequence.sameSegment(first, second)) return NO_BENEFIT;
-    return this.unmergeablePairs.get(first) === second
-      ? NO_BENEFIT
-      : mergeBenefit(this.mergeState, first, second);
+    return this.mayTry(sequence, first, second)
+      ? mergeBenefit(this.mergeState, first, second)
+      : NO_BENEFIT;
+  }
+
+  /**
+   * Whether joining `second` with the rule after it outranks the pair, which
+   * can at most share every declaration of `second`. What the pair shares then
+   * need not be counted.
+   *
+   * @param {RuleSequence} sequence
+   * @param {ArenaIndex} first
+   * @param {ArenaIndex} second
+   * @return {boolean}
+   */
+  outrankedByNext(sequence, first, second) {
+    const { records } = this.mergeState;
+    const third = sequence.nextOf(second);
+    return (
+      third !== -1 &&
+      this.mayTry(sequence, second, third) &&
+      joinBenefit(records, second, third) >
+        declarationKeys(records, second).kept.length &&
+      (!hasSameSelectors(records, first, second) ||
+        this.tiedPairs.get(first) === second)
+    );
   }
 
   /**
@@ -195,10 +199,17 @@ class RuleSweeps {
       return null;
     }
     const moved = sequence.moveIntoParent(mergeState.records, first, second);
-    const placement =
-      mergeMatchingDeclarations(a, b, mergeState) ??
-      mergeMatchingSelectors(a, b, mergeState) ??
-      mergeSharedDeclarations(a, b, mergeState, second, sequence);
+    let placement = mergeMatchingDeclarations(a, b, mergeState);
+    if (!placement) {
+      const joined = mergeMatchingSelectors(a, b, mergeState);
+      // Its rule only gained declarations, so the tied pairs stay tied.
+      if (joined) return { placement: joined, moved };
+      if (hasSameSelectors(mergeState.records, first, second)) {
+        this.tiedPairs.set(first, second);
+      }
+      placement = mergeSharedDeclarations(a, b, mergeState, second, sequence);
+    }
+    if (placement || moved) this.tiedPairs.clear();
     if (placement) return { placement, moved };
     return moved
       ? { placement: { first: [a.index], second: [b.index] }, moved }
@@ -228,7 +239,7 @@ class RuleSweeps {
       resume = before;
     }
     earliest.link = -1;
-    const { first, second, following = [] } = placement;
+    const { first, second, following = [], grownFrom } = placement;
     let offset = reachRules(
       sequence,
       first,
@@ -236,7 +247,8 @@ class RuleSweeps {
       0,
       scratch,
       mergeState,
-      earliest
+      earliest,
+      grownFrom
     );
     offset = reachRules(
       sequence,
@@ -286,7 +298,10 @@ class RuleSweeps {
         current !== -1 && second !== -1;
         second = sequence.nextOf(current)
       ) {
-        let benefit = this.pairBenefit(sequence, current, second);
+        let benefit = this.outrankedByNext(sequence, current, second)
+          ? // The most the pair can share.
+            declarationKeys(mergeState.records, second).kept.length
+          : this.pairBenefit(sequence, current, second);
         // Move on to the next pair while it shares strictly more declarations,
         // then come back to `lookaheadStart` so the skipped pairs are tried.
         for (

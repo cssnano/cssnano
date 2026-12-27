@@ -4,6 +4,7 @@ import { PropertyWrites } from './propertyWrites.js';
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {ArenaIndex} from './blockRecord.js' */
 /** @import {DeclarationRecord} from './declarationRecord.js' */
+/** @import {Effects} from './independence.js' */
 
 const STALE_KEYS =
   'declaration keys of a rule record are out of step with its chain';
@@ -15,6 +16,7 @@ const STALE_WRITES =
  * @property {readonly ArenaIndex[]} kept the indices of the declarations of the rule, in order
  * @property {ReadonlySet<number>} keySet the ids of the declarations
  * @property {PropertyWrites | undefined} writes the writes of `kept`, numbered by position; undefined until a caller asks
+ * @property {Effects | undefined} effects what the first declarations of `kept` set and roll back; `independence.js` owns it
  */
 
 /** @typedef {RuleDeclarationKeys & {writes: PropertyWrites}} ReceivingDeclarations */
@@ -135,7 +137,12 @@ export class DeclarationCache {
           keySet.add(item.id);
         }
       }
-      this.#entries[index] = { kept, keySet, writes: undefined };
+      this.#entries[index] = {
+        kept,
+        keySet,
+        writes: undefined,
+        effects: undefined,
+      };
       this.#builtAt[index] = stamp;
     } else if (this.#checks) {
       assertKeysFresh(

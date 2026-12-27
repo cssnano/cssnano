@@ -12,7 +12,7 @@ import {
   declaredValue,
   declaredValueTokens,
   atRuleAt,
-  preludeTextOf,
+  preludeListOf,
 } from '../../../ir/declaredText.js';
 import { walkValue } from './valueWalk.js';
 
@@ -37,48 +37,22 @@ function spelledName(token) {
 }
 
 /**
- * Whether a value may spell one of the names. Without an escape or a NUL,
- * which CSS replaces with U+FFFD, an ident or string spelling a name contains
- * it literally, so most values are ruled out without tokenizing them.
- *
- * @param {string} value
- * @param {Set<string>} names
- * @return {boolean}
- */
-function maySpell(value, names) {
-  if (value.includes('\\') || value.includes('\0')) {
-    return true;
-  }
-  for (const name of names) {
-    if (value.includes(name)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
- * @param {string} value
+ * @param {readonly CSSToken[]} valueTokens
  * @param {Set<string>} candidates the names worth protecting
  * @param {Set<string>} names
  * @param {boolean} everywhere whether the whole value is substituted text
  * @param {boolean} rewritesCounterSlots whether the rewriter respells the
  *   counter style arguments of counter functions in this value
- * @param {readonly CSSToken[]} [parsed] the tokens that spell `value`
  * @return {void}
  */
 function collectNames(
-  value,
+  valueTokens,
   candidates,
   names,
   everywhere,
-  rewritesCounterSlots,
-  parsed
+  rewritesCounterSlots
 ) {
-  if (!maySpell(value, candidates)) {
-    return;
-  }
-  const spelled = walkValue(parsed ?? tokens(value), (token, frame) => {
+  const spelled = walkValue(valueTokens, (token, frame) => {
     const isRewritten =
       rewritesCounterSlots && frame?.expectedArgs?.includes(frame.argIndex);
     return everywhere || (frame && !isRewritten)
@@ -113,20 +87,20 @@ function spellingsOf(value, restored) {
  */
 
 /**
- * The tokens of a reference's value, which the scan and the rewrite share.
- * A trailing escape can restore whitespace the value lacks, and then the
- * restored text is tokenized.
+ * The tokens of a text the value may be read as, which the scan and the
+ * rewrite share. A trailing escape can restore whitespace the value lacks, and
+ * then the restored text is tokenized.
  *
  * @param {TokenLists} tokenLists
  * @param {import('../../../ir/declarationRecord.js').DeclarationRecord} record
  * @param {string} value the result of `declaredValue`
- * @param {string} restored the result of `trailingEscape`
+ * @param {string} spelling `value`, or the text `trailingEscape` restored
  * @return {readonly CSSToken[]}
  */
-function referenceTokens(tokenLists, record, value, restored) {
-  return restored === value
+function spellingTokens(tokenLists, record, value, spelling) {
+  return spelling === value
     ? declaredValueTokens(tokenLists, record, value)
-    : tokens(restored);
+    : tokens(spelling);
 }
 
 /**
@@ -207,30 +181,35 @@ function scanDeclarations(
   const references = [];
   for (const rule of functionRules) {
     collectNames(
-      preludeTextOf(tokenLists, atRuleAt(records, rule)),
+      preludeListOf(tokenLists, atRuleAt(records, rule)),
       candidates,
       protectedNames,
       true,
       false
     );
     forEachDeclaration(records, rule, (index) => {
-      const value = declaredValue(
-        tokenLists,
+      const record =
         /** @type {import('../../../ir/declarationRecord.js').DeclarationRecord} */ (
           records.entry(index)
-        )
-      );
+        );
+      const value = declaredValue(tokenLists, record);
       for (const spelling of spellingsOf(
         value,
         trailingEscape(records, tokenLists, index)
       )) {
-        collectNames(spelling, candidates, protectedNames, true, false);
+        collectNames(
+          spellingTokens(tokenLists, record, value, spelling),
+          candidates,
+          protectedNames,
+          true,
+          false
+        );
       }
     });
   }
   for (const rule of parameterRules) {
     collectNames(
-      preludeTextOf(tokenLists, atRuleAt(records, rule)),
+      preludeListOf(tokenLists, atRuleAt(records, rule)),
       candidates,
       protectedNames,
       true,
@@ -239,7 +218,7 @@ function scanDeclarations(
   }
   for (const rule of conditionRules) {
     collectNames(
-      preludeTextOf(tokenLists, atRuleAt(records, rule)),
+      preludeListOf(tokenLists, atRuleAt(records, rule)),
       candidates,
       protectedNames,
       false,
@@ -266,7 +245,7 @@ function scanDeclarations(
     /** @type {readonly CSSToken[] | undefined} */
     let parsed;
     if (classification && !isUnrewritable) {
-      parsed = referenceTokens(tokenLists, record, value, restored);
+      parsed = spellingTokens(tokenLists, record, value, restored);
       references.push({
         index,
         classification,
@@ -283,12 +262,11 @@ function scanDeclarations(
     if (everywhere || value.includes('(')) {
       for (const spelling of spellingsOf(value, restored)) {
         collectNames(
-          spelling,
+          parsed ?? spellingTokens(tokenLists, record, value, spelling),
           candidates,
           protectedNames,
           everywhere,
-          classification?.kind === 'counter-style-func',
-          parsed
+          classification?.kind === 'counter-style-func'
         );
       }
     }

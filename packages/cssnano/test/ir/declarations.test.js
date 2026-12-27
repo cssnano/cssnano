@@ -57,21 +57,36 @@ function recordsOf(css) {
 test('filterRuleIntersections refuses to hoist a color declaration that a later all resets', () => {
   const earlier = recordsOf('a{color:red}');
   const later = recordsOf('b{color:red;all:initial}');
-  const { intersection } = filterRuleIntersections(earlier, earlier, later);
+  const { intersection } = filterRuleIntersections(
+    context.tokenLists,
+    earlier,
+    earlier,
+    later
+  );
   assert.equal(intersection.length, 0);
 });
 
 test('filterRuleIntersections hoists a direction declaration that a later all does not reset', () => {
   const earlier = recordsOf('a{direction:rtl}');
   const later = recordsOf('b{direction:rtl;all:initial}');
-  const { intersection } = filterRuleIntersections(earlier, earlier, later);
+  const { intersection } = filterRuleIntersections(
+    context.tokenLists,
+    earlier,
+    earlier,
+    later
+  );
   assert.equal(intersection.length, 1);
 });
 
 test('filterRuleIntersections hoists a custom property declaration that a later all does not reset', () => {
   const earlier = recordsOf('a{--x:1}');
   const later = recordsOf('b{--x:1;all:initial}');
-  const { intersection } = filterRuleIntersections(earlier, earlier, later);
+  const { intersection } = filterRuleIntersections(
+    context.tokenLists,
+    earlier,
+    earlier,
+    later
+  );
   assert.equal(intersection.length, 1);
 });
 
@@ -79,6 +94,7 @@ test('filterRuleIntersections does not hoist a candidate that a later non-candid
   const earlier = recordsOf('a{color:red;color:blue}');
   const later = recordsOf('b{color:red}');
   const { intersection } = filterRuleIntersections(
+    context.tokenLists,
     [earlier[0]],
     earlier,
     later
@@ -89,6 +105,11 @@ test('filterRuleIntersections does not hoist a candidate that a later non-candid
 test('filterRuleIntersections keeps blocking a candidate with a declaration dropped in the first round', () => {
   const earlier = recordsOf('a{color:red;color:blue}');
   const later = recordsOf('b{color:red}');
-  const { intersection } = filterRuleIntersections(earlier, earlier, later);
+  const { intersection } = filterRuleIntersections(
+    context.tokenLists,
+    earlier,
+    earlier,
+    later
+  );
   assert.equal(intersection.length, 0);
 });

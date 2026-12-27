@@ -10,7 +10,7 @@ import postcss from 'postcss';
 /** @import {BlockRecords} from '../../src/ir/blockRecords.js' */
 /** @import {BlockLinks} from '../../src/ir/blockLinks.js' */
 /** @import MergeState from '../../src/merge/rules/mergeState.js' */
-import { remove, takePlaceOf } from '../../src/ir/treeEdits.js';
+import { removeUnchecked, takePlaceOf } from '../../src/ir/treeEdits.js';
 import { assertRecordsWellFormed } from '../../src/ir/tree/recordsCheck.js';
 import { joinNonAdjacent } from '../../src/merge/rules/nonAdjacentMerge.js';
 import runScan from '../../src/merge/rules/scan.js';
@@ -311,7 +311,7 @@ test('the chains should stay well formed after a join takes the place of a block
 test('the chains should stay well formed after a removal of a block', () => {
   const { root, state } = setup('a{color:red}@media print{}c{height:1px}');
   const [, media] = /** @type {Container} */ (root).nodes;
-  remove(state.records, blockRecordOf(state.records, media).index);
+  removeUnchecked(state.records, blockRecordOf(state.records, media).index);
   assertRecordsWellFormed(state);
 });
 
@@ -320,7 +320,7 @@ test('records.rule should throw under consistency checks for a rule inside a blo
   const [media] = /** @type {Container} */ (root).nodes;
   const rule = /** @type {Rule} */ (/** @type {Container} */ (media).first);
   const { index } = ruleRecordOf(state.records, rule);
-  remove(state.records, blockRecordOf(state.records, media).index);
+  removeUnchecked(state.records, blockRecordOf(state.records, media).index);
   assert.throws(() => state.records.rule(index), /does not reach/v);
 });
 

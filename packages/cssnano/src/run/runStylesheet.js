@@ -60,6 +60,7 @@ export function runStylesheet(root, result, stylesheet) {
     ) {
       discardOverriddenAtRules(
         state.records,
+        context.tokenLists,
         context.declarations,
         overridable
       );

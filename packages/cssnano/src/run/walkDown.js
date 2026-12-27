@@ -6,7 +6,7 @@ import {
   RULE,
 } from '../ir/blockRecord.js';
 import { writeContainerContext } from '../ir/arenaEdits.js';
-import { remove } from '../ir/treeEdits.js';
+import { removeUnchecked } from '../ir/treeEdits.js';
 import { containerContext } from '../ir/tree/sameContainer.js';
 import { isDefaultNamespace } from '../plugins/postcss-minify-selectors/lib/isDefaultNamespace.js';
 import {
@@ -168,7 +168,7 @@ class RecordWalk {
     const { text } = /** @type {NodeEntry} */ (this.#records.entry(index));
     if (!comments.canRemove(text)) return;
     keepCommentNewlineEscape(this.#records, this.#context, index);
-    remove(this.#records, index);
+    removeUnchecked(this.#records, index);
   }
 
   /**

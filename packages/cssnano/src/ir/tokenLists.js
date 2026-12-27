@@ -1,4 +1,6 @@
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
+import { isTokenFunction, isTokenIdent } from '@csstools/css-tokenizer';
+import asciiLowerCase from '../utils/asciiLowerCase.js';
 
 /**
  * The index of a token list, which is the id of a selector whose tokens it
@@ -6,6 +8,33 @@
  *
  * @typedef {number & {readonly brand: unique symbol}} TokenListId
  */
+
+const REVERT_RULE = 'revert-rule';
+
+/**
+ * @param {CSSToken} token
+ * @return {boolean} whether the token is the `revert-rule` keyword
+ */
+function isRevertRule(token) {
+  return (
+    isTokenIdent(token) &&
+    token[4].value.length === REVERT_RULE.length &&
+    asciiLowerCase(token[4].value) === REVERT_RULE
+  );
+}
+
+/**
+ * A substitution can give `revert-rule` without spelling it: a custom function
+ * through its result, `attr()` through a type. Either may be defined outside
+ * the stylesheet, so the value alone decides.
+ *
+ * @param {string} name a function name, lower-cased
+ * @param {boolean} afterAttr whether `attr()` came earlier in the list
+ * @return {boolean}
+ */
+function maySubstituteKeyword(name, afterAttr) {
+  return name.startsWith('--') || (afterAttr && name === 'type');
+}
 
 /**
  * The token lists of one run, each at its index. A selector's id is the index
@@ -30,6 +59,15 @@ export class TokenLists {
    * @type {boolean[]}
    */
   #commentStarts = [];
+  /**
+   * Whether each list may give the `revert-rule` keyword: it holds it, also
+   * inside `var()` or `if()`, or a substitution that may produce it. The fact
+   * goes wherever the value goes.
+   *
+   * @type {boolean[]}
+   */
+  #revertRules = [];
+  #anyMayHoldRevertRule = false;
 
   /** @return {number} the number of lists pushed so far */
   get length() {
@@ -43,11 +81,19 @@ export class TokenLists {
   push(tokens) {
     let length = 0;
     let commentStart = false;
+    let revertRule = false;
+    let attr = false;
     // The last character of the text so far, since `/*` can span two tokens.
     let last = '';
     for (const token of tokens) {
       const text = token[1];
       length += text.length;
+      if (isRevertRule(token)) revertRule = true;
+      if (isTokenFunction(token)) {
+        const name = asciiLowerCase(token[4].value);
+        if (maySubstituteKeyword(name, attr)) revertRule = true;
+        if (name === 'attr') attr = true;
+      }
       if (text.length === 0) continue;
       if (text.includes('/*') || (last === '/' && text[0] === '*')) {
         commentStart = true;
@@ -56,6 +102,8 @@ export class TokenLists {
     }
     this.#textLengths.push(length);
     this.#commentStarts.push(commentStart);
+    this.#revertRules.push(revertRule);
+    if (revertRule) this.#anyMayHoldRevertRule = true;
     return /** @type {TokenListId} */ (this.#lists.push(tokens) - 1);
   }
 
@@ -73,6 +121,19 @@ export class TokenLists {
    */
   holdsCommentStart(index) {
     return this.#commentStarts[index];
+  }
+
+  /**
+   * @param {TokenListId} index an index that `push` returned
+   * @return {boolean} whether the list may give the `revert-rule` keyword
+   */
+  mayHoldRevertRule(index) {
+    return this.#revertRules[index];
+  }
+
+  /** @return {boolean} whether any list pushed so far may give `revert-rule` */
+  get anyMayHoldRevertRule() {
+    return this.#anyMayHoldRevertRule;
   }
 
   /**

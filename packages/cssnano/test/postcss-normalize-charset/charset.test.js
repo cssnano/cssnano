@@ -50,7 +50,7 @@ function recordsForm(css, opts = {}) {
       child = next;
     }
     if (index !== records.root.index)
-      charsetVisit(records, context, index, scan);
+      charsetVisit(records, context, index, scan, false);
   };
   visit(records.root.index);
   rescanNonAscii(records, context, scan);

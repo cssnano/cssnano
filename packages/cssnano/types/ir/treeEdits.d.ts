@@ -1,7 +1,9 @@
+import type { TokenLists } from './tokenLists.js';
 import type { BlockRecords } from './blockRecords.js';
 import type { ArenaIndex } from './blockRecord.js';
 import type MergeState from '../merge/rules/mergeState.js';
 /** @import {DeclarationRecord} from './declarationRecord.js' */
+/** @import {TokenLists} from './tokenLists.js' */
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {BlockRecord, NodeEntry} from './blockRecord.js' */
 /** @import {RuleRecord} from './ruleRecord.js' */
@@ -15,15 +17,27 @@ import type MergeState from '../merge/rules/mergeState.js';
  * lists that changed. Lib code outside this module edits through these names.
  */
 /**
- * Takes an entry out of its parent's records at once. The PostCSS child list
+ * Removes an entry unless it keeps apart two runs of declarations that
+ * `revert-rule` tells apart.
+ *
+ * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
+ * @param {ArenaIndex} index a linked entry
+ * @return {boolean} whether the entry was removed
+ */
+export declare function remove(records: BlockRecords, tokenLists: TokenLists, index: ArenaIndex): boolean;
+/**
+ * Takes an entry whose removal is already known to join no runs that must stay
+ * apart out of its parent's records at once. The PostCSS child list
  * catches up at write-back. When the entry leads the stylesheet, the whitespace
  * it held passes to the entry after it, as the PostCSS node removal leaves it.
+ * A rule that loses its last nested rule or at-rule becomes plain.
  *
  * @param {BlockRecords} records
  * @param {ArenaIndex} index the index of the rule, the block of the at-rule, or another entry
  * @return {void}
  */
-export declare function remove(records: BlockRecords, index: ArenaIndex): void;
+export declare function removeUnchecked(records: BlockRecords, index: ArenaIndex): void;
 /**
  * Moves the entry `earlier`, which already holds the joined content, to the
  * place of `later`, so the joined node takes the later position and keeps the

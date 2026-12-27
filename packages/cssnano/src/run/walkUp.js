@@ -13,9 +13,10 @@ import {
   discardEmptyRecords,
   removeAndDiscardEmptiedRecords,
 } from '../plugins/postcss-discard-empty/discardRecords.js';
-import { remove as detachRecord } from '../ir/treeEdits.js';
+import { remove } from '../ir/treeEdits.js';
 import { normalizeEntry } from '../plugins/postcss-normalize-whitespace/lib/normalizeRaws.js';
 import { writeRootAfter } from '../ir/rawEdits.js';
+import { separatesDependentRuns } from '../ir/independence.js';
 
 /** @import {ArenaIndex} from '../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../ir/blockRecords.js' */
@@ -123,9 +124,11 @@ class WalkUp {
 
   /**
    * @param {ArenaIndex} index
+   * @param {boolean} separates whether the entry separates runs of
+   * declarations that must stay apart
    * @return {void}
    */
-  visit(index) {
+  visit(index, separates) {
     const records = this.#records;
     const context = this.#context;
     const { tokenLists } = context;
@@ -146,7 +149,9 @@ class WalkUp {
       }
     }
     if (this.#lists) recordSymbolVisit(records, tokenLists, this.#lists, index);
-    if (this.#charset) charsetVisit(records, context, index, this.#scan);
+    if (this.#charset) {
+      charsetVisit(records, context, index, this.#scan, separates);
+    }
   }
 }
 
@@ -175,18 +180,23 @@ export function walkUp(state, plan, browsers, round) {
   } else if (walk.active) {
     visitEntriesInOrder(records, records.root.index, (index) => {
       walk.enter(index);
-      walk.visit(index);
+      walk.visit(
+        index,
+        separatesDependentRuns(records, context.tokenLists, index)
+      );
     });
   }
   const { lists } = walk;
   if (lists) {
     /** @type {(index: ArenaIndex) => void} */
-    const remove =
+    const discard =
       plan.discardEmpty !== undefined
         ? (index) => removeAndDiscardEmptiedRecords(records, context, index)
-        : (index) => detachRecord(records, index);
+        : (index) => {
+            remove(records, context.tokenLists, index);
+          };
     for (const { transform, options } of plan.symbols) {
-      transform(lists, options, remove, records, context);
+      transform(lists, options, discard, records, context);
     }
   }
   const charsetOptions = plan.normalizeCharset;

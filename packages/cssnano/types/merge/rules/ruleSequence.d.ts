@@ -16,6 +16,11 @@ export type Placement = {
      * rule after the later one that joined the merge, in its slot
      */
     following?: ArenaIndex[][];
+    /**
+     * after a join of two rules of one selector, the
+     * position in the earlier rule of the first declaration it was given
+     */
+    grownFrom?: number;
 };
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
@@ -30,6 +35,8 @@ export type Placement = {
  * rule, in its slot
  * @property {ArenaIndex[][]} [following] the indices of the rules that replace each
  * rule after the later one that joined the merge, in its slot
+ * @property {number} [grownFrom] after a join of two rules of one selector, the
+ * position in the earlier rule of the first declaration it was given
  */
 /**
  * Every rule of a stylesheet in stylesheet order, including rules nested in

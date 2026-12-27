@@ -49,6 +49,13 @@ describe('the discard over the records', () => {
       [DECLARATION, RULE]
     );
   });
+
+  test('a rule whose only nested rule is empty matches the tree at the end of the run', () => {
+    // The end of a run under checks throws when a record differs from the tree.
+    const built = buildOf('.a{top:0;.b{}left:0}');
+    discardEmptyRecords(built.state.records, built.context);
+    assert.equal(endOf(built).css, '.a{top:0;left:0}');
+  });
 });
 
 describe('removing an entry on the records', () => {

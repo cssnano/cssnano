@@ -1,6 +1,7 @@
 import type { ArenaIndex } from '../ir/blockRecord.js';
 import type { BlockRecords } from '../ir/blockRecords.js';
 import type { DeclarationKeys } from '../ir/declarationKey.js';
+import type { TokenLists } from '../ir/tokenLists.js';
 /**
  * Whether an entry is an overridable at-rule and no at-rule around it is. The
  * walk collects only these, since an overridable at-rule inside another is not
@@ -29,9 +30,10 @@ export declare function scopeKeyOf(records: BlockRecords, keys: DeclarationKeys,
  * each scope is seen first. A removal makes no message.
  *
  * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
  * @param {DeclarationKeys} keys the run's interner
  * @param {readonly ArenaIndex[]} overridable the outermost overridable at-rules, in document order
  * @return {void}
  */
-export declare function discardOverriddenAtRules(records: BlockRecords, keys: DeclarationKeys, overridable: readonly ArenaIndex[]): void;
+export declare function discardOverriddenAtRules(records: BlockRecords, tokenLists: TokenLists, keys: DeclarationKeys, overridable: readonly ArenaIndex[]): void;
 //# sourceMappingURL=overridable.d.ts.map

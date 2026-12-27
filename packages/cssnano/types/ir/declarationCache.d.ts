@@ -2,6 +2,7 @@ import { PropertyWrites } from './propertyWrites.js';
 import type { BlockRecords } from './blockRecords.js';
 import type { ArenaIndex } from './blockRecord.js';
 import type { DeclarationRecord } from './declarationRecord.js';
+import type { Effects } from './independence.js';
 export type RuleDeclarationKeys = {
     /**
      * the indices of the declarations of the rule, in order
@@ -15,6 +16,10 @@ export type RuleDeclarationKeys = {
      * the writes of `kept`, numbered by position; undefined until a caller asks
      */
     writes: PropertyWrites | undefined;
+    /**
+     * what the first declarations of `kept` set and roll back; `independence.js` owns it
+     */
+    effects: Effects | undefined;
 };
 export type ReceivingDeclarations = RuleDeclarationKeys & {
     writes: PropertyWrites;
@@ -42,6 +47,7 @@ export type RebuildCounts = {
  * @property {readonly ArenaIndex[]} kept the indices of the declarations of the rule, in order
  * @property {ReadonlySet<number>} keySet the ids of the declarations
  * @property {PropertyWrites | undefined} writes the writes of `kept`, numbered by position; undefined until a caller asks
+ * @property {Effects | undefined} effects what the first declarations of `kept` set and roll back; `independence.js` owns it
  */
 /** @typedef {RuleDeclarationKeys & {writes: PropertyWrites}} ReceivingDeclarations */
 /**
