@@ -138,6 +138,8 @@ const properties = [
     ],
   ],
   ['columns', ['2 10px', '10px 2', 'auto 20em', '3 min(30ch, 40vw)']],
+  ['clip-path', ['border-box circle(1px)', 'view-box inset(1px)', 'none']],
+  ['shape-outside', ['margin-box circle(1px)', 'padding-box inset(1px)']],
   ['grid-auto-flow', ['dense row', 'column dense', 'row', 'dense column']],
   [
     'grid-column',
@@ -223,6 +225,8 @@ const extraValues = new Map([
   ['animation', '2s ease-out 2 normal forwards bounce'],
   ['column-rule', 'dashed blue 2px'],
   ['columns', '4 25rem'],
+  ['clip-path', 'stroke-box ellipse(10px 20px)'],
+  ['shape-outside', 'margin-box path("M0 0 H10 Z")'],
   ['grid-auto-flow', 'column'],
   ['grid-column', 'auto / 4'],
   ['grid-row', 'auto / 5'],

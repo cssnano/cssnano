@@ -21,6 +21,7 @@ import {
   emphasisShapes,
   normalizeTextEmphasis,
 } from './rules/textEmphasis.js';
+import { normalizeClipPath, normalizeShapeOutside } from './rules/shape.js';
 import cssnanoUtils from '#utils';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -89,6 +90,10 @@ const rules = new Map([
   ['box-shadow', boxShadow],
   ['transition', transition],
   ['columns', byTerms(column)],
+  ['clip-path', byTerms(normalizeClipPath)],
+  ['-webkit-clip-path', byTerms(normalizeClipPath)],
+  ['shape-outside', byTerms(normalizeShapeOutside)],
+  ['-webkit-shape-outside', byTerms(normalizeShapeOutside)],
   [
     'flex-flow',
     keywordRule([
