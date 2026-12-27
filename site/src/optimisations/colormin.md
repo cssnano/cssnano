@@ -45,6 +45,6 @@ Allows the `transparent` keyword for a fully transparent color. Unknown browser 
 
 ### transformCustomProperties
 
-Type: `boolean`. Default: `true`.
+Type: `boolean`. Default: `false`.
 
-Minifies colors in custom property (`--*`) values. Pass `false` to leave them unchanged. A custom property that a `style()` query in the same stylesheet tests keeps its colors as written, because the query compares its value token by token.
+Pass `true` to also minify colors in custom properties (`--*`). They are left as written by default, because a `style()` query or a script may compare their value, in this stylesheet or in another file. With `true`, a `style()` query for a color can stop matching.

@@ -11,7 +11,7 @@ export type Stage = {
     forAtRule?: (name: string) => AtRulePart | null;
     selector?: Reducer;
     comments?: () => (comment: string) => boolean;
-    rewritesStyleQueries?: true;
+    customProperties?: boolean;
 };
 export type StageEntry<Options = Record<PropertyKey, unknown>> = {
     create(options: Options, targets: readonly string[] | undefined): Stage | null;
@@ -62,15 +62,15 @@ export type HostMember = {
  * `selector`, in the same walk. A selector reducer edits the buffer of the
  * selector, as a value reducer edits its declaration's. `comments` gives the
  * predicate that removes comments for one stylesheet; it is called once per
- * stylesheet, and only one stage of a run has it. `rewritesStyleQueries` is set
- * when the stage rewrites a `style()` query as it rewrites the custom property
- * the query tests, so the two still match.
+ * stylesheet, and only one stage of a run has it. `customProperties` is set when
+ * the options of a stage ask it to change custom properties; otherwise the walk
+ * does not ask it for one, nor for an `initial-value` or `result` descriptor.
  * @typedef {object} Stage
  * @property {(property: string) => Reducer | null} [forProperty]
  * @property {(name: string) => AtRulePart | null} [forAtRule]
  * @property {Reducer} [selector]
  * @property {() => (comment: string) => boolean} [comments]
- * @property {true} [rewritesStyleQueries]
+ * @property {boolean} [customProperties]
  */
 /**
  * The entry of a stage in a preset. `create` builds the stage from the options

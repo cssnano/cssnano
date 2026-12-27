@@ -29,7 +29,6 @@ import { foldList, planEntry } from './plan.js';
 /** @import {CommentState} from './comments/commentState.js' */
 /** @import {PlanEntry} from './plan.js' */
 /** @import {Stage} from './host.js' */
-/** @import {StyleQueries} from './styleQueries.js' */
 
 /**
  * What the record walk applies to the declarations and rules of one stylesheet:
@@ -38,8 +37,6 @@ import { foldList, planEntry } from './plan.js';
  * @typedef {object} DeclarationPlans
  * @property {readonly Stage[]} stages in pipeline order
  * @property {Map<string, PlanEntry>} properties the plan of each property name as written
- * @property {Map<string, PlanEntry>} queriedProperties the same for the values that a style query compares
- * @property {StyleQueries} styleQueries the style queries of the stylesheet, which the walk fills in
  * @property {PlanEntry} selectors the plan of the selectors of the rules
  * @property {Map<string, PlanEntry>} atRules the plan of each at-rule name, as folded
  * @property {CommentState | null} comments the comment removal, or null when no stage removes comments
@@ -56,8 +53,6 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
   return {
     stages,
     properties: new Map(),
-    queriedProperties: new Map(),
-    styleQueries: { lists: new Set(), properties: new Set() },
     selectors: planEntry(
       stages.flatMap((stage) =>
         stage.selector !== undefined ? [stage.selector] : []
@@ -72,44 +67,26 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
 }
 
 /**
+ * The plan of a property. A style query or a script can compare the value of a
+ * custom property as text, so only a stage whose options ask for it may change
+ * one, or a descriptor that can give one its value.
+ *
  * @param {readonly Stage[]} stages in pipeline order
  * @param {string} property
  * @returns {PlanEntry}
  */
 function propertyEntry(stages, property) {
+  const name = propertyNameKey(property);
+  const isCustom =
+    name.startsWith('--') || name === 'initial-value' || name === 'result';
   /** @type {import('./host.js').Reducer[]} */
   const reducers = [];
   for (const stage of stages) {
-    const reducer = stage.forProperty?.(property) ?? null;
+    if (isCustom && !stage.customProperties) continue;
+    const reducer = stage.forProperty?.(isCustom ? name : property) ?? null;
     if (reducer !== null) reducers.push(reducer);
   }
   return planEntry(reducers, tokenizeMode(property), false);
-}
-
-/**
- * The plan of a declaration's value. A style query compares tokens, so the
- * query and what it reads take only the stages that rewrite both alike.
- *
- * @param {DeclarationPlans} plans
- * @param {string} prop
- * @param {TokenListId} source the id of the value as written
- * @returns {PlanEntry}
- */
-function valueEntry(plans, prop, source) {
-  const { lists, properties } = plans.styleQueries;
-  const isQueried =
-    lists.size > 0 &&
-    (lists.has(source) || properties.has(propertyNameKey(prop)));
-  const entries = isQueried ? plans.queriedProperties : plans.properties;
-  let entry = entries.get(prop);
-  if (entry === undefined) {
-    const stages = isQueried
-      ? plans.stages.filter((stage) => stage.rewritesStyleQueries)
-      : plans.stages;
-    entry = propertyEntry(stages, prop);
-    entries.set(prop, entry);
-  }
-  return entry;
 }
 
 /**
@@ -264,11 +241,15 @@ export function visitDeclaration(plans, records, run, context, index) {
   if (plans.normalizeWhitespace && !prop.startsWith('--')) {
     stripStrayRawSemicolon(records, index);
   }
+  let entry = plans.properties.get(prop);
+  if (entry === undefined) {
+    entry = propertyEntry(plans.stages, prop);
+    plans.properties.set(prop, entry);
+  }
   const { comments } = plans;
   const source = /** @type {TokenListId} */ (
     sourceListOf(declarationAt(records, index))
   );
-  const entry = valueEntry(plans, prop, source);
   let id = source;
   if (comments !== null) {
     removeBetweenComments(records, index, comments);
@@ -276,8 +257,10 @@ export function visitDeclaration(plans, records, run, context, index) {
     removeImportantComments(records, index, comments);
   }
   const escaped = withBlockEscape(records, run, index, id);
+  // A style query compares tokens, and what it tests may be set outside the
+  // stylesheet, so no stage may respell either side.
   let result =
-    entry.plan === null
+    entry.plan === null || run.tokenLists.holdsQueriedText(escaped)
       ? escaped
       : foldList(entry, escaped, context, run, index);
   if (escaped !== id && result !== escaped) {

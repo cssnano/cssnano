@@ -49,10 +49,6 @@ export const catalogs = [
     test: true,
   },
   {
-    url: new URL('./run/mutation-catalog-style-queries.js', import.meta.url),
-    test: true,
-  },
-  {
     url: new URL('./run/mutation-catalog-fold.js', import.meta.url),
     test: true,
   },

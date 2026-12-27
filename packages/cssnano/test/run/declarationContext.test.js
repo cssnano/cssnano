@@ -36,6 +36,7 @@ const reportContext = (
  */
 const reportingStage = (property) => ({
   forProperty: (prop) => (prop === property ? reportContext : null),
+  customProperties: true,
 });
 
 /**

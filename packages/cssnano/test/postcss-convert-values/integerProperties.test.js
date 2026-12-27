@@ -30,7 +30,7 @@ describe('An <integer> written with a dot or an exponent is invalid, so it is ke
     ['-ms-grid-row-span', '2.0'],
     ['z-index', 'var(--a,1.0)'],
     ['z-index', 'env(a,1.0)'],
-    ['z-index', 'if(style(--a:b):1.0;else:2.0)'],
+    ['z-index', 'if(media(print):1.0;else:2.0)'],
     ['z-index', 'var(--a,var(--b,1.0))'],
     ['animation-timing-function', 'steps(var(--a,2.0))'],
     ['math-depth', 'add(1.0)'],
@@ -113,7 +113,8 @@ describe('An <integer> written with a dot or an exponent is invalid, so it is ke
   test(
     'should keep `1.0` as the initial-value of an <integer> @property, which is invalid CSS, instead of making it valid',
     passthroughCSS(
-      '@property --a{syntax:"<integer>";inherits:false;initial-value:1.0}'
+      '@property --a{syntax:"<integer>";inherits:false;initial-value:1.0}',
+      { transformCustomProperties: true }
     )
   );
 
@@ -121,7 +122,7 @@ describe('An <integer> written with a dot or an exponent is invalid, so it is ke
     'should keep `1.5` as the initial-value of an <integer> @property, which is invalid CSS, instead of rounding it to the valid `2`',
     passthroughCSS(
       '@property --a{syntax:"<integer>";inherits:false;initial-value:1.5}',
-      { precision: 0 }
+      { precision: 0, transformCustomProperties: true }
     )
   );
 
@@ -129,7 +130,8 @@ describe('An <integer> written with a dot or an exponent is invalid, so it is ke
     'should shorten an @property initial-value that stays a non-integer',
     processCSS(
       '@property --a{syntax:"<number>";inherits:false;initial-value:0.50}',
-      '@property --a{syntax:"<number>";inherits:false;initial-value:.5}'
+      '@property --a{syntax:"<number>";inherits:false;initial-value:.5}',
+      { transformCustomProperties: true }
     )
   );
 });

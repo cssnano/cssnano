@@ -162,8 +162,9 @@ describe('the record form of a container context', () => {
 test('an @property whose syntax nests brackets deeply keeps the unit of 0%', async () => {
   const syntax = `${'['.repeat(513)}<length>${']'.repeat(513)}`;
   const css = `@property --a{syntax:"${syntax}";inherits:false;initial-value:0%}`;
-  const result = await cssnano({ preset: defaultPreset }).process(css, {
-    from: undefined,
-  });
+  const result = await cssnano({
+    preset: defaultPreset,
+    options: { convertValues: { transformCustomProperties: true } },
+  }).process(css, { from: undefined });
   assert.equal(result.css, css);
 });

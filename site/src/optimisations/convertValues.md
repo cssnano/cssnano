@@ -43,4 +43,4 @@ Specify a number to round dimensions (such as `px`, `em` or `s` values) to that 
 
 Type: `boolean`. Default: `false`.
 
-Pass `true` to also convert values in custom properties (`--*`). They are left as written by default, because their value is only interpreted where it is substituted.
+Pass `true` to also convert values in custom properties (`--*`), in the `initial-value` of an `@property` and in the `result` of an `@function`. They are left as written by default, because their value is only interpreted where it is substituted.

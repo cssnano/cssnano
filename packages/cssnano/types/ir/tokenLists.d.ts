@@ -29,6 +29,11 @@ export declare class TokenLists {
     holdsCommentStart(index: TokenListId): boolean;
     /**
      * @param {TokenListId} index an index that `push` returned
+     * @return {boolean} whether the list holds text that a style query compares
+     */
+    holdsQueriedText(index: TokenListId): boolean;
+    /**
+     * @param {TokenListId} index an index that `push` returned
      * @return {boolean} whether the list may give the `revert-rule` keyword
      */
     mayHoldRevertRule(index: TokenListId): boolean;
