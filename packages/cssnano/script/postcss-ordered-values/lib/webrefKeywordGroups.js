@@ -19,6 +19,7 @@ const generatedProperties = [
   'font-variant-ligatures',
   'font-variant-numeric',
   'grid-auto-flow',
+  'hanging-punctuation',
 ];
 
 /**
