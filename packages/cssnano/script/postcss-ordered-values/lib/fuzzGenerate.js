@@ -69,6 +69,7 @@ const properties = [
     'flex-flow',
     ['wrap column', 'row-reverse wrap-reverse', 'nowrap row', 'column'],
   ],
+  ['font-variant', ['emoji sub jis78 ordinal small-caps', 'unicode none']],
   [
     'text-decoration',
     [
@@ -196,6 +197,7 @@ const extraValues = new Map([
   ['outline', 'thick double blue'],
   ['box-shadow', '2px 3px 4px #123'],
   ['flex-flow', 'wrap row-reverse'],
+  ['font-variant', 'emoji sub small-caps'],
   ['text-decoration', 'from-font #123 wavy line-through underline'],
   ['text-emphasis', 'currentColor open sesame'],
   ['list-style', 'circle outside'],

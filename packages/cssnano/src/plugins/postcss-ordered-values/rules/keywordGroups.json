@@ -21,6 +21,7 @@
       "view-box"
     ]
   ],
+  "contain": [["size", "inline-size"], ["layout"], ["style"], ["paint"]],
   "font-synthesis": [
     ["weight"],
     ["style", "oblique-only"],
@@ -87,6 +88,10 @@
   "text-underline-position": [
     ["from-font", "under"],
     ["left", "right"]
+  ],
+  "text-wrap": [
+    ["wrap", "nowrap"],
+    ["auto", "balance", "stable", "pretty", "avoid-short-last-line"]
   ],
   "touch-action": [
     ["pan-x", "pan-left", "pan-right"],
