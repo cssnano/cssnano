@@ -9,6 +9,7 @@ import {
 const grammars = new Map([
   ['x', '[ a | b ]'],
   ['missing-group', 'a || b'],
+  ['outer', '<x> | d'],
 ]);
 
 test('keywordGroupsOf keeps the order of bracketed and plain groups', () => {
@@ -32,16 +33,51 @@ test('keywordGroupsOf parses a bracket written without a space before it', () =>
   ]);
 });
 
-test('keywordGroupsOf rejects leading keywords followed by a plain sequence', () => {
+test('keywordGroupsOf ignores the alternatives around the || sequence', () => {
+  assert.deepStrictEqual(keywordGroupsOf('none | [ a || b ] | c', grammars), [
+    ['a'],
+    ['b'],
+  ]);
+});
+
+test('keywordGroupsOf accepts leading keywords followed by a plain sequence', () => {
+  assert.deepStrictEqual(keywordGroupsOf('normal | a || b', grammars), [
+    ['a'],
+    ['b'],
+  ]);
+});
+
+test('keywordGroupsOf writes a function without its arguments', () => {
+  assert.deepStrictEqual(keywordGroupsOf('f( <x># ) || a', grammars), [
+    ['f()'],
+    ['a'],
+  ]);
+});
+
+test('keywordGroupsOf writes a function reference as a function', () => {
+  assert.deepStrictEqual(keywordGroupsOf('<g()> || a', grammars), [
+    ['g()'],
+    ['a'],
+  ]);
+});
+
+test('keywordGroupsOf collects the members of nested types', () => {
+  assert.deepStrictEqual(keywordGroupsOf('<outer> || c', grammars), [
+    ['a', 'b', 'd'],
+    ['c'],
+  ]);
+});
+
+test('keywordGroupsOf rejects two alternatives that each contain ||', () => {
   assert.throws(
-    () => keywordGroupsOf('normal | a || b', grammars),
-    /Expected a bracketed sequence/v
+    () => keywordGroupsOf('[ a || b ] | [ c || d ]', grammars),
+    /one alternative with \|\|/v
   );
 });
 
 test('keywordGroupsOf rejects the && combinator, which requires every component', () => {
   assert.throws(
-    () => keywordGroupsOf('a && b', grammars),
+    () => keywordGroupsOf('a || [ b && c ]', grammars),
     /Unsupported keyword group/v
   );
 });
@@ -49,7 +85,7 @@ test('keywordGroupsOf rejects the && combinator, which requires every component'
 test('keywordGroupsOf rejects a group that nests another sequence', () => {
   assert.throws(
     () => keywordGroupsOf('a || [ b || c ]', grammars),
-    /Expected a keyword/v
+    /Unsupported keyword group/v
   );
 });
 
@@ -63,7 +99,7 @@ test('keywordGroupsOf rejects a type reference that webref does not define', () 
 test('keywordGroupsOf rejects a type whose grammar is not a keyword list', () => {
   assert.throws(
     () => keywordGroupsOf('a || <missing-group>', grammars),
-    /is not a keyword group/v
+    /Unsupported keyword group/v
   );
 });
 

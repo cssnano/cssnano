@@ -1,5 +1,6 @@
 import isColor from '../lib/isColor.js';
 import { isIdent, isString, joinSlots, name } from '../lib/tokenize.js';
+import keywordGroups from './keywordGroups.json' with { type: 'json' };
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {Term} from '../lib/tokenize.js' */
@@ -7,11 +8,7 @@ import { isIdent, isString, joinSlots, name } from '../lib/tokenize.js';
 // text-emphasis: <'text-emphasis-style'> || <'text-emphasis-color'>
 // text-emphasis-style: none | [ [ filled | open ] || [ dot | circle | double-circle | triangle | sesame ] ] | <string>
 
-/** @type {readonly string[]} */
-const emphasisFills = ['filled', 'open'];
-/** @type {readonly string[]} */
-const emphasisShapes = ['dot', 'circle', 'double-circle', 'triangle', 'sesame'];
-
+const [emphasisFills, emphasisShapes] = keywordGroups['text-emphasis-style'];
 const fillSet = new Set(emphasisFills);
 const shapeSet = new Set(emphasisShapes);
 
@@ -56,4 +53,4 @@ function normalizeTextEmphasis(terms) {
   return joinSlots(slots);
 }
 
-export { emphasisFills, emphasisShapes, normalizeTextEmphasis };
+export { normalizeTextEmphasis };

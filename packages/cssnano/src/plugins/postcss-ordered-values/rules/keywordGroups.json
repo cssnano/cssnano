@@ -1,9 +1,40 @@
 {
+  "clip-path": [
+    [
+      "inset()",
+      "rect()",
+      "xywh()",
+      "circle()",
+      "ellipse()",
+      "polygon()",
+      "path()",
+      "shape()"
+    ],
+    [
+      "content-box",
+      "padding-box",
+      "border-box",
+      "margin-box",
+      "half-border-box",
+      "fill-box",
+      "stroke-box",
+      "view-box"
+    ]
+  ],
   "font-synthesis": [
     ["weight"],
     ["style", "oblique-only"],
     ["small-caps"],
     ["position"]
+  ],
+  "font-variant-alternates": [
+    ["stylistic()"],
+    ["historical-forms"],
+    ["styleset()"],
+    ["character-variant()"],
+    ["swash()"],
+    ["ornaments()"],
+    ["annotation()"]
   ],
   "font-variant-east-asian": [
     ["jis78", "jis83", "jis90", "jis04", "simplified", "traditional"],
@@ -23,5 +54,43 @@
     ["ordinal"],
     ["slashed-zero"]
   ],
-  "grid-auto-flow": [["row", "column"], ["dense"]]
+  "grid-auto-flow": [["row", "column"], ["dense"]],
+  "shape-outside": [
+    [
+      "inset()",
+      "rect()",
+      "xywh()",
+      "circle()",
+      "ellipse()",
+      "polygon()",
+      "path()",
+      "shape()"
+    ],
+    [
+      "content-box",
+      "padding-box",
+      "border-box",
+      "margin-box",
+      "half-border-box"
+    ]
+  ],
+  "text-decoration-line": [
+    ["underline"],
+    ["overline"],
+    ["line-through"],
+    ["blink"]
+  ],
+  "text-emphasis-style": [
+    ["filled", "open"],
+    ["dot", "circle", "double-circle", "triangle", "sesame"]
+  ],
+  "text-underline-position": [
+    ["from-font", "under"],
+    ["left", "right"]
+  ],
+  "touch-action": [
+    ["pan-x", "pan-left", "pan-right"],
+    ["pan-y", "pan-up", "pan-down"],
+    ["pinch-zoom"]
+  ]
 }

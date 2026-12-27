@@ -1,4 +1,5 @@
 import {
+  isFunction,
   isIdent,
   joinSlots,
   name as termName,
@@ -7,20 +8,13 @@ import {
 import { normalizeGridColumnRow } from './rules/grid.js';
 import keywordGroups from './rules/keywordGroups.json' with { type: 'json' };
 import animation from './rules/animation.js';
-import {
-  normalizeTextDecoration,
-  textDecorationLineGroups,
-} from './rules/textDecoration.js';
+import { normalizeTextDecoration } from './rules/textDecoration.js';
 import { normalizeBorder, normalizeOutline } from './rules/border.js';
 import boxShadow from './rules/boxShadow.js';
 import transition from './rules/transition.js';
 import listStyle from './rules/listStyle.js';
 import column from './rules/columns.js';
-import {
-  emphasisFills,
-  emphasisShapes,
-  normalizeTextEmphasis,
-} from './rules/textEmphasis.js';
+import { normalizeTextEmphasis } from './rules/textEmphasis.js';
 import cssnanoUtils from '#utils';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -37,24 +31,37 @@ const { vendorUnprefixed } = cssnanoUtils;
 const byTerms = (normalizer) => (parsed) => normalizer(parsed.terms);
 
 /**
- * A rule for `slot1 || slot2 || ...` keywords. The word-to-slot map is built
- * once, when the module loads.
+ * A rule for `slot1 || slot2 || ...` keywords and functions, the latter listed
+ * as `name()`. The maps to slots are built once, when the module loads.
  *
  * @param {readonly (readonly string[])[]} groups
  * @return {Processor}
  */
 const keywordRule = (groups) => {
   /** @type {Map<string, number>} */
-  const slotOfWord = new Map();
-  for (const [slot, words] of groups.entries()) {
-    for (const word of words) slotOfWord.set(word, slot);
+  const slotOfKeyword = new Map();
+  /** @type {Map<string, number>} */
+  const slotOfFunction = new Map();
+  for (const [slot, members] of groups.entries()) {
+    for (const member of members) {
+      if (member.endsWith('()')) {
+        slotOfFunction.set(member.slice(0, -2), slot);
+      } else {
+        slotOfKeyword.set(member, slot);
+      }
+    }
   }
   return (parsed) => {
     /** @type {(CSSToken[] | undefined)[]} */
     const slots = Array.from({ length: groups.length });
     for (const term of parsed.terms) {
-      const slot = isIdent(term) ? (slotOfWord.get(termName(term)) ?? -1) : -1;
-      if (slot === -1 || slots[slot] !== undefined) return null;
+      let slot;
+      if (isIdent(term)) {
+        slot = slotOfKeyword.get(termName(term));
+      } else if (isFunction(term)) {
+        slot = slotOfFunction.get(termName(term));
+      }
+      if (slot === undefined || slots[slot] !== undefined) return null;
       slots[slot] = term.tokens;
     }
     return joinSlots(slots);
@@ -96,7 +103,6 @@ const rules = new Map([
       ['nowrap', 'wrap', 'wrap-reverse'],
     ]),
   ],
-  ['text-emphasis-style', keywordRule([emphasisFills, emphasisShapes])],
   ['grid-column', gridLineRule],
   ['grid-row', gridLineRule],
   ['grid-row-start', gridLonghandRule],
@@ -106,23 +112,7 @@ const rules = new Map([
   ['list-style', byTerms(listStyle)],
   ['outline', byTerms(normalizeOutline)],
   ['text-decoration', byTerms(normalizeTextDecoration)],
-  ['text-decoration-line', keywordRule(textDecorationLineGroups)],
   ['text-emphasis', byTerms(normalizeTextEmphasis)],
-  [
-    'text-underline-position',
-    keywordRule([
-      ['from-font', 'under'],
-      ['left', 'right'],
-    ]),
-  ],
-  [
-    'touch-action',
-    keywordRule([
-      ['pan-x', 'pan-left', 'pan-right'],
-      ['pan-y', 'pan-up', 'pan-down'],
-      ['pinch-zoom'],
-    ]),
-  ],
 ]);
 for (const property of borderLikeProperties) rules.set(property, borderRule);
 for (const [property, groups] of Object.entries(keywordGroups)) {

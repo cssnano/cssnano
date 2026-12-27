@@ -1,6 +1,22 @@
 import { random } from '../../../../../util/fuzzRng.js';
+import keywordGroups from '../../../src/plugins/postcss-ordered-values/rules/keywordGroups.json' with { type: 'json' };
+
+/* One member of each group, in reverse order so there is something to reorder. */
+function reversedValues(groups) {
+  const length = Math.max(...groups.map((members) => members.length));
+  return Array.from({ length }, (_, index) =>
+    groups
+      .map((members) => members[index % members.length].replace('()', '(a)'))
+      .toReversed()
+      .join(' ')
+  );
+}
 
 const properties = [
+  ...Object.entries(keywordGroups).map(([property, groups]) => [
+    property,
+    reversedValues(groups),
+  ]),
   [
     'border',
     [
@@ -54,10 +70,6 @@ const properties = [
     ['wrap column', 'row-reverse wrap-reverse', 'nowrap row', 'column'],
   ],
   [
-    'font-synthesis',
-    ['style weight', 'position small-caps weight', 'small-caps style', 'none'],
-  ],
-  [
     'text-decoration',
     [
       '2px red dashed overline underline',
@@ -67,38 +79,12 @@ const properties = [
     ],
   ],
   [
-    'text-decoration-line',
-    [
-      'line-through overline underline',
-      'blink underline',
-      'spelling-error',
-      'none',
-    ],
-  ],
-  [
     'text-emphasis',
     [
       'red open dot',
       'dot #abc filled',
       'rgb(1 2 3) filled triangle',
       'red \\6F pen dot',
-    ],
-  ],
-  [
-    'text-emphasis-style',
-    ['dot filled', 'triangle open', 'filled circle', 'sesame'],
-  ],
-  [
-    'text-underline-position',
-    ['right under', 'left from-font', 'under left', 'auto'],
-  ],
-  [
-    'touch-action',
-    [
-      'pinch-zoom pan-y pan-x',
-      'pan-down pan-left',
-      'pan-right pan-up',
-      'manipulation',
     ],
   ],
   [
@@ -138,7 +124,6 @@ const properties = [
     ],
   ],
   ['columns', ['2 10px', '10px 2', 'auto 20em', '3 min(30ch, 40vw)']],
-  ['grid-auto-flow', ['dense row', 'column dense', 'row', 'dense column']],
   [
     'grid-column',
     [
@@ -211,19 +196,13 @@ const extraValues = new Map([
   ['outline', 'thick double blue'],
   ['box-shadow', '2px 3px 4px #123'],
   ['flex-flow', 'wrap row-reverse'],
-  ['font-synthesis', 'position weight'],
   ['text-decoration', 'from-font #123 wavy line-through underline'],
-  ['text-decoration-line', 'blink line-through overline underline'],
   ['text-emphasis', 'currentColor open sesame'],
-  ['text-emphasis-style', 'circle open'],
-  ['text-underline-position', 'right under'],
-  ['touch-action', 'pinch-zoom pan-y pan-x'],
   ['list-style', 'circle outside'],
   ['transition', 'ease-in 500ms background-color'],
   ['animation', '2s ease-out 2 normal forwards bounce'],
   ['column-rule', 'dashed blue 2px'],
   ['columns', '4 25rem'],
-  ['grid-auto-flow', 'column'],
   ['grid-column', 'auto / 4'],
   ['grid-row', 'auto / 5'],
   ['grid-column-start', '4'],
@@ -279,7 +258,8 @@ function features(value) {
 function valueFor(rng, property, index) {
   const [, values] =
     properties.find(([name]) => name === property) ?? properties[0];
-  let value = rng.pick([...values, extraValues.get(property)]);
+  const extra = extraValues.get(property);
+  let value = rng.pick(extra === undefined ? values : [...values, extra]);
 
   /* These additions are deliberately attached to compatible grammar branches. */
   if (index % 7 === 0 && property === 'box-shadow') {
