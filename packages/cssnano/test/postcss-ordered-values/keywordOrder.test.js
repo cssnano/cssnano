@@ -190,3 +190,28 @@ describe('text-decoration-line order', () => {
     )
   );
 });
+
+describe('hanging-punctuation order', () => {
+  test(
+    'orders hanging-punctuation keywords into canonical first / end / last order',
+    processCSS(
+      'p{hanging-punctuation:last force-end first;hanging-punctuation:last allow-end;hanging-punctuation:allow-end first}',
+      'p{hanging-punctuation:first force-end last;hanging-punctuation:allow-end last;hanging-punctuation:first allow-end}'
+    )
+  );
+
+  test(
+    'orders uppercase and escaped hanging-punctuation keywords while preserving spelling',
+    processCSS(
+      'p{HANGING-PUNCTUATION:LAST FORCE-END \\66 irst}',
+      'p{HANGING-PUNCTUATION:\\66 irst FORCE-END LAST}'
+    )
+  );
+
+  test(
+    'passes through single-term, conflicting, duplicate, and substituted hanging-punctuation values',
+    passthroughCSS(
+      'p{hanging-punctuation:none;hanging-punctuation:first none;hanging-punctuation:force-end allow-end;hanging-punctuation:first first;hanging-punctuation:last var(--hp)}'
+    )
+  );
+});

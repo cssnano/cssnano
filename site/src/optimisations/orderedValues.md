@@ -13,6 +13,7 @@ easier de-duplication.
 - `font-synthesis`
 - `font-variant-east-asian`, `font-variant-ligatures`, `font-variant-numeric`
 - `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
+- `hanging-punctuation`
 - `list-style`
 - `outline`
 - `text-decoration`, `text-decoration-line`

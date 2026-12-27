@@ -23,5 +23,6 @@
     ["ordinal"],
     ["slashed-zero"]
   ],
-  "grid-auto-flow": [["row", "column"], ["dense"]]
+  "grid-auto-flow": [["row", "column"], ["dense"]],
+  "hanging-punctuation": [["first"], ["force-end", "allow-end"], ["last"]]
 }

@@ -140,6 +140,10 @@ const properties = [
   ['columns', ['2 10px', '10px 2', 'auto 20em', '3 min(30ch, 40vw)']],
   ['grid-auto-flow', ['dense row', 'column dense', 'row', 'dense column']],
   [
+    'hanging-punctuation',
+    ['last force-end first', 'allow-end first', 'last allow-end', 'none'],
+  ],
+  [
     'grid-column',
     [
       '[foo] / span 2',
@@ -224,6 +228,7 @@ const extraValues = new Map([
   ['column-rule', 'dashed blue 2px'],
   ['columns', '4 25rem'],
   ['grid-auto-flow', 'column'],
+  ['hanging-punctuation', 'last allow-end first'],
   ['grid-column', 'auto / 4'],
   ['grid-row', 'auto / 5'],
   ['grid-column-start', '4'],
