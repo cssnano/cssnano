@@ -7,10 +7,12 @@ easier de-duplication.
 - `animation`, `-webkit-animation`
 - `border` and its physical and flow-relative side shorthands (`border-top`, `border-block-start`, ...)
 - `box-shadow`
+- `clip-path`, `shape-outside`
 - `column-rule`
 - `columns`
 - `flex-flow`
 - `font-synthesis`
+- `font-variant-alternates`
 - `font-variant-east-asian`, `font-variant-ligatures`, `font-variant-numeric`
 - `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
 - `list-style`

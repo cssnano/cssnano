@@ -7,6 +7,7 @@ import {
   isPercentage,
   joinSlots,
 } from '../lib/tokenize.js';
+import generatedGroups from './keywordGroups.json' with { type: 'json' };
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {Term} from '../lib/tokenize.js' */
@@ -14,23 +15,18 @@ import {
 // text-decoration: <line> || <style> || <color> || <thickness>
 // line: none | [ underline || overline || line-through || blink ] | spelling-error | grammar-error
 
-export const textDecorationLineGroups = [
-  ['underline'],
-  ['overline'],
-  ['line-through'],
-  ['blink'],
-];
+const lineGroups = generatedGroups['text-decoration-line'];
 
 const keywordGroups = [
-  ...textDecorationLineGroups,
+  ...lineGroups,
   ['none', 'spelling-error', 'grammar-error'],
   ['solid', 'double', 'dotted', 'dashed', 'wavy'],
   [], // <color>
   ['auto', 'from-font'],
 ];
-const WHOLE_LINE = 4;
-const COLOR = 6;
-const THICKNESS = 7;
+const WHOLE_LINE = lineGroups.length;
+const COLOR = WHOLE_LINE + 2;
+const THICKNESS = WHOLE_LINE + 3;
 
 /** @param {Term} term @param {string} lower */
 function slotOf(term, lower) {
@@ -49,7 +45,7 @@ function slotOf(term, lower) {
  * @return {CSSToken[] | null}
  */
 export function normalizeTextDecoration(terms) {
-  const slots = fillSlots(terms, 8, slotOf);
+  const slots = fillSlots(terms, THICKNESS + 1, slotOf);
   if (slots === null) return null;
   const lines = slots.slice(0, WHOLE_LINE).filter((line) => line !== undefined);
   if (lines.length > 0 && slots[WHOLE_LINE] !== undefined) return null;

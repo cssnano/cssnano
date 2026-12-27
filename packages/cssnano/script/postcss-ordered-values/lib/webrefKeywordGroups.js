@@ -1,8 +1,9 @@
 /**
  * Derives the keyword groups of properties whose value is `slot1 || slot2 ||
  * ...` from the grammars of `@webref/css`. A group is a set of mutually
- * exclusive keywords. A value may list its groups in any order; the data keeps
- * them in grammar order. Kept free of I/O so that it can be unit tested.
+ * exclusive keywords and functions, the latter written `name()`. A value may
+ * list its groups in any order; the data keeps them in grammar order. Kept free
+ * of I/O so that it can be unit tested.
  */
 import {
   grammarsByName,
@@ -14,11 +15,18 @@ import {
  * whether order has meaning, so this list is typed by hand.
  */
 const generatedProperties = [
+  'clip-path',
   'font-synthesis',
+  'font-variant-alternates',
   'font-variant-east-asian',
   'font-variant-ligatures',
   'font-variant-numeric',
   'grid-auto-flow',
+  'shape-outside',
+  'text-decoration-line',
+  'text-emphasis-style',
+  'text-underline-position',
+  'touch-action',
 ];
 
 /**
@@ -39,7 +47,7 @@ const TOKEN = /\|\||\||\[|\]|&&|<[^>]*>|[a-zA-Z][a-zA-Z0-9\-]*|\S/gv;
 const isKeyword = (token) => /^[a-zA-Z][a-zA-Z0-9\-]*$/v.test(token);
 
 /**
- * Splits tokens at a combinator that is not nested in brackets.
+ * Splits tokens at a combinator that is not nested in brackets or parentheses.
  *
  * @param {string[]} tokens
  * @param {string} separator
@@ -50,88 +58,67 @@ function splitTop(tokens, separator) {
   const parts = [[]];
   let depth = 0;
   for (const token of tokens) {
-    if (token === '[') depth++;
-    if (token === ']') depth--;
-    if (depth < 0) throw new Error('Unbalanced ] in a grammar');
+    if (token === '[' || token === '(') depth++;
+    if (token === ']' || token === ')') depth--;
+    if (depth < 0) throw new Error('Unbalanced brackets in a grammar');
     if (depth === 0 && token === separator) {
       parts.push([]);
     } else {
       /** @type {string[]} */ (parts.at(-1)).push(token);
     }
   }
-  if (depth !== 0) throw new Error('Unbalanced [ in a grammar');
+  if (depth !== 0) throw new Error('Unbalanced brackets in a grammar');
   return parts;
 }
 
 /**
- * The inner tokens of a single bracketed group, or null when the tokens are
- * not one group.
+ * The inner tokens of a single bracketed or parenthesized group, or null when
+ * the tokens are not one group.
  *
  * @param {string[]} tokens
+ * @param {string} open
+ * @param {string} close
  * @return {string[] | null}
  */
-function bracketed(tokens) {
-  if (tokens[0] !== '[' || tokens.at(-1) !== ']') return null;
+function enclosed(tokens, open, close) {
+  if (tokens[0] !== open || tokens.at(-1) !== close) return null;
   let depth = 0;
   for (const [index, token] of tokens.entries()) {
-    if (token === '[') depth++;
-    if (token === ']') depth--;
+    if (token === open) depth++;
+    if (token === close) depth--;
     if (depth === 0 && index < tokens.length - 1) return null;
   }
   return tokens.slice(1, -1);
 }
 
 /**
- * The keywords of `a | b | c`, each alternative a single keyword.
+ * The keywords and functions that one group accepts.
  *
- * @param {string[]} tokens
- * @return {string[]}
- */
-function keywordAlternatives(tokens) {
-  return splitTop(tokens, '|').map((part) => {
-    if (part.length !== 1 || !isKeyword(part[0])) {
-      throw new Error(`Expected a keyword, found ${part.join(' ')}`);
-    }
-    return part[0];
-  });
-}
-
-/**
- * The keywords of a group written as one keyword or as `[ a | b ]`, or null
- * for any other shape.
- *
- * @param {string[]} tokens
- * @return {string[] | null}
- */
-function keywordGroup(tokens) {
-  if (tokens.length === 1 && isKeyword(tokens[0])) return [tokens[0]];
-  const inner = bracketed(tokens);
-  return inner === null ? null : keywordAlternatives(inner);
-}
-
-/**
  * @param {string[]} tokens
  * @param {Map<string, string>} grammars
  * @return {string[]}
  */
-function groupOf(tokens, grammars) {
-  if (tokens.length === 1 && tokens[0].startsWith('<')) {
-    const name = tokens[0].slice(1, -1);
+function membersOf(tokens, grammars) {
+  const alternatives = splitTop(tokens, '|');
+  if (alternatives.length > 1) {
+    return alternatives.flatMap((part) => membersOf(part, grammars));
+  }
+  const inner = enclosed(tokens, '[', ']');
+  if (inner !== null) return membersOf(inner, grammars);
+  const [first = ''] = tokens;
+  if (isKeyword(first)) {
+    if (tokens.length === 1) return [first];
+    if (enclosed(tokens.slice(1), '(', ')') !== null) return [`${first}()`];
+  } else if (tokens.length === 1 && first.startsWith('<')) {
+    const name = first.slice(1, -1);
+    if (name.endsWith('()')) return [name];
     const grammar = grammars.get(name);
     if (grammar === undefined) {
       throw new Error(`webref does not define <${name}>`);
     }
-    const words = keywordGroup(tokenize(grammar));
-    if (words === null) {
-      throw new Error(`<${name}> is not a keyword group`);
-    }
-    return words;
+    return membersOf(tokenize(grammar), grammars);
   }
-  const words = keywordGroup(tokens);
-  if (words === null) {
-    throw new Error(`Unsupported keyword group: ${tokens.join(' ')}`);
-  }
-  return words;
+  throw new Error(`Unsupported keyword group: ${tokens.join(' ')}`);
 }
 
 /**
@@ -143,32 +130,22 @@ function tokenize(syntax) {
 }
 
 /**
- * The keyword groups of one grammar, in grammar order. Leading keywords such
- * as `normal` or `none` stand alone and are dropped; any other shape throws.
+ * The keyword groups of one grammar, in grammar order. Only one alternative may
+ * be a `||` sequence. The others are left out, so a value that uses them
+ * matches no group.
  *
  * @param {string} syntax
  * @param {Map<string, string>} grammars As returned by `grammarsByName`.
  * @return {string[][]}
  */
 export function keywordGroupsOf(syntax, grammars) {
-  const tokens = tokenize(syntax);
-  const alternatives = splitTop(tokens, '|');
-  let sequence = tokens;
-  if (alternatives.length > 1) {
-    const last = /** @type {string[]} */ (alternatives.pop());
-    for (const leading of alternatives) {
-      if (leading.length !== 1 || !isKeyword(leading[0])) {
-        throw new Error(`Unsupported leading alternative in ${syntax}`);
-      }
-    }
-    sequence = bracketed(last) ?? [];
-    if (sequence.length === 0) {
-      throw new Error(`Expected a bracketed sequence in ${syntax}`);
-    }
+  const sequences = splitTop(tokenize(syntax), '|')
+    .map((part) => splitTop(enclosed(part, '[', ']') ?? part, '||'))
+    .filter((groups) => groups.length > 1);
+  if (sequences.length !== 1) {
+    throw new Error(`Expected one alternative with || in ${syntax}`);
   }
-  return splitTop(sequence, '||').map((tokensOfGroup) =>
-    groupOf(tokensOfGroup, grammars)
-  );
+  return sequences[0].map((tokens) => membersOf(tokens, grammars));
 }
 
 /**

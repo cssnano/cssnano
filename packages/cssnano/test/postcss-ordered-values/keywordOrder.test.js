@@ -190,3 +190,90 @@ describe('text-decoration-line order', () => {
     )
   );
 });
+
+describe('clip-path order', () => {
+  test(
+    'places the basic shape before the geometry box',
+    processCSS(
+      'a{clip-path:border-box inset(1px)}',
+      'a{clip-path:inset(1px) border-box}'
+    )
+  );
+
+  test(
+    'orders the prefixed property',
+    processCSS(
+      'a{-webkit-clip-path:padding-box polygon(0 0,1px 0,0 1px)}',
+      'a{-webkit-clip-path:polygon(0 0,1px 0,0 1px) padding-box}'
+    )
+  );
+
+  test(
+    'matches an uppercase function name and keeps its spelling',
+    processCSS(
+      'a{clip-path:border-box CIRCLE(1px)}',
+      'a{clip-path:CIRCLE(1px) border-box}'
+    )
+  );
+
+  test(
+    'matches an escaped function name and keeps its spelling',
+    processCSS(
+      'a{clip-path:border-box \\63 ircle(1px)}',
+      'a{clip-path:\\63 ircle(1px) border-box}'
+    )
+  );
+
+  test(
+    'orders a circle without arguments, which is valid',
+    processCSS(
+      'a{clip-path:border-box circle()}',
+      'a{clip-path:circle() border-box}'
+    )
+  );
+
+  test(
+    'keeps a box before a variable because its value is unknown',
+    passthroughCSS('a{clip-path:border-box var(--shape)}')
+  );
+
+  test(
+    'keeps a clip source before a box because a clip source takes no box',
+    passthroughCSS('a{clip-path:url(#clip) border-box}')
+  );
+});
+
+describe('shape-outside order', () => {
+  test(
+    'places the basic shape before the shape box',
+    processCSS(
+      'a{shape-outside:margin-box ellipse(1px 2px)}',
+      'a{shape-outside:ellipse(1px 2px) margin-box}'
+    )
+  );
+
+  test(
+    'keeps fill-box in place because it is not a shape box',
+    passthroughCSS('a{shape-outside:fill-box circle(1px)}')
+  );
+});
+
+describe('font-variant-alternates order', () => {
+  test(
+    'orders the alternates in grammar order',
+    processCSS(
+      'p{font-variant-alternates:swash(a) historical-forms stylistic(b)}',
+      'p{font-variant-alternates:stylistic(b) historical-forms swash(a)}'
+    )
+  );
+
+  test(
+    'keeps a function name without parentheses, which is not that function',
+    passthroughCSS('p{font-variant-alternates:swash(a) stylistic}')
+  );
+
+  test(
+    'keeps duplicate functions in place because they make the value invalid',
+    passthroughCSS('p{font-variant-alternates:swash(a) swash(b)}')
+  );
+});
