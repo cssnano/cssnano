@@ -58,6 +58,14 @@ const properties = [
     ['style weight', 'position small-caps weight', 'small-caps style', 'none'],
   ],
   [
+    'font-variant',
+    ['emoji sub jis78 ordinal small-caps common-ligatures', 'unicode none'],
+  ],
+  [
+    'font-variant-alternates',
+    ['annotation(box) historical-forms stylistic(salt-1)', 'normal'],
+  ],
+  [
     'text-decoration',
     [
       '2px red dashed overline underline',
@@ -233,6 +241,8 @@ const extraValues = new Map([
   ['grid-column-gap', '5%'],
   ['grid-row-gap', '6ch'],
   ['-webkit-border', 'groove green 3px'],
+  ['font-variant', 'emoji sub small-caps'],
+  ['font-variant-alternates', 'swash(soft) styleset(ss01)'],
 ]);
 
 function whitespace(rng) {

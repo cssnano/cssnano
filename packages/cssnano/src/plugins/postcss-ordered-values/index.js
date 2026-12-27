@@ -17,6 +17,10 @@ import transition from './rules/transition.js';
 import listStyle from './rules/listStyle.js';
 import column from './rules/columns.js';
 import {
+  normalizeFontVariant,
+  normalizeFontVariantAlternates,
+} from './rules/fontVariant.js';
+import {
   emphasisFills,
   emphasisShapes,
   normalizeTextEmphasis,
@@ -97,6 +101,8 @@ const rules = new Map([
     ]),
   ],
   ['text-emphasis-style', keywordRule([emphasisFills, emphasisShapes])],
+  ['font-variant', byTerms(normalizeFontVariant)],
+  ['font-variant-alternates', byTerms(normalizeFontVariantAlternates)],
   ['grid-column', gridLineRule],
   ['grid-row', gridLineRule],
   ['grid-row-start', gridLonghandRule],
