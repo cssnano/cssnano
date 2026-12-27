@@ -249,8 +249,8 @@ importers:
         specifier: 'catalog:'
         version: 1.0.30001835
       postcss-calc:
-        specifier: ^11.3.1
-        version: 11.3.1(postcss@8.5.35)
+        specifier: ^11.3.2
+        version: 11.3.2(postcss@8.5.35)
     devDependencies:
       '@mdn/browser-compat-data':
         specifier: 'catalog:'
@@ -1215,8 +1215,8 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  postcss-calc@11.3.1:
-    resolution: {integrity: sha512-BxhFQ0tf9LaUBoVmRRAR1UIthn8FNyd6FO3Sw474Cx2oae/3iAZdBYdIWkFiRv0jIqkx5UCDPoHTfJHuAs/yxw==}
+  postcss-calc@11.3.2:
+    resolution: {integrity: sha512-qwooNFA5aOoBR85H+crJPvY6E0U7e42m9HAPsJdsnbnBtM3lxFb/z2UPR8f/A34Ae7Lvt5pN5N50BZJ3eQIJyQ==}
     engines: {node: ^22.22.3 || ^24.15 || >=26.0}
     peerDependencies:
       postcss: ^8.5.35
@@ -2052,7 +2052,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  postcss-calc@11.3.1(postcss@8.5.35):
+  postcss-calc@11.3.2(postcss@8.5.35):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       postcss: 8.5.35
