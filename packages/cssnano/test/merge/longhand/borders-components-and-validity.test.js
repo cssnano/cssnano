@@ -122,6 +122,14 @@ test(
   passthroughCSS('a{border-color:red;border-top-color:rgb(foo)}')
 );
 
+/* Without a `--` name the var() is invalid, so the browser draws no border. */
+test(
+  'should not split a border whose color holds a var() that names no custom property',
+  passthroughCSS(
+    'a{border-top:1px solid rgb(var(foo));border-right:1px solid rgb(var(foo));border-bottom:1px solid rgb(var(foo));border-left:1px solid rgb(var(foo))}'
+  )
+);
+
 test(
   'should not let an invalid color function override a valid color',
   passthroughCSS('a{border-top-color:red;border-top-color:rgb(foo)}')

@@ -5,10 +5,12 @@ const { TokenType, asciiLowerCase, decoded, skipTrivia } = cssnanoUtils;
  * Whether a `var()` in the tokens names a custom property.
  *
  * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} input
+ * @param {number} [start]
+ * @param {number} [end]
  * @return {boolean}
  */
-export function opensCustomPropertyVar(input) {
-  for (let index = 0; index < input.length; index++) {
+export function opensCustomPropertyVar(input, start = 0, end = input.length) {
+  for (let index = start; index < end; index++) {
     const token = input[index];
     if (
       token[0] !== TokenType.Function ||

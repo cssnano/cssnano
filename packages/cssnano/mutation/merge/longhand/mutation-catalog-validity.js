@@ -22,6 +22,14 @@ const colorGrammar = new URL(
   '../../../src/merge/longhand/colorGrammar.js',
   import.meta.url
 ).href;
+const isCustomProp = new URL(
+  '../../../src/merge/longhand/isCustomProp.js',
+  import.meta.url
+).href;
+const syntaxFeatures = new URL(
+  '../../../src/run/syntaxFeatures.js',
+  import.meta.url
+).href;
 const mathType = new URL(
   '../../../src/merge/longhand/mathType.js',
   import.meta.url
@@ -31,14 +39,44 @@ export const mutations = [
   {
     name: 'accept text after a color function',
     target: colorGrammar,
-    find: 'isOneFunction(tokens, index, end) &&',
+    find: '|| !isOneFunction(tokens, index, end)',
     replace: '',
   },
   {
     name: 'accept any color function arguments',
     target: colorGrammar,
-    find: 'acceptsArguments(tokens, index, end, syntaxes.get(name))',
+    find: 'parse !== undefined && parse(text) !== null',
     replace: 'true',
+  },
+  {
+    name: 'reject a substitution in a color function',
+    target: colorGrammar,
+    find: 'if (opensCustomPropertyVar(tokens, index, end)) return true;',
+    replace: '',
+  },
+  {
+    name: 'accept a var() that names no custom property',
+    target: isCustomProp,
+    find: "child?.[0] === TokenType.Ident && decoded(child).startsWith('--')",
+    replace: 'child !== undefined',
+  },
+  {
+    name: 'need no support for space-separated colors',
+    target: syntaxFeatures,
+    find: "if (enclosing.pop() === 'color') features.add(spaceSeparatedFeature);",
+    replace: 'enclosing.pop();',
+  },
+  {
+    name: 'take a comma-separated color for a space-separated one',
+    target: syntaxFeatures,
+    find: "enclosing[enclosing.length - 1] = 'other';",
+    replace: '',
+  },
+  {
+    name: 'need no support for none in a color',
+    target: syntaxFeatures,
+    find: "if (enclosing === 'color' && name === 'none') return noneFeature;",
+    replace: '',
   },
   {
     name: 'drop the math nesting limit',

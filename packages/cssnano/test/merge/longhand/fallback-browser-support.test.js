@@ -33,6 +33,10 @@ describe('fallbacks dropped when every browserslist target supports the syntax',
     ['column-count:2;columns:revert-layer', 'columns:revert-layer'],
     ['border-top-color:#fff;border-top-color:#ffff', 'border-top-color:#ffff'],
     ['color:#fff;color:#ffff', 'color:#ffff'],
+    [
+      'border-top-color:red;border-top-color:rgb(1 2 3/50%)',
+      'border-top-color:rgb(1 2 3/50%)',
+    ],
   ];
 
   for (const [input, output] of cases) {
@@ -51,6 +55,26 @@ describe('fallbacks dropped when every browserslist target supports the syntax',
       );
     });
   }
+
+  test('keeps a colour before a space-separated rgb() for IE 11, which has only the comma form', async () => {
+    const css = 'a{border-top-color:red;border-top-color:rgb(1 2 3/50%)}';
+    assert.equal(await run(css, withTargets('ie 11')), css);
+  });
+
+  test('drops a colour before a comma-separated rgb() for IE 11, which parses it', async () => {
+    assert.equal(
+      await run(
+        'a{border-top-color:red;border-top-color:rgb(1,2,3)}',
+        withTargets('ie 11')
+      ),
+      'a{border-top-color:rgb(1,2,3)}'
+    );
+  });
+
+  test('keeps a colour before a none component for modern targets because no data shows which of them parse it', async () => {
+    const css = 'a{border-top-color:red;border-top-color:rgb(none 2 3)}';
+    assert.equal(await run(css, withTargets(modern)), css);
+  });
 
   test('keeps margin:1px before margin:revert-rule for a browser without the keyword', async () => {
     const css = 'a{margin:1px;margin:revert-rule}';

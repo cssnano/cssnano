@@ -150,7 +150,7 @@ describe('committed feature support data', () => {
     );
   });
 
-  test('maps only newer units, keywords, alpha hex, calc() and math functions, which Opera Mini lacks', () => {
+  test('maps only newer units, keywords, colour syntax, calc() and math functions, which Opera Mini lacks', () => {
     const mathFeatures = new Set(
       [...mathFunctionNames].flatMap((name) => [
         ...requiredSupport(itemOf(`width: ${name}(1px)`)),
@@ -158,8 +158,9 @@ describe('committed feature support data', () => {
     );
     for (const feature of featureBcdPaths.keys()) {
       assert.ok(
-        /^(?:unit:[a-z]+|keyword:[a-z\-]+|hex-alpha|calc)$/v.test(feature) ||
-          mathFeatures.has(feature),
+        /^(?:unit:[a-z]+|keyword:[a-z\-]+|hex-alpha|color:space-separated|calc)$/v.test(
+          feature
+        ) || mathFeatures.has(feature),
         feature
       );
     }

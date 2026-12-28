@@ -37,6 +37,33 @@ test('requires alpha hex support for an eight-digit hex colour', () => {
   assert.deepEqual(requires('#ff00ff80'), new Set(['hex-alpha']));
 });
 
+for (const color of ['rgb(1 2 3)', 'rgb(1 2 3/50%)', 'RGB(calc(1) 2 3)']) {
+  test(`requires support for space-separated colour components in ${color}`, () => {
+    assert.equal(requires(color).has('color:space-separated'), true);
+  });
+}
+
+test('requires support for space-separated components in a colour that holds a comma only in a nested function', () => {
+  assert.equal(
+    requires('rgb(min(1,2) 2 3)').has('color:space-separated'),
+    true
+  );
+});
+
+for (const color of ['rgb(1,2,3)', 'hsl(90,1%,calc((1% + 2%)*2))']) {
+  test(`requires no space-separated colour support for ${color}`, () => {
+    assert.equal(requires(color).has('color:space-separated'), false);
+  });
+}
+
+test('requires support for none as a colour component', () => {
+  assert.equal(requires('rgb(NONE 2 3)').has('color:none'), true);
+});
+
+test('requires nothing for none outside a colour', () => {
+  assert.deepEqual(requires('none'), new Set());
+});
+
 test('requires prefixed function support for a vendor-prefixed function', () => {
   assert.deepEqual(requires('-webkit-calc(2px)'), new Set(['-webkit-calc']));
 });

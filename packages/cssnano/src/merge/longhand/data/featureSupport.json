@@ -37,6 +37,19 @@
     "safari": "13.1",
     "samsung": "12.0"
   },
+  "color:space-separated": {
+    "and_chr": "65",
+    "and_ff": "52",
+    "android": "65",
+    "chrome": "65",
+    "edge": "79",
+    "firefox": "52",
+    "ios_saf": "12.2",
+    "op_mob": "47",
+    "opera": "52",
+    "safari": "12.1",
+    "samsung": "9.0"
+  },
   "function:exp": {
     "and_chr": "120",
     "and_ff": "118",

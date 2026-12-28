@@ -357,7 +357,7 @@ test('the mergeRules transform finds no stale block summary on nested generated 
 test('the merge pass gives a block that no duplicate removal or rule merge changed the second longhand round', () => {
   assert.equal(
     runMergePass(
-      'a{border-right:double lab(50% 40 59.5);border-right-color:lab(50% 40 59.5);border:medium solid rgba(0,0,0,.5);border-left-color:currentcolor;border-bottom-color:blue;border-width:2px}'
+      'a{border-right:double oklab(50% 40 59.5);border-right-color:oklab(50% 40 59.5);border:medium solid rgba(0,0,0,.5);border-left-color:currentcolor;border-bottom-color:blue;border-width:2px}'
     ),
     'a{border-color:rgba(0,0,0,.5) rgba(0,0,0,.5) blue currentcolor;border-style:solid;border-width:2px}'
   );
