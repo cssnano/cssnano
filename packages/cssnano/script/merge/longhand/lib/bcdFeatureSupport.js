@@ -1,7 +1,7 @@
 /**
  * Derives, from @mdn/browser-compat-data, the first version of each browser
  * that parses the newer syntax `isFallback` tracks: units, CSS-wide keywords,
- * math constants, math functions and alpha hex colours. When every browserslist target
+ * math constants, math functions, alpha hex and space-separated colours. When every browserslist target
  * reaches that version, an earlier declaration is no fallback for the syntax.
  *
  * browserslist resolves targets with caniuse, which sometimes records support
@@ -137,6 +137,8 @@ export const featureBcdPaths = new Map([
     'hex-alpha',
     'css.types.color.rgb_hexadecimal_notation.alpha_hexadecimal_notation',
   ],
+  // hsl() took this form in the same releases as rgb().
+  ['color:space-separated', 'css.types.color.rgb.space_separated_parameters'],
 ]);
 
 /**

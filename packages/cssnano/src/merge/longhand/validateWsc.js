@@ -74,7 +74,7 @@ function isColor(text, tokens, start, end) {
     return true;
   }
 
-  return isColorFunction(tokens, start, end);
+  return isColorFunction(text, tokens, start, end);
 }
 
 /**

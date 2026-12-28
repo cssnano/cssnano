@@ -2,9 +2,11 @@
  * Whether a `var()` in the tokens names a custom property.
  *
  * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} input
+ * @param {number} [start]
+ * @param {number} [end]
  * @return {boolean}
  */
-export declare function opensCustomPropertyVar(input: readonly import('@csstools/css-tokenizer').CSSToken[]): boolean;
+export declare function opensCustomPropertyVar(input: readonly import('@csstools/css-tokenizer').CSSToken[], start?: number, end?: number): boolean;
 /**
  * Whether a value can hold a custom property name or an escape that spells
  * one, the only spellings a `var()` of a custom property needs.

@@ -96,7 +96,7 @@ describe('typed division inside calc()', () => {
   });
 
   test('is not required for the slash of an rgb() alpha, which divides nothing', () => {
-    assert.deepEqual(requires('rgb(0 0 0 / 50%)'), new Set());
+    assert.equal(requires('rgb(0 0 0 / 50%)').has('typed-division'), false);
   });
 });
 

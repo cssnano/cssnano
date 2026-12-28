@@ -118,6 +118,19 @@ describe('isColor', () => {
     'lab(foo)',
     'color(foo)',
     'color(1 2 3)',
+    'color(foo 1 2 3)',
+    'rgb(var(foo))',
+    'rgb(var())',
+    'color(--foo 1 2 3)',
+    'rgb(1,50%,3)',
+    'rgb(1,calc(50%),3)',
+    'hsl(1,2,3)',
+    'hsl(1,2%,3)',
+    'hsl(50% 1% 2%)',
+    'hsl(50%,1%,2%)',
+    'hsl(calc(50%) 1% 2%)',
+    'hwb(50% 1% 2%)',
+    'oklch(50% .1 50%)',
     'rgb(from red r g b)',
     'color-mix(in srgb,red,blue)',
     'light-dark(red,blue)',
@@ -127,19 +140,38 @@ describe('isColor', () => {
     });
   }
 
+  /* Valid, but colordx does not read them, so they are left as written. */
+  for (const color of [
+    'rgb(1%2%3%)',
+    'rgb(1/**/2 3)',
+    'rgb(calc(1) 2 3)',
+    'lab(50% 40 59.5)',
+    'lch(50% 40 90)',
+    'color(display-p3 1 0 0)',
+  ]) {
+    test(`should reject ${color}, which it cannot check`, () => {
+      assert.equal(check(color), false);
+    });
+  }
+
   for (const color of [
     'rgb(1,2,3,.5)',
     'rgb(1 2 3/50%)',
-    'rgb(1%2%3%)',
-    'rgb(1/**/2 3)',
     'rgb(none 2 3)',
     'hsl(90deg 1% 2%)',
     'oklch(50% .1 1turn/none)',
-    'rgb(calc(1) 2 3)',
-    'rgb(1 2 calc((1 + 2) * 3))',
     'rgb(var(--a))',
     'rgb(foo(var(--a)))',
-    'color(display-p3 1 0 0)',
+    'color(srgb 1 0 0)',
+    'RGB(1 2 3)',
+    'hwb(90 1% 2%)',
+    'oklab(50% .1 .1)',
+    'rgb(1%,2%,3%,.5)',
+    'rgb(1,2,3,50%)',
+    'rgb(1 50% 3)',
+    'hsl(90,1%,2%)',
+    'hsla(90deg,1%,2%,.5)',
+    'hsl(90 1 2)',
   ]) {
     test(`should accept ${color}`, () => {
       assert.equal(check(color), true);

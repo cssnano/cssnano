@@ -116,8 +116,8 @@ describe('support required by a function', () => {
     assert.deepEqual(requires('url(a.png)'), new Set());
   });
 
-  test('includes nothing for rgb(), which every browser parses', () => {
-    assert.deepEqual(requires('rgb(0 0 0)'), new Set());
+  test('includes nothing for rgb() with commas, which every browser parses', () => {
+    assert.deepEqual(requires('rgb(0,0,0)'), new Set());
   });
 
   test('blocks a merge for a function no data covers', () => {

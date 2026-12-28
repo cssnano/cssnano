@@ -178,8 +178,15 @@ describe('border-color', () => {
   test(
     'should merge borders whose colour comes from a modern colour function',
     processCSS(
-      'h1{border-top:solid lab(50% 40 59.5);border-right:solid lab(50% 40 59.5);border-bottom:solid lab(50% 40 59.5);border-left:solid lab(50% 40 59.5)}',
-      'h1{border-color:lab(50% 40 59.5);border-style:solid;border-width:medium}'
+      'h1{border-top:solid oklab(50% 40 59.5);border-right:solid oklab(50% 40 59.5);border-bottom:solid oklab(50% 40 59.5);border-left:solid oklab(50% 40 59.5)}',
+      'h1{border-color:oklab(50% 40 59.5);border-style:solid;border-width:medium}'
+    )
+  );
+
+  test(
+    'should not merge a lab() border, whose arguments are not checked',
+    passthroughCSS(
+      'h1{border-top:solid lab(50% 40 59.5);border-right:solid lab(50% 40 59.5);border-bottom:solid lab(50% 40 59.5);border-left:solid lab(50% 40 59.5)}'
     )
   );
 
@@ -248,8 +255,8 @@ describe('newer syntax a browser may reject', () => {
   );
 
   test(
-    'should keep a width beside a lab() border because browsers without lab() drop the reset but must not reset the other widths',
-    passthroughCSS('a{border:0 solid lab(0 0 0);border-right-width:2px}')
+    'should keep a width beside an oklab() border because browsers without oklab() drop the reset but must not reset the other widths',
+    passthroughCSS('a{border:0 solid oklab(0 0 0);border-right-width:2px}')
   );
 
   test(
@@ -276,24 +283,24 @@ test(
 test(
   'should collapse a repeated border-width pair beside a side colour that must stay a longhand',
   processCSS(
-    'a{border:1px solid red;border-bottom-color:lab(50% 10 10);border-width:2px 2px}',
-    'a{border:1px solid red;border-bottom-color:lab(50% 10 10);border-width:2px}'
+    'a{border:1px solid red;border-bottom-color:oklab(50% 10 10);border-width:2px 2px}',
+    'a{border:1px solid red;border-bottom-color:oklab(50% 10 10);border-width:2px}'
   )
 );
 
 test(
   'should not re-emit border-style when a longhand already sets it and only border-width is mergeable',
   processCSS(
-    'a{border:thin solid red;border-color:lab(50% 10 10);border-width:thin thin;border-bottom-width:1px}',
-    'a{border:thin solid red;border-color:lab(50% 10 10);border-width:thin thin 1px}'
+    'a{border:thin solid red;border-color:oklab(50% 10 10);border-width:thin thin;border-bottom-width:1px}',
+    'a{border:thin solid red;border-color:oklab(50% 10 10);border-width:thin thin 1px}'
   )
 );
 
 test(
   'should shorten a side style longhand to border-style beside a colour that cannot join the border shorthand',
   processCSS(
-    'a{border:2px dotted red;border-bottom-style:dotted;border-color:lab(50% 10 10)}',
-    'a{border:2px dotted red;border-style:dotted;border-color:lab(50% 10 10)}'
+    'a{border:2px dotted red;border-bottom-style:dotted;border-color:oklab(50% 10 10)}',
+    'a{border:2px dotted red;border-style:dotted;border-color:oklab(50% 10 10)}'
   )
 );
 

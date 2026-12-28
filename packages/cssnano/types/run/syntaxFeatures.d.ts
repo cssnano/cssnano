@@ -16,6 +16,7 @@ export declare const longstandingFeatures: ReadonlySet<string>;
  * that lacks the feature, taking the other sides with it
  */
 export declare function blocksMerge(feature: string): boolean;
+export type Enclosing = 'math' | 'color' | 'other';
 /**
  * @param {import('../merge/longhand/blockDeclarations.js').DeclarationItem} decl
  * @return {Set<string>} the features a browser must support to parse the

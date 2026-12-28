@@ -101,6 +101,10 @@ const functionFeature = 'function:';
 const unitFeature = 'unit:';
 const keywordFeature = 'keyword:';
 const alphaHexFeature = 'hex-alpha';
+/* CSS Color 4 lets rgb() and hsl() separate components with spaces, and take
+ * `none`, which no support data covers, so it always keeps its fallback. */
+const spaceSeparatedFeature = 'color:space-separated';
+const noneFeature = 'color:none';
 /* Division by a dimension, which older engines reject inside calc(). */
 const typedDivisionFeature = 'typed-division';
 
@@ -222,10 +226,10 @@ function mayNeedSupport(value) {
 
 /**
  * @param {CSSToken} token
- * @param {boolean} inMath - whether the innermost function is a math function
+ * @param {Enclosing | undefined} enclosing - what directly holds the token
  * @return {string | undefined} the feature a browser needs to parse the token
  */
-function featureOf(token, inMath) {
+function featureOf(token, enclosing) {
   switch (token[0]) {
     case TokenType.Function: {
       const name = asciiLowerCase(decoded(token));
@@ -242,7 +246,8 @@ function featureOf(token, inMath) {
     }
     case TokenType.Ident: {
       const name = asciiLowerCase(decoded(token));
-      if (inMath) return mathConstants.get(name);
+      if (enclosing === 'math') return mathConstants.get(name);
+      if (enclosing === 'color' && name === 'none') return noneFeature;
       return newerKeywords.has(name) ? keywordFeature + name : undefined;
     }
     case TokenType.Hash: {
@@ -252,6 +257,22 @@ function featureOf(token, inMath) {
     default:
       return undefined;
   }
+}
+
+/**
+ * A `color` is an rgb() or hsl() in which no comma was read yet: one that
+ * closes without a comma separates its components with spaces.
+ *
+ * @typedef {'math' | 'color' | 'other'} Enclosing
+ */
+
+/**
+ * @param {string} name - a function name in lowercase
+ * @return {Enclosing}
+ */
+function enclosingOf(name) {
+  if (colorLevel3Functions.has(name)) return 'color';
+  return mathFunctions.has(withoutVendorPrefix(name)) ? 'math' : 'other';
 }
 
 /**
@@ -267,30 +288,31 @@ export function supportDependenciesOf(decl) {
 
   /** @type {Set<string>} */
   const features = new Set();
-  /* Whether each enclosing function or block is math, innermost last. */
-  /** @type {boolean[]} */
+  /* What each enclosing function or block is, innermost last. */
+  /** @type {Enclosing[]} */
   const enclosing = [];
   let dividing = false;
 
   for (const token of decl.tokens) {
     const type = token[0];
     if (type === TokenType.Whitespace || type === TokenType.Comment) continue;
-    const inMath = enclosing.at(-1) === true;
+    const innermost = enclosing.at(-1);
+    const inMath = innermost === 'math';
     // Only a number divides in every engine that parses calc().
     if (dividing && type !== TokenType.Number) {
       features.add(typedDivisionFeature);
     }
     dividing = inMath && type === TokenType.Delim && token[1] === '/';
     if (type === TokenType.Function) {
-      enclosing.push(
-        mathFunctions.has(withoutVendorPrefix(asciiLowerCase(decoded(token))))
-      );
+      enclosing.push(enclosingOf(asciiLowerCase(decoded(token))));
     } else if (type === TokenType.OpenParen) {
-      enclosing.push(inMath);
+      enclosing.push(inMath ? 'math' : 'other');
+    } else if (type === TokenType.Comma && innermost === 'color') {
+      enclosing[enclosing.length - 1] = 'other';
     } else if (type === TokenType.CloseParen) {
-      enclosing.pop();
+      if (enclosing.pop() === 'color') features.add(spaceSeparatedFeature);
     }
-    const feature = featureOf(token, inMath);
+    const feature = featureOf(token, innermost);
     if (feature !== undefined) features.add(feature);
   }
 
