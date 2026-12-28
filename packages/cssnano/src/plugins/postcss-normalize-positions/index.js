@@ -214,7 +214,7 @@ const reduce = (buffer) => {
   }
   if (!changed) return;
   for (; copied < tokens.length; copied++) output.push(tokens[copied]);
-  buffer.replace(0, tokens.length, output);
+  buffer.replaceAll(output);
 };
 
 /**

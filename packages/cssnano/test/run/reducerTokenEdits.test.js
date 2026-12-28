@@ -89,7 +89,7 @@ describe('Value reducers edit the buffer tokens in place', () => {
   test('ordered-values reads no text of an edited buffer before it rewrites the tokens', () => {
     const reduce = orderedValues.create({}).forProperty('grid-row');
     const buffer = new TextGuardBuffer('1 / span 2');
-    buffer.replace(0, 1, [ident('a')]);
+    buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('a')] }]);
     buffer.armed = true;
     reduce(buffer, 0);
     buffer.armed = false;
@@ -118,7 +118,7 @@ describe('convert-values reads the text of an edited custom property only for a 
   test('convert-values reads no text of an edited custom property without a U+ start', () => {
     const reduce = customProperty.forProperty('--gap');
     const buffer = new TextGuardBuffer('red 1.50px');
-    buffer.replace(0, 1, [ident('blue')]);
+    buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('blue')] }]);
     buffer.armed = true;
     reduce(buffer, 0);
     buffer.armed = false;
@@ -128,7 +128,7 @@ describe('convert-values reads the text of an edited custom property only for a 
   test('convert-values keeps a U+ range in an edited custom property', () => {
     const reduce = customProperty.forProperty('--gap');
     const buffer = new ValueBuffer('u+1 1.50px');
-    buffer.replace(2, 3, [whitespace()]);
+    buffer.replaceRanges([{ start: 2, end: 3, tokens: [whitespace()] }]);
     reduce(buffer, 0);
     assert.equal(buffer.text(), 'u+1 1.50px');
   });

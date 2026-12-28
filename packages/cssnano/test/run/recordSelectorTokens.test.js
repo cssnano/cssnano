@@ -12,6 +12,7 @@ const { commentStateOf } =
   await import('../../src/run/comments/commentState.js');
 const { ident } = await import('../../src/values/tokenConstructors.js');
 const { tokensText } = await import('../../src/values/tokensText.js');
+const { replaceFirst } = await import('./replaceFirst.js');
 
 /**
  * The records of a stylesheet after the build and the record walk with
@@ -37,7 +38,7 @@ suite(
   () => {
     test('a written selector reads without tokenizing', () => {
       const stage = {
-        selector: (buffer) => buffer.replace(0, 1, [ident('z')]),
+        selector: (buffer) => replaceFirst(buffer, ident('z')),
       };
       const { records, context } = recordsAfterWalk('a, b {}', [stage]);
       const record = records.rule(records.links.firstChild(records.root.index));
@@ -58,7 +59,7 @@ suite(
 
     test('a selector a fold table served to a second rule reads without tokenizing', () => {
       const stage = {
-        selector: (buffer) => buffer.replace(0, 1, [ident('z')]),
+        selector: (buffer) => replaceFirst(buffer, ident('z')),
       };
       const { records, context } = recordsAfterWalk('a, b {} a, b {}', [stage]);
       const second = records.links.nextSibling(

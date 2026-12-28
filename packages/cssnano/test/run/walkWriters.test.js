@@ -41,6 +41,7 @@ const { longstandingFeatures } =
   await import('../../src/run/syntaxFeatures.js');
 const { discardOverriddenInList } =
   await import('../../src/merge/longhand/decl/overriddenDeclarations.js');
+const { replaceFirst } = await import('./replaceFirst.js');
 
 const helpers = { result: { warn() {}, messages: [] } };
 
@@ -84,7 +85,7 @@ suite(
       const root = postcss.parse('@media screen and (x) {}');
       const stage = {
         forAtRule: () => ({
-          buffer: (buffer) => buffer.replace(0, 1, [ident('z')]),
+          buffer: (buffer) => replaceFirst(buffer, ident('z')),
         }),
       };
       const { records, context } = recordsAfterWalk(root, [stage]);
@@ -138,7 +139,7 @@ suite('the record walk reads the value lists the build interned', () => {
   test("a reader takes the value list the walk's stages left, without tokenizing", () => {
     const root = postcss.parse('a { margin: 0 1px }');
     const stage = {
-      forProperty: () => (buffer) => buffer.replace(0, 1, [integer(1)]),
+      forProperty: () => (buffer) => replaceFirst(buffer, integer(1)),
     };
     const { declarations, context } = declarationsAfterWalk(root, [stage]);
     const [decl] = declarations;
@@ -151,7 +152,7 @@ suite('the record walk reads the value lists the build interned', () => {
   test('two declarations of one property in one context that spell one value share one list', () => {
     const root = postcss.parse('a { margin: 0 1px } b { margin: 0 1px }');
     const stage = {
-      forProperty: () => (buffer) => buffer.replace(0, 1, [integer(1)]),
+      forProperty: () => (buffer) => replaceFirst(buffer, integer(1)),
     };
     const [first, second] = declarationsAfterWalk(root, [stage]).declarations;
     assert.equal(first.valueList, second.valueList);
@@ -162,7 +163,7 @@ suite('the record walk shares one token list per value text', () => {
   test('two properties that spell one value share one token list', () => {
     const root = postcss.parse('a { margin: 0 1px } b { padding: 0 1px }');
     const stage = {
-      forProperty: () => (buffer) => buffer.replace(0, 1, [integer(1)]),
+      forProperty: () => (buffer) => replaceFirst(buffer, integer(1)),
     };
     const [first, second] = declarationsAfterWalk(root, [stage]).declarations;
     assert.equal(first.valueList, second.valueList);
@@ -230,7 +231,7 @@ suite('the record walk keeps text that a style query compares', () => {
   test('a value that calls a custom function is not edited by a stage', () => {
     const root = postcss.parse('a { width: --size(1px) }');
     const stage = {
-      forProperty: () => (buffer) => buffer.replace(0, 1, [ident('z')]),
+      forProperty: () => (buffer) => replaceFirst(buffer, ident('z')),
     };
     const { declarations, context } = declarationsAfterWalk(root, [stage]);
     const [decl] = declarations;

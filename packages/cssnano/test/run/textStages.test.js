@@ -12,7 +12,7 @@ import { tokens } from '../../src/utils/value.js';
  * @param {string} text
  */
 function setText(buffer, text) {
-  buffer.replace(0, buffer.tokens().length, tokens(text));
+  buffer.replaceAll(tokens(text));
 }
 
 /**

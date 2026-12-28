@@ -14,7 +14,7 @@ const tokenized = (text) => tokenize({ css: text }).slice(0, -1);
  * @param {string} text
  */
 function setText(buffer, text) {
-  buffer.replace(0, buffer.tokens().length, tokenized(text));
+  buffer.replaceAll(tokenized(text));
 }
 
 /**
@@ -24,7 +24,7 @@ function setText(buffer, text) {
  */
 function appendText(buffer, text) {
   const end = buffer.tokens().length;
-  buffer.replace(end, end, tokenized(text));
+  buffer.replaceRanges([{ start: end, end, tokens: tokenized(text) }]);
 }
 
 /**
@@ -168,7 +168,12 @@ describe('a value reducer in a host plugin', () => {
     decl.raws.value = { raw: 'red /* c */', value: 'red' };
     decl.value = 'red';
     await postcss([
-      hostOf([valueStage(() => (buffer) => buffer.replace(0, 0, []))]),
+      hostOf([
+        valueStage(
+          () => (buffer) =>
+            buffer.replaceRanges([{ start: 0, end: 0, tokens: [] }])
+        ),
+      ]),
     ]).process(root, { from: undefined });
     assert.deepEqual(decl.raws.value, { raw: 'red /* c */', value: 'red' });
   });
@@ -235,11 +240,11 @@ describe('the stages of a host plugin in one run', () => {
       hostOf([
         valueStage(() => (buffer) => {
           log.push(`first ${buffer.text()}`);
-          buffer.replace(0, 0, []);
+          buffer.replaceRanges([{ start: 0, end: 0, tokens: [] }]);
         }),
         valueStage(() => (buffer) => {
           log.push(`second ${buffer.text()}`);
-          buffer.replace(0, 0, []);
+          buffer.replaceRanges([{ start: 0, end: 0, tokens: [] }]);
         }),
       ])
     );

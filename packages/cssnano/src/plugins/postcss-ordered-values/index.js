@@ -144,7 +144,7 @@ function ruleReducer(processor, listRule) {
     }
     const processed = processor(parsed);
     if (processed !== null) {
-      buffer.replace(0, buffer.tokens().length, processed);
+      buffer.replaceAll(processed);
     }
   };
 }

@@ -13,9 +13,10 @@ import { tokensText } from './tokensText.js';
 
 /**
  * The working copy of one fold over a declaration value. Reads come from the
- * source text until the first edit. Tokens are built on first use, and an edit
- * builds a new list, so a list a reader holds never changes. After an edit,
- * each token's positions are its offsets in text().
+ * source text until the first edit. Tokens are built on first use. An edit
+ * replaces the list and never writes to the old one, so a list a reader holds
+ * never changes, and a caller hands its list over for good. After an edit, each
+ * token's positions are its offsets in text().
  */
 class ValueBuffer {
   /**
@@ -108,35 +109,31 @@ class ValueBuffer {
   }
 
   /**
-   * Replaces the tokens from `start` up to `end`, exclusive, with the given
-   * tokens. Indexes refer to the tokens as they are now. Each call costs O(n),
-   * so a reducer with several edits uses replaceRanges.
+   * Replaces every token with the given list. The buffer takes the list as it
+   * is, so the caller does not write to it afterwards. A frozen list needs the
+   * positions it has in its own text.
    *
-   * @param {number} start
-   * @param {number} end
-   * @param {readonly CSSToken[]} replacement built with the token constructors
+   * @param {readonly CSSToken[]} list
    */
-  replace(start, end, replacement) {
-    this.replaceRanges([{ start, end, tokens: replacement }]);
+  replaceAll(list) {
+    renumber(/** @type {CSSToken[]} */ (list));
+    this.#tokens = list;
+    this.#text = undefined;
+    this.#structureFresh = false;
+    this.#edited = true;
   }
 
   /**
    * Applies several edits in one pass, O(n + m) for n tokens and m replacement
-   * tokens. The result is the same as replace called from last to first. Each
-   * edit's indexes refer to the tokens before the call, and the edits are in
-   * ascending order without overlap. The caller keeps a replacement apart from
-   * the tokens it touches; see touchingTokens.js.
+   * tokens. Each edit's indexes refer to the tokens before the call, and the
+   * edits are in ascending order without overlap. The caller keeps a
+   * replacement apart from the tokens it touches; see touchingTokens.js.
    *
    * @param {readonly TokenEdit[]} edits
    */
   replaceRanges(edits) {
     if (edits.length === 0) return;
-    const next = spliceRanges(this.tokens(), edits);
-    renumber(next);
-    this.#tokens = next;
-    this.#text = undefined;
-    this.#structureFresh = false;
-    this.#edited = true;
+    this.replaceAll(spliceRanges(this.tokens(), edits));
   }
 
   /**

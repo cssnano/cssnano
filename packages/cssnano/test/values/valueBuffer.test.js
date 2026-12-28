@@ -26,20 +26,11 @@ test('ValueBuffer returns the shared list until the first edit', () => {
   assert.equal(buffer.tokens(), shared);
 });
 
-test('ValueBuffer.replace leaves the shared list unchanged', () => {
-  const shared = Object.freeze(new ValueBuffer('a b').tokens().slice());
-  const before = shared.slice();
-  const buffer = new ValueBuffer('a b', undefined, shared);
-  buffer.replace(2, 3, [ident('c')]);
-  assert.equal(buffer.text(), 'a c');
-  assert.deepEqual(shared, before);
-});
-
-test('ValueBuffer.replace leaves a list tokens() returned earlier unchanged', () => {
+test('ValueBuffer.replaceRanges leaves a list tokens() returned earlier unchanged', () => {
   const buffer = new ValueBuffer('a b');
   const earlier = buffer.tokens();
   const before = earlier.slice();
-  buffer.replace(2, 3, [ident('c')]);
+  buffer.replaceRanges([{ start: 2, end: 3, tokens: [ident('c')] }]);
   assert.equal(buffer.text(), 'a c');
   assert.deepEqual(earlier, before);
 });
@@ -61,53 +52,55 @@ test('ValueBuffer.structure is undefined for an unclosed bracket in the source',
   assert.equal(new ValueBuffer('f(a').structure(), undefined);
 });
 
-test('ValueBuffer.replace makes text reflect the replacement', () => {
+test('ValueBuffer.replaceRanges makes text reflect the replacement', () => {
   const buffer = new ValueBuffer('a b');
-  buffer.replace(2, 3, [ident('c')]);
+  buffer.replaceRanges([{ start: 2, end: 3, tokens: [ident('c')] }]);
   assert.equal(buffer.text(), 'a c');
 });
 
-test('ValueBuffer.replace removes tokens when given no replacement', () => {
+test('ValueBuffer.replaceRanges removes tokens when given no replacement', () => {
   const buffer = new ValueBuffer('a b');
-  buffer.replace(1, 2, []);
+  buffer.replaceRanges([{ start: 1, end: 2, tokens: [] }]);
   assert.equal(buffer.text(), 'ab');
 });
 
-test('ValueBuffer.replace applies edits given from last to first', () => {
+test('ValueBuffer.replaceRanges applies edits given from last to first', () => {
   const buffer = new ValueBuffer('a b c');
-  buffer.replace(4, 5, [ident('d')]);
-  buffer.replace(0, 1, [ident('x')]);
+  buffer.replaceRanges([{ start: 4, end: 5, tokens: [ident('d')] }]);
+  buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('x')] }]);
   assert.equal(buffer.text(), 'x b d');
 });
 
-test('ValueBuffer.replace accepts a replacement longer than the argument limit', () => {
+test('ValueBuffer.replaceRanges accepts a replacement longer than the argument limit', () => {
   const count = 200_000;
   const buffer = new ValueBuffer('a');
-  buffer.replace(
-    0,
-    1,
-    Array.from({ length: count }, () => ident('b'))
-  );
+  buffer.replaceRanges([
+    {
+      start: 0,
+      end: 1,
+      tokens: Array.from({ length: count }, () => ident('b')),
+    },
+  ]);
   assert.equal(buffer.tokens().length, count);
   assert.equal(buffer.text(), 'b'.repeat(count));
 });
 
-test('ValueBuffer.replace makes the structure undefined when the edit unbalances the brackets', () => {
+test('ValueBuffer.replaceRanges makes the structure undefined when the edit unbalances the brackets', () => {
   const buffer = new ValueBuffer('f(a)');
-  buffer.replace(2, 3, [ident('x')]);
+  buffer.replaceRanges([{ start: 2, end: 3, tokens: [ident('x')] }]);
   assert.equal(buffer.structure(), undefined);
 });
 
 test('ValueBuffer.text returns the serialized text of an edited buffer', () => {
   const buffer = new ValueBuffer('a b');
-  buffer.replace(2, 3, [ident('c')]);
+  buffer.replaceRanges([{ start: 2, end: 3, tokens: [ident('c')] }]);
   assert.equal(buffer.text(), 'a c');
 });
 
 test('ValueBuffer.text keeps the text of several edits in their source order', () => {
   const buffer = new ValueBuffer('a b');
-  buffer.replace(1, 2, [ident('y')]);
-  buffer.replace(0, 1, [ident('z')]);
+  buffer.replaceRanges([{ start: 1, end: 2, tokens: [ident('y')] }]);
+  buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('z')] }]);
   assert.equal(buffer.text(), 'zyb');
 });
 
@@ -115,7 +108,7 @@ test('ValueBuffer.isEdited is false until an edit', () => {
   const buffer = new ValueBuffer('a b');
   buffer.tokens();
   assert.equal(buffer.isEdited(), false);
-  buffer.replace(0, 1, [ident('x')]);
+  buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('x')] }]);
   assert.equal(buffer.isEdited(), true);
 });
 
@@ -131,20 +124,53 @@ test('ValueBuffer.tokens reads a unicode-range value in the mode it was given', 
   );
 });
 
+test('ValueBuffer.replaceAll gives the tokens their positions in the new text', () => {
+  const buffer = new ValueBuffer('a b');
+  buffer.replaceAll([ident('xyz'), ident('d')]);
+  const last = buffer.tokens().at(-1);
+  assert.equal(buffer.text().slice(last[2], last[3] + 1), 'd');
+});
+
+test('ValueBuffer.replaceAll accepts a frozen list whose positions are right', () => {
+  const list = Object.freeze(new ValueBuffer('c d').tokens().slice());
+  const buffer = new ValueBuffer('a b');
+  buffer.replaceAll(list);
+  assert.equal(buffer.text(), 'c d');
+});
+
+test('ValueBuffer.replaceAll leaves a list tokens() returned earlier unchanged', () => {
+  const buffer = new ValueBuffer('a b');
+  const earlier = buffer.tokens();
+  const before = earlier.slice();
+  buffer.replaceAll([ident('c')]);
+  assert.deepEqual(earlier, before);
+});
+
+test('ValueBuffer.replaceAll makes the text and the structure read the new list', () => {
+  const buffer = new ValueBuffer('f(a)');
+  buffer.text();
+  buffer.structure();
+  buffer.replaceAll(new ValueBuffer('g(b').tokens().slice());
+  assert.deepEqual(
+    [buffer.text(), buffer.structure(), buffer.isEdited()],
+    ['g(b', undefined, true]
+  );
+});
+
 /**
  * @param {string} source
  * @param {{start: number, end: number, tokens: import('@csstools/css-tokenizer').CSSToken[]}[]} edits
  * @return {string}
  */
-function textAfterSuccessiveReplaces(source, edits) {
+function textAfterSingleEdits(source, edits) {
   const buffer = new ValueBuffer(source);
   for (const edit of edits.toReversed()) {
-    buffer.replace(edit.start, edit.end, edit.tokens);
+    buffer.replaceRanges([edit]);
   }
   return buffer.text();
 }
 
-test('ValueBuffer.replaceRanges applies ascending edits as successive replace calls from last to first would', () => {
+test('ValueBuffer.replaceRanges applies ascending edits as the same edits made one at a time from last to first would', () => {
   const source = 'a b c d';
   const cases = {
     'an empty edit list': [],
@@ -162,24 +188,13 @@ test('ValueBuffer.replaceRanges applies ascending edits as successive replace ca
   for (const [name, edits] of Object.entries(cases)) {
     const buffer = new ValueBuffer(source);
     buffer.replaceRanges(edits);
-    assert.equal(
-      buffer.text(),
-      textAfterSuccessiveReplaces(source, edits),
-      name
-    );
+    assert.equal(buffer.text(), textAfterSingleEdits(source, edits), name);
   }
 });
 
 test('ValueBuffer.replaceRanges gives the tokens after an edit their positions in the new text', () => {
   const buffer = new ValueBuffer('a bc d');
   buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('xyz')] }]);
-  const last = buffer.tokens().at(-1);
-  assert.equal(buffer.text().slice(last[2], last[3] + 1), 'd');
-});
-
-test('ValueBuffer.replace gives the tokens after an edit their positions in the new text', () => {
-  const buffer = new ValueBuffer('a bc d');
-  buffer.replace(0, 1, [ident('xyz')]);
   const last = buffer.tokens().at(-1);
   assert.equal(buffer.text().slice(last[2], last[3] + 1), 'd');
 });

@@ -22,7 +22,7 @@ function emptiesPrelude(name) {
       folded === name
         ? {
             buffer: (buffer) => {
-              buffer.replace(0, buffer.tokens().length, []);
+              buffer.replaceAll([]);
             },
           }
         : null,
