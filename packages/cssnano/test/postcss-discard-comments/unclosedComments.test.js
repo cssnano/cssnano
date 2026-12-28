@@ -55,11 +55,46 @@ describe('Unclosed comments marked for removal', () => {
   );
 
   test(
-    'should remove an unclosed comment from a custom property value while preserving whitespace',
+    'should remove an unclosed comment from a custom property value, since it would take in the rules after it',
     processCSSFactory([
       injectAstNode('Declaration', 'value', '10px/*comment'),
       plugin(),
     ]).processCSS('a{--gap:0}', 'a{--gap:10px}')
+  );
+
+  test(
+    'should keep the closed comments of a custom property value that loses an unclosed one',
+    processCSSFactory([
+      injectAstNode('Declaration', 'value', '1px/*a*/2px/*comment'),
+      plugin(),
+    ]).processCSS('a{--gap:0}', 'a{--gap:1px/*a*/2px}')
+  );
+
+  test(
+    'should leave a space in a custom property that holds only an unclosed comment, since older browsers reject an empty one',
+    processCSSFactory([
+      injectAstNode('Declaration', 'value', '/*comment'),
+      plugin(),
+    ]).processCSS('a{--gap:0}', 'a{--gap: }')
+  );
+
+  test(
+    'should remove the unclosed comment `/*/` from a custom property value',
+    processCSSFactory([
+      injectAstNode('Declaration', 'value', '10px/*/'),
+      plugin(),
+    ]).processCSS('a{--gap:0}', 'a{--gap:10px}')
+  );
+
+  test(
+    'should remove an unclosed comment from a style query',
+    processCSSFactory([
+      injectAstNode('AtRule', 'params', 'style(--x:a/*b*/)/*comment'),
+      plugin(),
+    ]).processCSS(
+      '@container (width>1px){a{color:red}}',
+      '@container style(--x:a/*b*/){a{color:red}}'
+    )
   );
 
   test(

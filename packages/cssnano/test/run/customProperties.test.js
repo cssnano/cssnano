@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import postcss from 'postcss';
 import preset from '../../src/presets/default.js';
 import { processCSSFactory } from '../../../../util/testHelpers.js';
 
@@ -89,56 +91,77 @@ test(
   )
 );
 
-// The whitespace around a comment is part of the text that a style query
-// compares, so it stays, and removing the comment adds none.
+// A style query compares comments too, so the text that is kept keeps them.
 test(
-  'a custom property that loses a comment keeps its other whitespace',
-  processCSS('a{--x:a,  b/*c*/,c}', 'a{--x:a,  b,c}')
+  'a custom property keeps its comment and whitespace, since a style() query compares them',
+  passthroughCSS('a{--x:a,  b/*c*/,c}')
 );
 
 test(
-  'a style() query in @container that loses a comment keeps its other whitespace',
-  processCSS(
-    '@container style(--x:a,  b/*c*/,c){a{top:0}}',
-    '@container style(--x:a,  b,c){a{top:0}}'
+  'a style() query in @container keeps its comment, since the custom property it tests does',
+  passthroughCSS('@container style(--x:a,  b/*c*/,c){a{top:0}}')
+);
+
+test(
+  'a style() query in if() keeps its comment, since the custom property it tests does',
+  passthroughCSS('a{color:if(style(--x:a,  b/*c*/,c):red;else:blue)}')
+);
+
+test(
+  'the argument of a custom function keeps its comment, since a style() query can test the parameter',
+  passthroughCSS('a{width:--f(a,  b/*c*/,c)}')
+);
+
+test(
+  'the default of a @function parameter keeps its comment, since a style() query can test it',
+  passthroughCSS('@function --f(--x:a,  b/*c*/,c){result:1px}')
+);
+
+test(
+  'the initial-value of an @property keeps its comment, since a style() query compares it',
+  passthroughCSS(
+    '@property --x{syntax:"*";inherits:true;initial-value:a,  b/*c*/,c}'
   )
 );
 
 test(
-  'a style() query in if() that loses a comment keeps its other whitespace',
-  processCSS(
-    'a{color:if(style(--x:a,  b/*c*/,c):red;else:blue)}',
-    'a{color:if(style(--x:a,  b,c):red;else:blue)}'
+  'the result of a @function keeps its comment, since it can become a custom property',
+  passthroughCSS('@function --f(){result:a,  b/*c*/,c}')
+);
+
+test(
+  'an initial-value without a semicolon keeps the comments at its end, since a style() query compares them',
+  passthroughCSS(
+    '@property --x{syntax:"*";inherits:true;initial-value:a /*c*/ /*d*/}'
   )
 );
 
 test(
-  'the argument of a custom function that loses a comment keeps its other whitespace',
-  processCSS('a{width:--f(a,  b/*c*/,c)}', 'a{width:--f(a,  b,c)}')
+  'a result without a semicolon keeps the comment at its end, since it can become a custom property',
+  passthroughCSS('@function --f(){result:a/*c*/}')
 );
 
 test(
-  'the default of a @function parameter that loses a comment keeps its other whitespace',
+  'a value that calls a custom function keeps the comment at its end without a semicolon, as it does with one',
+  passthroughCSS('a{width:--f(a)/*c*/}')
+);
+
+test(
+  'a comment after the semicolon of a result is removed, since it is not part of the value',
+  processCSS('@function --f(){result:a;/*c*/}', '@function --f(){result:a}')
+);
+
+test(
+  'a comment between a result and a nested at-rule is removed, since a semicolon ended the value',
   processCSS(
-    '@function --f(--x:a,  b/*c*/,c){result:1px}',
-    '@function --f(--x:a,  b,c){result:1px}'
+    '@function --f(){result:a;/*c*/@media print{result:b}}',
+    '@function --f(){result:a;@media print{result:b}}'
   )
 );
 
 test(
-  'the initial-value of an @property that loses a comment keeps its other whitespace',
-  processCSS(
-    '@property --x{syntax:"*";inherits:true;initial-value:a,  b/*c*/,c}',
-    '@property --x{syntax:"*";inherits:true;initial-value:a,  b,c}'
-  )
-);
-
-test(
-  'the result of a @function that loses a comment keeps its other whitespace',
-  processCSS(
-    '@function --f(){result:a,  b/*c*/,c}',
-    '@function --f(){result:a,  b,c}'
-  )
+  'a comment at the end of an ordinary value without a semicolon is removed',
+  processCSS('a{color:red/*c*/}', 'a{color:red}')
 );
 
 test(
@@ -157,36 +180,47 @@ test(
 );
 
 test(
-  'a comment between two tokens that would join leaves a space',
-  processCSS('a{--x:a/*c*/b}', 'a{--x:a b}')
+  'a comment before the value of a custom property goes, since browsers trim it',
+  processCSS('a{--x:/*c*/a}', 'a{--x:a}')
 );
 
 test(
-  'consecutive comments between two tokens that would join leave one space',
-  processCSS('a{--x:a/*c*//*d*/b}', 'a{--x:a b}')
+  'a custom property that holds only a comment keeps it, since it is the value',
+  passthroughCSS('a{--x:/*c*/;top:0}')
+);
+
+// Rules whose kept text differs only by a comment must not merge.
+test(
+  'custom properties that differ by a comment between spaces do not merge',
+  passthroughCSS('a{--x:a /*c*/ b}b{--x:a  b}')
 );
 
 test(
-  'a comment between an identifier and a parenthesis leaves a space, since they would join into a function',
-  processCSS('a{--x:a/*c*/(b)}', 'a{--x:a (b)}')
+  'custom properties with different comments do not merge',
+  passthroughCSS('a{--x:a /*c*/ b}b{--x:a /*d*/ b}')
 );
 
 test(
-  'a comment between two spaces leaves both, since the text keeps its own whitespace',
-  processCSS('a{--x:a /*c*/ b}', 'a{--x:a  b}')
+  'custom properties that differ by a comment after the value do not merge',
+  passthroughCSS('a{--x:a/*c*/}b{--x:a}')
 );
 
 test(
-  'a comment at the end of a custom property leaves no space',
-  processCSS('a{--x:a/*c*/;top:0}', 'a{--x:a;top:0}')
+  'style() queries that differ by a comment do not merge',
+  passthroughCSS(
+    '@container style(--x:a /*c*/ b){a{top:0}}@container style(--x:a  b){b{top:0}}'
+  )
 );
 
 test(
-  'a comment removed beside an important comment leaves no space',
-  processCSS('a{--x:a/*c*//*!k*/b}', 'a{--x:a/*!k*/b}')
+  'equal custom properties with equal comments still merge',
+  processCSS('a{--x:a /*c*/ b}b{--x:a /*c*/ b}', 'a,b{--x:a /*c*/ b}')
 );
 
-test(
-  'a custom property that holds only a comment keeps a space, since older browsers reject an empty value',
-  processCSS('a{--x:/*c*/;top:0}', 'a{--x: ;top:0}')
-);
+test('custom properties that differ by a comment do not merge when discardComments is disabled', async () => {
+  const css = 'a{--x:a /*c*/ b}b{--x:a  b}';
+  const result = await postcss(
+    preset({ disable: ['discardComments'] })
+  ).process(css, { from: undefined });
+  assert.equal(result.css, css);
+});

@@ -13,7 +13,7 @@ export const test = new URL(
 export const mutations = [
   {
     name: 'tokenize a declaration comment-free value in the default mode',
-    find: 'run.valueIds.idOf(run.tokenLists, tokenizeMode(prop), cleaned)',
+    find: 'run.valueIds.idOf(run.tokenLists, mode, cleaned)',
     replace: 'run.valueIds.idOf(run.tokenLists, undefined, cleaned)',
   },
   {
@@ -22,8 +22,13 @@ export const mutations = [
     replace: 'entry.plan === null',
   },
   {
-    name: 'normalize the whitespace of a queried value that loses a comment',
-    find: 'run.tokenLists.holdsQueriedText(source) ||\n      isCustomValueName(propertyNameKey(prop))',
-    replace: "prop.startsWith('--')",
+    name: 'remove comments from a value that a browser compares as text',
+    find: 'if (isKeptText(run, source, prop)) {',
+    replace: 'if (false) {',
+  },
+  {
+    name: 'leave the comments of kept text out of the value identity',
+    find: '(declarationAt(records, index).valueList !== result &&\n      isKeptText(run, result, prop))',
+    replace: 'false',
   },
 ];

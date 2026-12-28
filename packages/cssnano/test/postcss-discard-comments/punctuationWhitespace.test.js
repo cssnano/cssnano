@@ -13,18 +13,21 @@ const { processCSS } = processCSSFactory(plugin);
 
 describe('Extraneous whitespace suppression around punctuation with comments', () => {
   test(
-    'should not add whitespace before the closing parenthesis of url() when a comment is removed',
-    processCSS('a{background:url("foo" /*c*/)}', 'a{background:url("foo")}')
+    'should keep the source whitespace before the closing parenthesis of url() when a comment is removed',
+    processCSS('a{background:url("foo" /*c*/)}', 'a{background:url("foo" )}')
   );
 
   test(
-    'should not add whitespace before the closing parenthesis of var() when a comment is removed',
-    processCSS('a{width:var(--x /*c*/)}', 'a{width:var(--x)}')
+    'should keep the source whitespace before the closing parenthesis of var() when a comment is removed',
+    processCSS('a{width:var(--x /*c*/)}', 'a{width:var(--x )}')
   );
 
   test(
-    'should not add whitespace before the closing parenthesis of calc() when a comment is removed',
-    processCSS('a{width:calc(10px + 20px /*c*/)}', 'a{width:calc(10px + 20px)}')
+    'should keep the source whitespace before the closing parenthesis of calc() when a comment is removed',
+    processCSS(
+      'a{width:calc(10px + 20px /*c*/)}',
+      'a{width:calc(10px + 20px )}'
+    )
   );
 
   test(
@@ -41,10 +44,10 @@ describe('Extraneous whitespace suppression around punctuation with comments', (
   );
 
   test(
-    'should not add whitespace before a comma when a comment preceding it is removed',
+    'should keep the source whitespace before a comma when a comment preceding it is removed',
     processCSS(
       'a{font-family:Helvetica /*c*/, Arial}',
-      'a{font-family:Helvetica, Arial}'
+      'a{font-family:Helvetica , Arial}'
     )
   );
   test(

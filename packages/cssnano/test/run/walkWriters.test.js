@@ -240,14 +240,14 @@ suite('the record walk keeps text that a style query compares', () => {
     );
   });
 
-  test('a value that calls a custom function keeps its whitespace when it loses a comment', () => {
-    const root = postcss.parse('a { width: --size(a,  b/* drop */,c) }');
+  test('a value that calls a custom function keeps its comment and whitespace', () => {
+    const root = postcss.parse('a { width: --size(a,  b /* drop */ ,c) }');
     const stage = { comments: () => () => true };
     const { declarations, context } = declarationsAfterWalk(root, [stage]);
     const [decl] = declarations;
     assert.equal(
       tokensText(context.tokenLists.get(decl.valueList)),
-      '--size(a,  b,c)'
+      '--size(a,  b /* drop */ ,c)'
     );
   });
 });

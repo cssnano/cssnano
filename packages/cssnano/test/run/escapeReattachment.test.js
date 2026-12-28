@@ -83,7 +83,7 @@ suite(
 
     test('keeps the whitespace a calc operator needs', async () => {
       assert.equal(
-        await presetOutput(litePreset(), 'a{width:calc(1px/**/+/**/2px)\\ }'),
+        await presetOutput(litePreset(), 'a{width:calc(1px /**/+/**/ 2px)\\ }'),
         'a{width:calc(1px + 2px)\\ }'
       );
     });

@@ -6,7 +6,10 @@ import { startsWithBalancedParen, tightenAfterName } from './afterName.js';
 import { foldList } from './plan.js';
 import { atRuleEntry } from './prelude.js';
 import { removeBetween } from './comments/removeBetween.js';
-import { replaceComments } from './comments/replaceComments.js';
+import {
+  replaceComments,
+  withoutUnclosedComment,
+} from './comments/replaceComments.js';
 
 /** @import {ArenaIndex, BlockRecord, NodeEntry} from '../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../ir/blockRecords.js' */
@@ -14,6 +17,10 @@ import { replaceComments } from './comments/replaceComments.js';
 /** @import {TokenListId} from '../ir/tokenLists.js' */
 /** @import {CommentState} from './comments/commentState.js' */
 /** @import {DeclarationPlans} from './declarationWalk.js' */
+
+// Preludes where whitespace between two components cannot change the meaning. In
+// others it can: `@import` and unknown at-rules may hold a selector or a name.
+const spaceSeparatedPreludes = new Set(['media', 'container']);
 
 /**
  * Removes the comments between an at-rule's name and its prelude. A name that
@@ -28,29 +35,35 @@ function removeAfterNameComments(records, index, comments) {
     records.entry(index)
   );
   if (afterName === null || !afterName.includes('/*')) return;
+  // The space on each side is added here, so a kept comment brings none.
   const replaced = replaceComments(
     tokenize({ css: afterName }),
     comments.canRemove
-  );
+  ).trim();
   writeAfterName(records, index, replaced === '' ? ' ' : ` ${replaced} `);
 }
 
 /**
- * The id of a prelude without its comments that go. The cleaned text is
- * interned in the run, with no tokenize mode, as at-rule preludes are.
+ * The id of a prelude without its comments that go. A prelude with queried text
+ * loses only an unclosed comment. The cleaned text is interned in the run, with no tokenize mode,
+ * as at-rule preludes are.
  *
  * @param {RunContext} run
  * @param {TokenListId} source the id of the prelude as written
+ * @param {string} name the at-rule's name
  * @param {CommentState} comments
  * @returns {TokenListId}
  */
-function commentFreeIdOf(run, source, comments) {
-  const cleaned = replaceComments(
-    run.tokenLists.get(source),
-    comments.canRemove,
-    ' ',
-    run.tokenLists.holdsQueriedText(source)
-  );
+function commentFreeIdOf(run, source, name, comments) {
+  const tokens = run.tokenLists.get(source);
+  const cleaned = run.tokenLists.holdsQueriedText(source)
+    ? withoutUnclosedComment(tokens, comments.canRemove)
+    : replaceComments(
+        tokens,
+        comments.canRemove,
+        spaceSeparatedPreludes.has(cssnanoUtils.asciiLowerCase(name))
+      );
+  if (cleaned === undefined) return source;
   return run.valueIds.idOf(run.tokenLists, undefined, cleaned);
 }
 
@@ -79,7 +92,7 @@ export function visitAtRule(plans, records, run, context, index) {
   const source = /** @type {TokenListId} */ (sourceListOf(record));
   let id = source;
   if (comments !== null && run.tokenLists.holdsCommentStart(source)) {
-    id = commentFreeIdOf(run, source, comments);
+    id = commentFreeIdOf(run, source, record.name, comments);
   }
   let entry;
   if (cssnanoUtils.asciiLowerCase(record.name) !== 'charset') {
@@ -103,7 +116,14 @@ export function visitAtRule(plans, records, run, context, index) {
   ) {
     result = foldList(entry, id, context, run, index);
   }
-  if (result !== source) writePreludeList(run, record, result);
+  // PostCSS gives the prelude without its comments, so queried text is written
+  // to make the comments part of what the merge compares.
+  if (
+    result !== source ||
+    (record.preludeId !== result && run.tokenLists.holdsQueriedText(result))
+  ) {
+    writePreludeList(run, record, result);
+  }
   if (entry !== undefined && entry.tightens && hasPrelude) {
     const balanced = startsWithBalancedParen(run.tokenLists.get(result));
     tightenAfterName(

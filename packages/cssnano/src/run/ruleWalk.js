@@ -1,6 +1,6 @@
 import { writeSelectorList } from '../ir/selectorEdits.js';
 import { sourceListOf } from '../ir/writtenList.js';
-import { replaceCommentsInSelector } from './comments/replaceComments.js';
+import { replaceComments } from './comments/replaceComments.js';
 import { removeBetween } from './comments/removeBetween.js';
 import { foldList } from './plan.js';
 
@@ -24,7 +24,7 @@ import { foldList } from './plan.js';
  */
 function commentFreeSelectorIdOf(run, source, comments) {
   if (!run.tokenLists.holdsCommentStart(source)) return source;
-  const cleaned = replaceCommentsInSelector(
+  const cleaned = replaceComments(
     run.tokenLists.get(source),
     comments.canRemove
   );

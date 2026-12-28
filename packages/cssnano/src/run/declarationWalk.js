@@ -1,6 +1,11 @@
 import { tokenize, TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
-import { AT_RULE_BLOCK, DECLARATION, RULE } from '../ir/blockRecord.js';
+import {
+  AT_RULE_BLOCK,
+  COMMENT,
+  DECLARATION,
+  RULE,
+} from '../ir/blockRecord.js';
 import { propertyNameKey } from '../ir/propertyName.js';
 import {
   writeAfter,
@@ -11,7 +16,10 @@ import { sourceListOf } from '../ir/writtenList.js';
 import { writeValueList } from '../ir/valueEdits.js';
 import { tokenizeMode } from '../values/tokenizeMode.js';
 import { tokensText } from '../values/tokensText.js';
-import { replaceComments } from './comments/replaceComments.js';
+import {
+  replaceComments,
+  withoutUnclosedComment,
+} from './comments/replaceComments.js';
 import {
   stripStrayRawSemicolon,
   withBlockEscape,
@@ -112,8 +120,7 @@ function declarationAt(records, index) {
 
 /**
  * Removes the comments in the gap between a declaration's property and value.
- * A custom property keeps its whitespace, and `: ` stands in for it when every
- * comment goes.
+ * A custom property that loses every comment there takes `: `.
  *
  * @param {BlockRecords} records
  * @param {ArenaIndex} index
@@ -122,14 +129,8 @@ function declarationAt(records, index) {
 function removeBetweenComments(records, index, comments) {
   const { between, prop } = declarationAt(records, index);
   if (between === null || !between.includes('/*')) return;
-  const preserveWhitespace = prop.startsWith('--');
-  let next = replaceComments(
-    tokenize({ css: between }),
-    comments.canRemove,
-    ' ',
-    preserveWhitespace
-  );
-  if (preserveWhitespace && !next.includes('/*')) next = ': ';
+  let next = replaceComments(tokenize({ css: between }), comments.canRemove);
+  if (prop.startsWith('--') && !next.includes('/*')) next = ': ';
   writeBetween(records, index, next);
 }
 
@@ -159,9 +160,39 @@ function removeImportantComments(records, index, comments) {
 }
 
 /**
+ * Whether a browser compares a value as text, comments included.
+ *
+ * @param {RunContext} run
+ * @param {TokenListId} list the id of the value
+ * @param {string} prop
+ * @returns {boolean}
+ */
+function isKeptText(run, list, prop) {
+  return (
+    run.tokenLists.holdsQueriedText(list) ||
+    isCustomValueName(propertyNameKey(prop))
+  );
+}
+
+/**
+ * Whether a value holds a selector, as `if(supports(selector(a b)))` does.
+ * Whitespace is a combinator there.
+ *
+ * @param {readonly import('@csstools/css-tokenizer').CSSToken[]} tokens
+ * @returns {boolean}
+ */
+function holdsSelector(tokens) {
+  return tokens.some(
+    (token) =>
+      token[0] === TokenType.Function &&
+      cssnanoUtils.asciiLowerCase(cssnanoUtils.decoded(token)) === 'selector'
+  );
+}
+
+/**
  * The id of a declaration's value without its comments. A value without a
- * comment start keeps its id. Otherwise the cleaned text is interned in the
- * run, in the mode of the property.
+ * comment start keeps its id, and kept text loses only an unclosed comment. The
+ * cleaned text is interned in the run, in the mode of the property.
  *
  * @param {RunContext} run
  * @param {TokenListId} source the id of the value as written
@@ -171,14 +202,54 @@ function removeImportantComments(records, index, comments) {
  */
 function commentFreeIdOf(run, source, prop, comments) {
   if (!run.tokenLists.holdsCommentStart(source)) return source;
+  const mode = tokenizeMode(prop);
+  const tokens = run.tokenLists.get(source);
+  if (isKeptText(run, source, prop)) {
+    const closed = withoutUnclosedComment(tokens, comments.canRemove);
+    if (closed === undefined) return source;
+    // Older browsers reject a custom property with nothing after its colon.
+    return run.valueIds.idOf(run.tokenLists, mode, closed || ' ');
+  }
   const cleaned = replaceComments(
-    run.tokenLists.get(source),
+    tokens,
     comments.canRemove,
-    ' ',
-    run.tokenLists.holdsQueriedText(source) ||
-      isCustomValueName(propertyNameKey(prop))
+    !holdsSelector(tokens),
+    mode
   );
-  return run.valueIds.idOf(run.tokenLists, tokenizeMode(prop), cleaned);
+  return run.valueIds.idOf(run.tokenLists, mode, cleaned);
+}
+
+/**
+ * Whether the comments after a declaration belong to its value. PostCSS gives
+ * the comments at the end of a value as nodes of their own when no semicolon
+ * ends the value, and a browser compares them with the rest of kept text.
+ *
+ * @param {BlockRecords} records
+ * @param {RunContext} run
+ * @param {ArenaIndex} index the declaration's index
+ * @returns {boolean}
+ */
+export function ownsCommentsAfter(records, run, index) {
+  const { links } = records;
+  let next = links.nextSibling(index);
+  if (next === -1 || records.entry(next).kind !== COMMENT) return false;
+  const { important, prop, valueList } = declarationAt(records, index);
+  if (
+    important ||
+    !isKeptText(run, /** @type {TokenListId} */ (valueList), prop)
+  ) {
+    return false;
+  }
+  const block = /** @type {RuleRecord | BlockRecord} */ (
+    records.entry(/** @type {ArenaIndex} */ (links.parentOf(index)))
+  );
+  if (block.semicolon !== false) return false;
+  // The raw tells only about the last child, so a later one means a semicolon
+  // ended this value.
+  while (next !== -1 && records.entry(next).kind === COMMENT) {
+    next = links.nextSibling(next);
+  }
+  return next === -1;
 }
 
 /**
@@ -277,5 +348,13 @@ export function visitDeclaration(plans, records, run, context, index) {
   if (escaped !== id && result !== escaped) {
     result = withEscapeKept(run, prop, escaped, result);
   }
-  if (result !== source) writeValueList(records, run, index, result);
+  // PostCSS gives the value without its comments, so kept text is written to
+  // make the comments part of what the merge compares.
+  if (
+    result !== source ||
+    (declarationAt(records, index).valueList !== result &&
+      isKeptText(run, result, prop))
+  ) {
+    writeValueList(records, run, index, result);
+  }
 }
