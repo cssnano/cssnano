@@ -21,11 +21,19 @@ const ALIASES = new Map([
 
 /**
  * Longhands a shorthand resets, which only the prose of its specification says.
+ * The `page-break-*` properties are legacy shorthands, not aliases, because
+ * their values differ from those of `break-*`.
  * https://drafts.csswg.org/css-multicol-2/#propdef-columns
+ * https://drafts.csswg.org/css-break/#page-break-properties
  *
  * @type {Map<string, string[]>}
  */
-const ADDED_RESETS = new Map([['columns', ['column-wrap']]]);
+const ADDED_RESETS = new Map([
+  ['columns', ['column-wrap']],
+  ['page-break-after', ['break-after']],
+  ['page-break-before', ['break-before']],
+  ['page-break-inside', ['break-inside']],
+]);
 
 /**
  * The longhands and resets webref lists for a property.

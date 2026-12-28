@@ -340,3 +340,10 @@ test(
   'overridden margin-top in scientific notation is discarded by a later one',
   discards('margin-top:1e1px;margin-top:2e1px', 'margin-top:2e1px')
 );
+
+// Older browsers read only the `page-break-*` spelling, so neither declaration
+// of the fallback pair overrides the other.
+test(
+  'a page-break-after fallback is kept before the break-after that sets the same longhand',
+  keeps('page-break-after:always;break-after:page')
+);

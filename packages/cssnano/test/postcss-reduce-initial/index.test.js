@@ -262,6 +262,13 @@ describe('Initial keywords that some browsers do not parse', () => {
 });
 
 describe('Ignore', () => {
+  // Chromium starts from `auto` and Firefox from `baseline`, so `initial` is not
+  // the same value in every browser.
+  test(
+    'should keep alignment-baseline:baseline',
+    passthroughCSS('a{alignment-baseline:baseline}', defaultTargets)
+  );
+
   test(
     'should ignore the data present in the ignore options',
     passthroughCSS('h1{min-height:initial}', { ignore: ['min-height'] })

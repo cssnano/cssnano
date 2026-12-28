@@ -14,6 +14,9 @@ for (const [shorthand, value, longhand, longhandValue] of [
   ['text-box', 'trim-both cap alphabetic', 'text-box-edge', 'text'],
   ['view-timeline', '--card block', 'view-timeline-inset', '20%'],
   ['white-space', 'pre', 'white-space-trim', 'discard-inner'],
+  ['page-break-after', 'always', 'break-after', 'auto'],
+  ['page-break-before', 'always', 'break-before', 'auto'],
+  ['page-break-inside', 'avoid', 'break-inside', 'auto'],
 ]) {
   test(
     `should not move ${shorthand} before a rule that sets ${longhand}`,
