@@ -108,3 +108,27 @@ test(
   'should keep `steps(1.0,start)`, whose count is not an <integer>, instead of making it valid',
   passthroughCSS('h1{animation-timing-function:steps(1.0,start)}')
 );
+
+test(
+  'should keep an easing keyword apart from the time after it',
+  processCSS(
+    'a{transition:color .3s cubic-bezier(.25,.1,.25,1)1s}',
+    'a{transition:color .3s ease 1s}'
+  )
+);
+
+test(
+  'should keep a step keyword apart from the keyword after it',
+  processCSS(
+    'a{animation:x 1s steps(1,start)infinite}',
+    'a{animation:x 1s step-start infinite}'
+  )
+);
+
+test(
+  'should add no space after a shortened steps(), whose parenthesis ends it',
+  processCSS(
+    'a{animation:x 1s steps(2,end)infinite}',
+    'a{animation:x 1s steps(2)infinite}'
+  )
+);
