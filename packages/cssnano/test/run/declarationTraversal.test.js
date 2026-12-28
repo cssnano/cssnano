@@ -142,7 +142,7 @@ describe('a value reducer in a host plugin', () => {
         ),
       ])
     );
-    assert.equal(css, 'a{color:xAB;background:xBA}');
+    assert.equal(css, 'a{color:x A B;background:x B A}');
   });
 
   test('folds each declaration from its own source, not from a value an earlier one produced', async () => {

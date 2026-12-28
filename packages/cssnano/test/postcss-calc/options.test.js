@@ -87,3 +87,19 @@ test(
     'a[x="calc(1px + 2px)"]{color:red}'
   )
 );
+
+test(
+  'selectors keeps a reduced calc() apart from a `+` it touches in :nth-child(), where An+B allows the space',
+  processCSSFactory([plugin({ selectors: true })]).processCSS(
+    'a:nth-child(2n+calc(1 + 2)){color:red}',
+    'a:nth-child(2n+ 3){color:red}'
+  )
+);
+
+test(
+  'selectors keeps a reduced calc() apart from an `n` it touches, as the selector is invalid and `3n` is not',
+  processCSSFactory([plugin({ selectors: true })]).processCSS(
+    'a:nth-child(calc(1 + 2)n){color:red}',
+    'a:nth-child(3 n){color:red}'
+  )
+);

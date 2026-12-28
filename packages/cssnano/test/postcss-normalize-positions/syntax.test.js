@@ -188,3 +188,23 @@ test(
     'background-position:0 /* c */ 0'
   )
 );
+
+test(
+  'should keep `0` apart from a `%` it touched, as `0%` is a valid position',
+  processCSS('a{background-position:left%}', 'a{background-position:0 %}')
+);
+
+test(
+  'should keep `0` apart from a `+` it touched, as `+0` is a valid position',
+  processCSS('a{background-position:+left}', 'a{background-position:+ 0}')
+);
+
+test(
+  'should keep `0` apart from a `.` it touched, as `.0` is a valid position',
+  processCSS('a{background-position:.left}', 'a{background-position:. 0}')
+);
+
+test(
+  'should keep `0` apart from a `%` it touched in a shorthand, as `0%` is a valid position',
+  processCSS('a{background:red left%}', 'a{background:red 0 %}')
+);

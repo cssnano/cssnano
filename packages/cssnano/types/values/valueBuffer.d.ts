@@ -70,7 +70,8 @@ declare class ValueBuffer {
     /**
      * Replaces every token with the given list. The buffer takes the list as it
      * is, so the caller does not write to it afterwards. A frozen list needs the
-     * positions it has in its own text.
+     * positions it has in its own text; any other list is renumbered in place.
+     * The buffer's own list changes nothing.
      *
      * @param {readonly CSSToken[]} list
      */
@@ -78,8 +79,9 @@ declare class ValueBuffer {
     /**
      * Applies several edits in one pass, O(n + m) for n tokens and m replacement
      * tokens. Each edit's indexes refer to the tokens before the call, and the
-     * edits are in ascending order without overlap. The caller keeps a
-     * replacement apart from the tokens it touches; see touchingTokens.js.
+     * edits are in ascending order without overlap. A space is added where an edit
+     * makes two tokens touch that would join, so a caller need not keep its
+     * replacement apart.
      *
      * @param {readonly TokenEdit[]} edits
      */

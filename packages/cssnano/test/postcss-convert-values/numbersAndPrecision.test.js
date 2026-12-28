@@ -21,18 +21,18 @@ describe('Fractions and trailing/leading zeros', () => {
   );
 
   test(
-    'convert-values keeps the sign of a number that directly follows a dimension',
-    processCSS('h1{margin:1px+1.0}', 'h1{margin:1px+1}')
+    'convert-values writes a space for the sign of a number that directly follows a dimension',
+    processCSS('h1{margin:1px+1.0}', 'h1{margin:1px 1}')
   );
 
   test(
-    'convert-values keeps the sign of a number that directly follows a `-` delim, which would otherwise make it negative',
-    processCSS('h1{margin:-+1.0px}', 'h1{margin:-+1px}')
+    'convert-values keeps a number after a `-` delim as written, as a space could make the `-` an operator',
+    processCSS('h1{margin:-+1.0px}', 'h1{margin:-+1.0px}')
   );
 
   test(
-    'convert-values keeps the sign of a number that directly follows a `.` delim, which would otherwise become its decimal point',
-    processCSS('h1{margin:.+1.0}', 'h1{margin:.+1}')
+    'convert-values writes a space for the sign of a number that directly follows a `.` delim, which would otherwise become its decimal point',
+    processCSS('h1{margin:.+1.0}', 'h1{margin:. 1}')
   );
 
   test(
