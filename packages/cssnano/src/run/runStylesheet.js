@@ -74,6 +74,7 @@ export function runStylesheet(root, result, stylesheet) {
   runDriver.end(state, {
     browsers: browsers ?? noTargets,
     folded: merge !== undefined,
+    normalizeNames: plan.normalizeNames !== undefined,
     result,
   });
   if (plan.rawCache !== undefined) rawCache(result);

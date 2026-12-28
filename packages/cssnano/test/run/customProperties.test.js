@@ -200,12 +200,18 @@ test(
 
 test(
   'an uppercase @CONTAINER style() query keeps its quotes, since at-rule names ignore case',
-  passthroughCSS("@CONTAINER style(--x:'a'){a{top:0}}")
+  processCSS(
+    "@CONTAINER style(--x:'a'){a{top:0}}",
+    "@container style(--x:'a'){a{top:0}}"
+  )
 );
 
 test(
   'an uppercase @FUNCTION parameter default keeps its quotes, since at-rule names ignore case',
-  passthroughCSS("@FUNCTION --f(--x:'a'){result:1px}")
+  processCSS(
+    "@FUNCTION --f(--x:'a'){result:1px}",
+    "@function --f(--x:'a'){result:1px}"
+  )
 );
 
 test(

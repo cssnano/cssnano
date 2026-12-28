@@ -25,6 +25,7 @@ import {
   withBlockEscape,
   withEscapeKept,
 } from './whitespaceRaws.js';
+import lowercasedName from '../utils/lowercasedName.js';
 import { foldList, planEntry } from './plan.js';
 
 /** @import {ArenaIndex} from '../ir/blockRecord.js' */
@@ -39,25 +40,37 @@ import { foldList, planEntry } from './plan.js';
 /** @import {Stage} from './host.js' */
 
 /**
+ * The plan of a property, with the spelling its name is written with.
+ * @typedef {PlanEntry & {name: string}} PropertyEntry
+ */
+
+/**
  * What the record walk applies to the declarations and rules of one stylesheet:
  * the stages, the plan of each property seen so far, the plan of the selectors,
- * the comment removal, and whether whitespace is normalized.
+ * the comment removal, and whether whitespace and names are normalized.
  * @typedef {object} DeclarationPlans
  * @property {readonly Stage[]} stages in pipeline order
- * @property {Map<string, PlanEntry>} properties the plan of each property name as written
+ * @property {Map<string, PropertyEntry>} properties the plan of each property name as written
  * @property {PlanEntry} selectors the plan of the selectors of the rules
  * @property {Map<string, PlanEntry>} atRules the plan of each at-rule name, as folded
  * @property {CommentState | null} comments the comment removal, or null when no stage removes comments
  * @property {boolean} normalizeWhitespace whether normalizeWhitespace is on, which strips the stray semicolons
+ * @property {boolean} normalizeNames whether property names are lowercased
  */
 
 /**
  * @param {readonly Stage[]} stages in pipeline order
  * @param {boolean} normalizeWhitespace
  * @param {CommentState | null} comments
+ * @param {boolean} normalizeNames
  * @returns {DeclarationPlans}
  */
-export function declarationPlansOf(stages, normalizeWhitespace, comments) {
+export function declarationPlansOf(
+  stages,
+  normalizeWhitespace,
+  comments,
+  normalizeNames
+) {
   return {
     stages,
     properties: new Map(),
@@ -71,6 +84,7 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
     atRules: new Map(),
     comments,
     normalizeWhitespace,
+    normalizeNames,
   };
 }
 
@@ -81,9 +95,10 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
  *
  * @param {readonly Stage[]} stages in pipeline order
  * @param {string} property
- * @returns {PlanEntry}
+ * @param {boolean} normalizeNames
+ * @returns {PropertyEntry}
  */
-function propertyEntry(stages, property) {
+function propertyEntry(stages, property, normalizeNames) {
   const name = propertyNameKey(property);
   const isCustom = isCustomValueName(name);
   /** @type {import('./host.js').Reducer[]} */
@@ -93,7 +108,10 @@ function propertyEntry(stages, property) {
     const reducer = stage.forProperty?.(isCustom ? name : property) ?? null;
     if (reducer !== null) reducers.push(reducer);
   }
-  return planEntry(reducers, tokenizeMode(property), false);
+  return {
+    ...planEntry(reducers, tokenizeMode(property), false),
+    name: normalizeNames ? lowercasedName(property) : property,
+  };
 }
 
 /**
@@ -105,6 +123,34 @@ function propertyEntry(stages, property) {
  */
 function declarationAt(records, index) {
   return /** @type {DeclarationRecord} */ (records.entry(index));
+}
+
+/** The blocks of `@font-feature-values`, whose authors choose the names. */
+const fontFeatureValueBlocks = new Set([
+  'annotation',
+  'character-variant',
+  'historical-forms',
+  'ornaments',
+  'styleset',
+  'stylistic',
+  'swash',
+]);
+
+/**
+ * Whether the case of a declaration's name matters despite its spelling: a `*`
+ * or `_` hack, which the parser keeps in the raw before, or a font feature
+ * value name.
+ *
+ * @param {BlockRecords} records
+ * @param {ArenaIndex} index the declaration's index
+ * @returns {boolean}
+ */
+function isCaseSensitiveName(records, index) {
+  const { before } = declarationAt(records, index);
+  if (before?.endsWith('*') || before?.endsWith('_')) return true;
+  const parent = /** @type {ArenaIndex} */ (records.links.parentOf(index));
+  const block = /** @type {RuleRecord | BlockRecord} */ (records.entry(parent));
+  return block.kind === AT_RULE_BLOCK && fontFeatureValueBlocks.has(block.name);
 }
 
 /**
@@ -266,8 +312,11 @@ export function visitDeclaration(plans, records, run, context, index) {
   }
   let entry = plans.properties.get(prop);
   if (entry === undefined) {
-    entry = propertyEntry(plans.stages, prop);
+    entry = propertyEntry(plans.stages, prop, plans.normalizeNames);
     plans.properties.set(prop, entry);
+  }
+  if (entry.name !== prop && !isCaseSensitiveName(records, index)) {
+    declarationAt(records, index).prop = entry.name;
   }
   const { comments } = plans;
   const source = /** @type {TokenListId} */ (

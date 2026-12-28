@@ -31,14 +31,16 @@ declare function build(css: Root, context: RunContext): RunState;
  * `warn`, the rest pushed to `messages`.
  *
  * @param {RunState} state
- * @param {{browsers: readonly string[], folded: boolean, result?: Result}} end
- *   the browser targets, whether the run folded the summaries, and the result
+ * @param {{browsers: readonly string[], folded: boolean, normalizeNames: boolean, result?: Result}} end
+ *   the browser targets, whether the run folded the summaries, whether at-rule names are
+ *   lowercased, and the result
  *   whose messages the run pushes to; a run whose transforms append none has no result to give
  * @return {void}
  */
-declare function end(state: RunState, { browsers, folded, result }: {
+declare function end(state: RunState, { browsers, folded, normalizeNames, result }: {
     browsers: readonly string[];
     folded: boolean;
+    normalizeNames: boolean;
     result?: Result;
 }): void;
 /**

@@ -10,6 +10,8 @@ const duplicatesSuites = new URL(
   import.meta.url
 );
 
+const catalogUrl = (path) => new URL(path, import.meta.url);
+
 export const catalogs = [
   {
     url: new URL(
@@ -276,9 +278,27 @@ export const catalogs = [
     ),
     test: true,
   },
+  {
+    url: catalogUrl('./run/mutation-catalog-property-names.js'),
+    test: true,
+  },
+  {
+    url: catalogUrl('./ir/tree/mutation-catalog-at-rule-names.js'),
+    test: true,
+  },
+  {
+    url: catalogUrl('./ir/tree/mutation-catalog-declaration-write-back.js'),
+    test: true,
+  },
+  {
+    url: catalogUrl('./postcss-convert-values/mutation-catalog-unit-case.js'),
+    test: true,
+  },
+  {
+    url: catalogUrl('./postcss-minify-params/mutation-catalog-unit-case.js'),
+    test: true,
+  },
 ];
-
-const catalogUrl = (path) => new URL(path, import.meta.url);
 
 // `merge` is the merge gate: the rule merging, duplicate discarding and
 // link catalogs, not every merge catalog; the longhand catalogs run with

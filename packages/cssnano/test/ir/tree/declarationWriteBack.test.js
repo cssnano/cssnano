@@ -106,6 +106,15 @@ test('write-back should keep the raw value of an unmarked declaration, also in a
   assert.equal(String(root), 'a{color:red/*x*/}');
 });
 
+test('write-back should keep the raw value of an unmarked declaration that was renamed', () => {
+  const { root, state, records } = setup('a{COLOR:red/*x*/}');
+  const rule = ruleRecordOf(records, /** @type {Container} */ (root.first));
+  const [color] = declarationsOf(records, rule.index);
+  color.prop = 'color';
+  writeBack(records, nodesOf(records), state.tokenLists);
+  assert.equal(String(root), 'a{color:red/*x*/}');
+});
+
 test('write-back should write a marked declaration of a plain rule whose declaration stamp was not touched', () => {
   const { root, state, records } = setup('a{color:red/*x*/;}');
   const rule = ruleRecordOf(records, /** @type {Container} */ (root.first));

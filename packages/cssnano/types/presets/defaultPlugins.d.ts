@@ -54,6 +54,10 @@ export type DefaultPluginOptions = {
         add?: boolean;
     };
     /**
+     * Lowercases property and at-rule names, which CSS compares case-insensitively. Takes no options.
+     */
+    normalizeNames?: Record<string, never>;
+    /**
      * Discards declarations that a later declaration overrides. Takes no options.
      */
     discardOverridden?: Record<string, never>;
@@ -184,6 +188,12 @@ export declare const defaultPluginEntries: readonly [readonly [{
     optionKeys: "add"[];
     transform: true;
     field: "normalizeCharset";
+}], [{
+    create: (/** @type {Record<string, never>} */ options: Record<string, never>) => Record<string, never>;
+}, "normalizeNames", {
+    optionKeys: never[];
+    transform: true;
+    field: "normalizeNames";
 }], [{
     create: (options: import("#postcss-normalize-string").Options) => import("../run/host.js").Stage;
 }, "normalizeString", {

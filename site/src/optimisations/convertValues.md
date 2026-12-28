@@ -5,6 +5,8 @@ This plugin reduces CSS size by converting values to use different units where p
 
 Conversions cover durations, frequencies, angles and absolute lengths. For colors, use [colormin](../colormin/).
 
+Units compare case-insensitively, so known units are written in lowercase, as `10PX` to `10px`. Units that are never converted, such as `FR` and `DPI`, are lowercased too, and so is the `E` of an exponent. Custom properties, the `initial-value` of `@property` and the `result` of `@function` keep the units as written.
+
 ## Options
 
 Set options under `convertValues` in the cssnano configuration.

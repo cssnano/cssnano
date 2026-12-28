@@ -40,7 +40,7 @@ export type BuiltInPreset = NamedPreset<'default', import('./defaultPlugins.js')
  * plugin name at the top level without loading the plugin modules. A test keeps
  * the list equal to the default preset's own.
  */
-export declare const defaultPluginNames: readonly ['discardComments', 'minifyGradients', 'reduceInitial', 'normalizeDisplayValues', 'reduceTransforms', 'colormin', 'normalizeTimingFunctions', 'calc', 'convertValues', 'orderedValues', 'minifySelectors', 'minifyParams', 'normalizeCharset', 'discardOverridden', 'normalizeString', 'normalizeUnicode', 'minifyFontValues', 'normalizeUrl', 'normalizeRepeatStyle', 'normalizePositions', 'normalizeWhitespace', 'merge', 'discardEmpty', 'uniqueSelectors', 'rawCache'];
+export declare const defaultPluginNames: readonly ['discardComments', 'minifyGradients', 'reduceInitial', 'normalizeDisplayValues', 'reduceTransforms', 'colormin', 'normalizeTimingFunctions', 'calc', 'convertValues', 'orderedValues', 'minifySelectors', 'minifyParams', 'normalizeCharset', 'normalizeNames', 'discardOverridden', 'normalizeString', 'normalizeUnicode', 'minifyFontValues', 'normalizeUrl', 'normalizeRepeatStyle', 'normalizePositions', 'normalizeWhitespace', 'merge', 'discardEmpty', 'uniqueSelectors', 'rawCache'];
 /**
  * The advanced-only plugins, named here so a configuration without the advanced
  * preset can report them without loading their modules. A type test keeps the

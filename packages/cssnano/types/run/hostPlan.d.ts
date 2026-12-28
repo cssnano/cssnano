@@ -2,7 +2,7 @@
 /** @import {SharedTargets} from '../utils/browserTargets.js' */
 import type { HostMember, Merge, SymbolEntry } from './host.js';
 import type { SharedTargets } from '../utils/browserTargets.js';
-export type TransformField = 'normalizeWhitespace' | 'discardOverridden' | 'discardEmpty' | 'uniqueSelectors' | 'normalizeCharset' | 'rawCache';
+export type TransformField = 'normalizeWhitespace' | 'discardOverridden' | 'discardEmpty' | 'uniqueSelectors' | 'normalizeCharset' | 'normalizeNames' | 'rawCache';
 export type RunPlan = {
     /**
      * the stages of the run, in order
@@ -25,6 +25,7 @@ export type RunPlan = {
     discardEmpty: Record<PropertyKey, unknown> | undefined;
     uniqueSelectors: Record<PropertyKey, unknown> | undefined;
     normalizeCharset: Record<PropertyKey, unknown> | undefined;
+    normalizeNames: Record<PropertyKey, unknown> | undefined;
     rawCache: Record<PropertyKey, unknown> | undefined;
     /**
      * whether the run checks its caches; the process default when undefined
@@ -34,7 +35,7 @@ export type RunPlan = {
 /**
  * The whole-stylesheet transforms that a plan can turn on, one field each. A
  * field is the options its transform runs with, or undefined when it is off.
- * @typedef {'normalizeWhitespace' | 'discardOverridden' | 'discardEmpty' | 'uniqueSelectors' | 'normalizeCharset' | 'rawCache'} TransformField
+ * @typedef {'normalizeWhitespace' | 'discardOverridden' | 'discardEmpty' | 'uniqueSelectors' | 'normalizeCharset' | 'normalizeNames' | 'rawCache'} TransformField
  */
 /**
  * What one host runs: its stages, its merge, its advanced transforms and its
@@ -51,6 +52,7 @@ export type RunPlan = {
  * @property {Record<PropertyKey, unknown> | undefined} discardEmpty
  * @property {Record<PropertyKey, unknown> | undefined} uniqueSelectors
  * @property {Record<PropertyKey, unknown> | undefined} normalizeCharset
+ * @property {Record<PropertyKey, unknown> | undefined} normalizeNames
  * @property {Record<PropertyKey, unknown> | undefined} rawCache
  * @property {boolean | undefined} consistencyChecks whether the run checks its caches; the process default when undefined
  */

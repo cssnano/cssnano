@@ -14,7 +14,7 @@ export type ReplacementFlags = {
     isAlpha: boolean;
     integerOnly: boolean;
     isFont: boolean;
-    isCustomProperty: boolean;
+    isCustomValue: boolean;
 };
 export type NumericSource = {
     index: number;

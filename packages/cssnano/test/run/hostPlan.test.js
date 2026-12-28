@@ -64,7 +64,7 @@ describe('the plan of a host', () => {
 });
 
 describe('the fields the presets fill', () => {
-  test('the default preset fills the stage, the six transforms and the merge', () => {
+  test('the default preset fills the stage, the seven transforms and the merge', () => {
     assert.deepEqual(
       fieldsOn(planOf(defaultPluginEntries, {})),
       [
@@ -73,6 +73,7 @@ describe('the fields the presets fill', () => {
         'members',
         'merge',
         'normalizeCharset',
+        'normalizeNames',
         'normalizeWhitespace',
         'rawCache',
         'uniqueSelectors',
@@ -96,6 +97,7 @@ describe('the fields the presets fill', () => {
         'members',
         'merge',
         'normalizeCharset',
+        'normalizeNames',
         'normalizeWhitespace',
         'rawCache',
         'symbols',
@@ -112,6 +114,7 @@ describe('the fields the presets fill', () => {
         'members',
         'merge',
         'normalizeCharset',
+        'normalizeNames',
         'normalizeWhitespace',
         'rawCache',
         'uniqueSelectors',
