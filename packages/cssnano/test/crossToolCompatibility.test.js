@@ -60,7 +60,7 @@ describe('Cross-tool compatibility edge cases', () => {
 
   test(
     'does not reduce rotateZ() to rotate()',
-    processCss.passthrough('div{transform:rotateZ(0deg)}')
+    processCss('div{transform:rotateZ(0deg)}', 'div{transform:rotatez(0deg)}')
   );
 
   test(
@@ -77,7 +77,7 @@ describe('Cross-tool compatibility edge cases', () => {
     'reduces x-axis rotate3d() to rotateX()',
     processCss(
       'div{transform:rotate3d(1,0,0,0deg)}',
-      'div{transform:rotateX(0deg)}'
+      'div{transform:rotatex(0deg)}'
     )
   );
 
@@ -85,20 +85,20 @@ describe('Cross-tool compatibility edge cases', () => {
     'reduces y-axis rotate3d() to rotateY()',
     processCss(
       'div{transform:rotate3d(0,1,0,0deg)}',
-      'div{transform:rotateY(0deg)}'
+      'div{transform:rotatey(0deg)}'
     )
   );
 
   test(
     'reduces z-axis scale3d() to scaleZ()',
-    processCss('div{transform:scale3d(1,1,2)}', 'div{transform:scaleZ(2)}')
+    processCss('div{transform:scale3d(1,1,2)}', 'div{transform:scalez(2)}')
   );
 
   test(
     'reduces translate3d() to translateZ()',
     processCss(
       'div{transform:translate3d(0,0,1px)}',
-      'div{transform:translateZ(1px)}'
+      'div{transform:translatez(1px)}'
     )
   );
 
@@ -145,7 +145,7 @@ describe('Cross-tool compatibility edge cases', () => {
     'preserves length units on translateX() calc() zeros',
     processCss(
       'a{transform:translateX(calc(0vw + var(--x)))}',
-      'a{transform:translateX(calc(0vw + var(--x)))}'
+      'a{transform:translatex(calc(0vw + var(--x)))}'
     )
   );
 

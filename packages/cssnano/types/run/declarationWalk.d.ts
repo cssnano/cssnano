@@ -33,7 +33,7 @@ export type DeclarationPlans = {
      */
     normalizeWhitespace: boolean;
     /**
-     * whether property names are lowercased
+     * whether property and function names are lowercased
      */
     normalizeNames: boolean;
 };
@@ -62,7 +62,7 @@ export type DeclarationPlans = {
  * @property {Map<string, PlanEntry>} atRules the plan of each at-rule name, as folded
  * @property {CommentState | null} comments the comment removal, or null when no stage removes comments
  * @property {boolean} normalizeWhitespace whether normalizeWhitespace is on, which strips the stray semicolons
- * @property {boolean} normalizeNames whether property names are lowercased
+ * @property {boolean} normalizeNames whether property and function names are lowercased
  */
 /**
  * @param {readonly Stage[]} stages in pipeline order
