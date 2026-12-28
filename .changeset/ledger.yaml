@@ -660,6 +660,33 @@ cssnano@10.2.0:
     - supports-redundant-parens
     - supports-selector-spaces
     - weak-tigers-raise
+cssnano@10.3.0:
+  dir: packages/cssnano
+  intents:
+    - accept-512-nesting-levels
+    - accept-positive-start-index
+    - alpha-units-stay
+    - columns-keep-wrap
+    - initial-values-hold
+    - integers-stay-integers
+    - keep-empty-descriptors
+    - keep-empty-font-family
+    - keyframes-name-collision
+    - linear-time-merging
+    - lowercase-pseudo-names
+    - merges-keep-resets
+    - order-shapes-alternates
+    - order-text-decoration
+    - order-touch-underline
+    - preserve-percentage-sizes
+    - quiet-spaces-stay
+    - quiet-zeros-keep-units
+    - removed-nesting-merges
+    - revert-rule-rollback
+    - revert-rule-stays-a-keyword
+    - silent-rice-win
+    - smooth-lizards-pump
+    - text-box-stays-put
 cssnano@8.0.10:
   dir: packages/cssnano
   intents:

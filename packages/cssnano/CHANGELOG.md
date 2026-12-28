@@ -1,5 +1,102 @@
 # Change Log
 
+## 10.3.0
+
+### Minor Changes
+
+- feat(postcss-ordered-values): order the components of `clip-path`, `shape-outside` and `font-variant-alternates`
+
+- feat(postcss-ordered-values): order `text-decoration` and `text-decoration-line` values so equivalent declarations can be deduplicated
+
+- feat(postcss-ordered-values): order `touch-action` and `text-underline-position` keywords so equivalent declarations can be deduplicated
+
+### Patch Changes
+
+- fix(cssnano): reject CSS nested more than 512 levels deep with a `CssSyntaxError`
+
+  Deeper nesting used to overflow the stack at a depth that depended on the stack size, so some input past the limit that was minified before is now rejected. Very deeply nested math functions and `@property` syntax strings no longer overflow the stack either.
+
+- fix(postcss-zindex): throw when `zindex.startIndex` is not a positive integer up to `2147483647`
+
+  `zindex` also leaves every value unchanged when the layers would pass that limit, since browsers would clamp them together, and ranks a `calc()` of one number by its rounded value.
+
+- fix(cssnano): keep an opacity or other alpha value written with a unit such as `px`, instead of clamping it or dropping a zero's unit
+
+- fix(cssnano): keep `column-wrap` when merging `column-width` and `column-count` into `columns`
+
+- fix(postcss-reduce-initial): correct initial values where browsers do not follow the specification
+
+  - Keep `initial` for `text-autospace`, `outline-color`, `text-emphasis-position`, `overflow-block`, `overflow-inline`, `grid-column-gap`, `grid-row-gap`, `animation-duration` and `speak-as`. For example, `text-autospace:normal` turned the spacing on, and no browser parses `outline-color:auto`.
+  - Replace `initial` with `auto` for `min-block-size`, `min-inline-size` and `font-synthesis-position`.
+  - Keep `font-synthesis:weight style small-caps position` and `ruby-position:alternate` instead of replacing them with `initial`, because some browsers do not parse them.
+
+- fix(cssnano): do not turn an invalid number into a valid integer
+
+  - Keep a number such as `1.0` or `5.5` where only integers are valid, as in `z-index`, `columns`, `initial-letter`, `@counter-style`, the `initial-value` of an `@property`, `repeat()` and `steps()`.
+  - Keep `0%` as the `initial-value` of `@property`.
+
+- fix(postcss-discard-empty): keep an empty `initial-value` in `@property` and an empty `result` in `@function`, and empty custom properties whose dashes are escaped
+
+- fix(postcss-minify-font-values): keep empty quoted font family names, as in `font-family:""`, because removing the quotes makes the declaration invalid
+
+- fix(cssnano): avoid name collisions when shortening `@keyframes`, `@counter-style`, counter and grid names
+
+  cssnano now keeps a name as written when:
+
+  - the shortened name would match a definition or reference
+  - it is an `@keyframes` name that is also written in quotes
+  - it appears in a custom property, an `@property` initial value, the result of an `@function`, a parameter default of an `@function` or `@mixin`, or an `@apply` argument
+  - it is a grid line that shares its name with an area's implicit lines
+
+  `discardUnused` now keeps counter styles named in `string-set`, and `reduceIdents` renames them there too.
+
+- fix(cssnano): minify some large stylesheets faster and with less memory
+
+  These cases now take linear time or memory:
+
+  - merging many small rules that follow a large one
+  - merging identifiers beside many custom properties
+  - minifying nested gradients
+  - reading a long dotted `@layer` name
+
+- fix(cssnano): treat pseudo-class and pseudo-element names as case-insensitive
+
+  cssnano lowercases these names, so `a:HOVER` becomes `a:hover`, and merges rules whose standard pseudo-classes or pseudo-elements are written in uppercase or with escapes.
+
+- fix(cssnano): preserve the other values a shorthand resets when merging longhands
+
+  A shorthand can also reset properties that its merged longhands do not set. For example, `border` resets `border-image`, `columns` resets `column-wrap` and `inset` resets `inset-back`. When the stylesheet declares such a property, or sets the shorthand or `all` to a value that can set one, such as `inherit` or a `var()`, cssnano now:
+
+  - does not merge longhands into `columns`, `inset`, `place-items` or `place-self`
+  - keeps a `border` or `inset` whose other values are all overridden by later declarations
+
+- fix(postcss-convert-values): keep `0%` on sizes, maximum sizes, grid tracks, insets, border images and mask borders
+
+  Replacing it with `0` could collapse content when the containing block depends on its children, or make a transition from `0%` jump.
+
+- fix(cssnano): keep declarations and selectors that end in a Unicode space such as U+00A0, and units spelled with a Kelvin sign, as written
+
+- fix(postcss-convert-values): keep the unit of a zero where removing it would turn an ignored declaration into a valid one, such as `flex-grow:0px` or `border-top-width:0%`
+
+- fix(cssnano): merge a rule with its neighbours when the last rule or at-rule nested in it, such as an overridden `@keyframes`, is removed
+
+- fix(cssnano): preserve what `revert-rule` rolls back to
+
+  `revert-rule` ignores the declarations of its own rule, so moving a declaration into or out of that rule can change the result. cssnano no longer merges rules, removes duplicates or discards nested rules and at-rules when doing so would change the value that `revert-rule` gives. The same applies to a value that may only become `revert-rule` on substitution: a custom function such as `--f()`, or `attr()` whose type is a `type()` or comes from another substitution such as `var()`.
+
+- fix(cssnano): treat `revert-rule` as a CSS-wide keyword everywhere, so longhands holding it are not merged into a shorthand as if it were a custom identifier
+
+- fix(cssnano): update browser reference data
+
+  cssnano now recognizes the CSS Spatial properties, so it keeps rules in order when `inset-top`, `inset-back` or `z-align-items` overrides a property such as `top`, `inset` or `place-items`.
+
+- fix(cssnano): update colordx to 7.6.1 and postcss-calc to 11.3.2
+
+  - Keep `calc()` around a result that is a unitless non-integer, since the conversion is not safe in general: `z-index:calc(5/2)` becomes `z-index:calc(2.5)` instead of the invalid `z-index:2.5`. This applies to every property, so `opacity:calc(1/2)` becomes `opacity:calc(.5)`.
+  - Fix broken output when a unit in `calc()` ends in a character escape.
+
+- fix(cssnano): keep the order of rules `text-box`, `view-timeline`, `white-space` or `event-trigger` declarations and rules in the corresponding longhands
+
 ## 10.2.0
 
 ### Minor Changes
