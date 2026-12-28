@@ -343,7 +343,10 @@ function stringStage(opts) {
   const atRulePart = { buffer: reduceStrings };
   return {
     forProperty: () => reduceStrings,
-    forAtRule: () => atRulePart,
+    // A style() query compares quotes too, in a container query or as the
+    // default of a function parameter.
+    forAtRule: (name) =>
+      name === 'container' || name === 'function' ? null : atRulePart,
     selector: reduceStrings,
   };
 }

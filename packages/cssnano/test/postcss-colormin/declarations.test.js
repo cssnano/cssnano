@@ -159,7 +159,9 @@ describe('Font and tap-highlight exceptions', () => {
 
   test(
     'should not treat a Unicode lookalike as a skipped property',
-    processCSS('h1{--compoſes:rgb(255,0,0)}', 'h1{--compoſes:red}')
+    processCSS('h1{--compoſes:rgb(255,0,0)}', 'h1{--compoſes:red}', {
+      transformCustomProperties: true,
+    })
   );
 });
 

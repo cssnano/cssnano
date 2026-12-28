@@ -5,7 +5,10 @@ import {
 } from '../../../../util/testHelpers.js';
 import convertValues from '../../src/plugins/postcss-convert-values/index.js';
 
-const plugin = oneStagePlugin(convertValues);
+const stage = oneStagePlugin(convertValues);
+// An initial-value is only converted when the option asks for it.
+const plugin = (options) =>
+  stage({ transformCustomProperties: true, ...options });
 
 const { processCSS } = processCSSFactory(plugin);
 

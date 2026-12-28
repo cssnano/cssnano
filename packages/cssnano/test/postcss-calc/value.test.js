@@ -13,8 +13,8 @@ test(
 );
 
 test(
-  'a custom property value reduces too',
-  processCSS('a{--x:calc(1px + 2px)}', 'a{--x:calc(3px)}')
+  'a custom property keeps its calc(), since a style() query or a script may compare it',
+  passthroughCSS('a{--x:calc(1px + 2px)}')
 );
 
 test(

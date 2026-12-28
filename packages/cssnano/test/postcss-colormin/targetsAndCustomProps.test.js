@@ -26,13 +26,15 @@ describe('Custom properties and variables', () => {
   );
 
   test(
-    'should minify colors inside custom properties by default',
-    processCSS('a{--foo:rgb(0 0 0)}', 'a{--foo:#000}')
+    'should not minify colors inside custom properties by default, since a style() query or a script may compare them',
+    passthroughCSS('a{--foo:rgb(0 0 0)}')
   );
 
   test(
-    'should not minify colors inside custom properties when transformCustomProperties is false',
-    passthroughCSS('a{--foo:rgb(0 0 0)}', { transformCustomProperties: false })
+    'should minify colors inside custom properties when transformCustomProperties is true',
+    processCSS('a{--foo:rgb(0 0 0)}', 'a{--foo:#000}', {
+      transformCustomProperties: true,
+    })
   );
 
   test(

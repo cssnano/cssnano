@@ -37,12 +37,15 @@ import { isEmptyPlan } from './hostPlan.js';
  * `selector`, in the same walk. A selector reducer edits the buffer of the
  * selector, as a value reducer edits its declaration's. `comments` gives the
  * predicate that removes comments for one stylesheet; it is called once per
- * stylesheet, and only one stage of a run has it.
+ * stylesheet, and only one stage of a run has it. `customProperties` is set when
+ * the options of a stage ask it to change custom properties; otherwise the walk
+ * does not ask it for one, nor for an `initial-value` or `result` descriptor.
  * @typedef {object} Stage
  * @property {(property: string) => Reducer | null} [forProperty]
  * @property {(name: string) => AtRulePart | null} [forAtRule]
  * @property {Reducer} [selector]
  * @property {() => (comment: string) => boolean} [comments]
+ * @property {boolean} [customProperties]
  */
 
 /**

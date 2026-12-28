@@ -97,6 +97,7 @@ function fontStage(opts) {
   };
   return {
     forProperty: (property) => reducerOf(normalizedOpts, property),
+    customProperties: typeof opts.removeQuotes === 'function',
   };
 }
 

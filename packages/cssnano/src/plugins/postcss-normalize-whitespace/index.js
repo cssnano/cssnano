@@ -213,13 +213,12 @@ const trimValue = valueReducer(false);
 const trimGridValue = valueReducer(true);
 
 /**
- * The stage of the value part. A custom property keeps its value as written.
- * It runs last in each plan, so the whitespace it leaves is final.
+ * The stage of the value part. It runs last in each plan, so the whitespace it
+ * leaves is final.
  * @type {Stage}
  */
 const valueStage = {
   forProperty(property) {
-    if (property.startsWith('--')) return null;
     return gridRowsPropertyRegex.test(property) ? trimGridValue : trimValue;
   },
 };

@@ -200,7 +200,7 @@ function addPluginDefaults(options, browsers) {
  * @property {boolean} [hsl] Allows `hsl()` and `hsla()` output. (default: true)
  * @property {boolean} [name] Allows named colors, such as `red`. (default: true)
  * @property {boolean} [transparent] Allows the `transparent` keyword for a fully transparent color. Unknown browser targets keep `rgba()`. (default: whether the browser targets know `transparent`)
- * @property {boolean} [transformCustomProperties] Minifies colors inside custom property values (`--*`). (default: true)
+ * @property {boolean} [transformCustomProperties] Minifies colors inside custom property values (`--*`). (default: false)
  */
 
 /**
@@ -208,18 +208,16 @@ function addPluginDefaults(options, browsers) {
  */
 
 /**
- * Whether colormin reads the value of a property: a color property, or a
- * custom property unless transformCustomProperties is false.
+ * Whether colormin reads the value of a property: a color property or a custom
+ * property.
  *
  * @param {string} property
- * @param {Options} config
  * @return {boolean}
  */
-function readsProperty(property, config) {
+function readsProperty(property) {
   if (property === '') return false;
   const lowerProp = asciiLowerCase(property);
-  if (lowerProp.startsWith('--'))
-    return config.transformCustomProperties !== false;
+  if (lowerProp.startsWith('--')) return true;
   const unprefixed = lowerProp.replace(/^-\w+-/v, '');
   return (
     (colorProperties.has(lowerProp) || colorProperties.has(unprefixed)) &&
@@ -245,8 +243,8 @@ function compileColormin(config, browsers) {
     if (edits) buffer.replaceRanges(edits);
   };
   return {
-    forProperty: (property) =>
-      readsProperty(property, config) ? reduce : null,
+    forProperty: (property) => (readsProperty(property) ? reduce : null),
+    customProperties: config.transformCustomProperties,
   };
 }
 

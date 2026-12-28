@@ -1,6 +1,7 @@
 import { tokenize, TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 import { AT_RULE_BLOCK, DECLARATION, RULE } from '../ir/blockRecord.js';
+import { propertyNameKey } from '../ir/propertyName.js';
 import {
   writeAfter,
   writeBetween,
@@ -66,15 +67,23 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
 }
 
 /**
+ * The plan of a property. A style query or a script can compare the value of a
+ * custom property as text, so only a stage whose options ask for it may change
+ * one, or a descriptor that can give one its value.
+ *
  * @param {readonly Stage[]} stages in pipeline order
  * @param {string} property
  * @returns {PlanEntry}
  */
 function propertyEntry(stages, property) {
+  const name = propertyNameKey(property);
+  const isCustom =
+    name.startsWith('--') || name === 'initial-value' || name === 'result';
   /** @type {import('./host.js').Reducer[]} */
   const reducers = [];
   for (const stage of stages) {
-    const reducer = stage.forProperty?.(property) ?? null;
+    if (isCustom && !stage.customProperties) continue;
+    const reducer = stage.forProperty?.(isCustom ? name : property) ?? null;
     if (reducer !== null) reducers.push(reducer);
   }
   return planEntry(reducers, tokenizeMode(property), false);
@@ -248,8 +257,10 @@ export function visitDeclaration(plans, records, run, context, index) {
     removeImportantComments(records, index, comments);
   }
   const escaped = withBlockEscape(records, run, index, id);
+  // A style query compares tokens, and what it tests may be set outside the
+  // stylesheet, so no stage may respell either side.
   let result =
-    entry.plan === null
+    entry.plan === null || run.tokenLists.holdsQueriedText(escaped)
       ? escaped
       : foldList(entry, escaped, context, run, index);
   if (escaped !== id && result !== escaped) {

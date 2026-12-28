@@ -24,7 +24,7 @@ export type MinifyColorOptions = {
      */
     transparent?: boolean;
     /**
-     * Minifies colors inside custom property values (`--*`). (default: true)
+     * Minifies colors inside custom property values (`--*`). (default: false)
      */
     transformCustomProperties?: boolean;
 };

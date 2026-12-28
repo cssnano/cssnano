@@ -121,18 +121,6 @@ const keepsZeroLength = new Set([
 ]);
 
 /**
- * @param {string} property the lowercased property, without a vendor prefix
- * @param {Options} opts
- * @return {boolean}
- */
-function skipsTransformation(property, opts) {
-  return (
-    property === 'unicode-range' ||
-    (property.startsWith('--') && !opts.transformCustomProperties)
-  );
-}
-
-/**
  * @param {string} lowerCasedProp
  * @param {string} strippedProp
  * @param {number} context the context bits of the declaration
@@ -178,7 +166,7 @@ function compileConvertValues(options, browsers) {
     forProperty(property) {
       const lowerCasedProp = property.toLowerCase();
       const strippedProp = stripVendorPrefix(lowerCasedProp);
-      if (skipsTransformation(strippedProp, options)) return null;
+      if (strippedProp === 'unicode-range') return null;
       /** @type {Reducer} */
       const reduce = (buffer, context) => {
         // Before an edit the text is the source, so a digit check costs no
@@ -199,6 +187,7 @@ function compileConvertValues(options, browsers) {
       };
       return reduce;
     },
+    customProperties: options.transformCustomProperties,
   };
 }
 

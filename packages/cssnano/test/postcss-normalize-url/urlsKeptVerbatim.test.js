@@ -32,11 +32,8 @@ test(
 );
 
 test(
-  'should unquote url() tokens in CSS custom properties',
-  processCSS(
-    ':root{--bg:url("a.png");--hero:url("b.png")}',
-    ':root{--bg:url(a.png);--hero:url(b.png)}'
-  )
+  'should keep url() quotes in custom properties, since a style() query or a script may compare them',
+  passthroughCSS(':root{--bg:url("a.png")}')
 );
 
 test('should unquote a url() token when decl.raws.value is stale', async () => {
