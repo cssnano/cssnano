@@ -40,4 +40,13 @@ export declare function family(shorthand: string, longhands: string[], rest: Omi
  * @return {Parser}
  */
 export declare function ruleComponent(is: (text: string, tokens: import('@csstools/css-tokenizer').CSSToken[] | undefined, start: number, end: number) => boolean): Parser;
+/**
+ * The values that differ from their initial value, or `none` when all are
+ * initial, since a shorthand needs one component.
+ *
+ * @param {readonly string[]} values
+ * @param {readonly string[]} initials - lowercase, one per value
+ * @return {string}
+ */
+export declare function nonInitialText(values: readonly string[], initials: readonly string[]): string;
 //# sourceMappingURL=pairFamilyBuilders.d.ts.map

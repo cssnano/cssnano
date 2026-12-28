@@ -68,8 +68,8 @@ export const mutations = [
   {
     name: 'format a border cell that fails its slot check instead of falling back',
     target: cells,
-    find: '      return minifyWidthStyleColor(joinCells(cells, indexes));\n    }\n    values.push(lowerComponentText(text, component));',
-    replace: '    }\n    values.push(lowerComponentText(text, component));',
+    find: '      return minifyWidthStyleColor(joinCells(cells, indexes));\n    }\n    values.push(loweredCell(state, index));',
+    replace: '    }\n    values.push(loweredCell(state, index));',
   },
   {
     name: 'classify border cells with the width classifier in the style slot',

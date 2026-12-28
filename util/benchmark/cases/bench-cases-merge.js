@@ -147,6 +147,15 @@ export const mergeCases = {
         `.component-border-${index}{border-width:1px;border-style:solid;border-color:red}`
     ).join('')
   ),
+  // Two-component families, whose values are written without an array.
+  'merge-longhand-pairs': mergeCase(
+    'mergeLonghand',
+    Array.from(
+      { length: 500 },
+      (_, index) =>
+        `.pairs-${index}{row-gap:${index}px;column-gap:2px;overflow-x:hidden;overflow-y:hidden;overscroll-behavior-x:auto;overscroll-behavior-y:contain;align-content:center;justify-content:start;padding-block-start:1px;padding-block-end:2px}`
+    ).join('')
+  ),
   'merge-longhand-columns': mergeCase(
     'mergeLonghand',
     Array.from(

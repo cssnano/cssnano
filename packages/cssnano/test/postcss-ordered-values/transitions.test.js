@@ -264,3 +264,11 @@ describe('Pass through', () => {
     passthroughCSS('transition: .5s 2s width VAR(--ease)')
   );
 });
+
+test(
+  'keeps hex escapes that a comma or the end of the value closed apart from the next component',
+  processCSS(
+    'a{transition:ease 1s colo\\72,ease 2s to\\70}',
+    'a{transition:colo\\72  1s ease,to\\70  2s ease}'
+  )
+);

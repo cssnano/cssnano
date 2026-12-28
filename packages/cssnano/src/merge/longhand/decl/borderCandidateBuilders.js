@@ -1,6 +1,5 @@
 import cssnanoUtils from '#utils';
 import minifyTrbl from '../minifyTrbl.js';
-import { lowerComponentText } from '../parseWsc.js';
 import { mergeBlockingSupport, needsUnmetSupport } from '../isFallback.js';
 import {
   allBorderShorthands,
@@ -11,12 +10,11 @@ import {
   widthStyleColor as components,
 } from './borderData.js';
 import { declCost } from './slotVector.js';
-import { minifyCells } from './borderCells.js';
+import { loweredCell, minifyCells } from './borderCells.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 /** @import {BlockDeclarations} from '../blockDeclarations.js'; */
 /** @import {SegmentState} from './borderReducer.js' */
-/** @import {ValueComponent} from '../componentRanges.js' */
 
 /* Builds the reset shorthands, component shorthands, side shorthands and
  * leaves a border cover can choose from, together with the availability and
@@ -46,8 +44,9 @@ const COMPONENT_SHORTHAND_CANDIDATE = 2;
 const SIDE_SHORTHAND_CANDIDATE = 3;
 const LEAF_CANDIDATE = 4;
 
-/** @param {string[]} cells @param {(ValueComponent | undefined)[]} cellComponents @param {boolean} lane @param {{decls: {prop: string, value: string}[], rank: number}[]} rawCandidates */
-function addResetCandidates(cells, cellComponents, lane, rawCandidates) {
+/** @param {SegmentState} state @param {boolean} lane @param {{decls: {prop: string, value: string}[], rank: number}[]} rawCandidates */
+function addResetCandidates(state, lane, rawCandidates) {
+  const { cells } = state;
   /** @type {string[][]} */
   const sideTriples = [];
   for (let s = 0; s < 4; s++) sideTriples.push(cells.slice(s * 3, s * 3 + 3));
@@ -64,17 +63,12 @@ function addResetCandidates(cells, cellComponents, lane, rawCandidates) {
 
   for (const baseSide of uniqueSides) {
     const base = sideTriples[baseSide];
-    const borderDecl = decl(
-      'border',
-      minifyCells(cells, cellComponents, sideCells[baseSide])
-    );
+    const borderDecl = decl('border', minifyCells(state, sideCells[baseSide]));
     const corrections = [];
     for (let s = 0; s < 4; s++) {
       const t = sideTriples[s];
       if (t[0] === base[0] && t[1] === base[1] && t[2] === base[2]) continue;
-      const asSide = [
-        side(s, minifyCells(cells, cellComponents, sideCells[s])),
-      ];
+      const asSide = [side(s, minifyCells(state, sideCells[s]))];
       const asLeaves = [];
       for (let c = 0; c < 3; c++) {
         if (t[c] !== base[c]) {
@@ -105,12 +99,10 @@ function addResetCandidates(cells, cellComponents, lane, rawCandidates) {
     const t0 = sideTriples[0];
     if (sideTriples.every((t) => t[o1] === t0[o1] && t[o2] === t0[o2])) {
       const bIndexes = [0, 1, 2].map((k) => (k === c ? -1 : k));
-      const bVal = minifyCells(cells, cellComponents, bIndexes);
+      const bVal = minifyCells(state, bIndexes);
       const rawComp = [c, 3 + c, 6 + c, 9 + c]
         .filter((index) => cells[index] !== '')
-        .map((index) =>
-          lowerComponentText(cells[index], cellComponents[index])
-        );
+        .map((index) => loweredCell(state, index));
       rawCandidates.push({
         decls: [decl('border', bVal), comp(c, minifyTrbl(rawComp))],
         rank: RESET_CANDIDATE,
@@ -254,21 +246,13 @@ function leavesOfFreeCells(cells, touched, blockedCells, coveredCells) {
 
 /**
  * @param {number[][]} groups
- * @param {string[]} cells
- * @param {(ValueComponent | undefined)[]} cellComponents
- * @param {Set<number>} touched
+ * @param {SegmentState} state
  * @param {Set<number>} blockedCells
  * @param {boolean} componentGroups
  * @return {{ decls: { prop: string, value: string }[], rank: number, mask: number, coveredCells: Set<number> }}
  */
-function createGroupCandidate(
-  groups,
-  cells,
-  cellComponents,
-  touched,
-  blockedCells,
-  componentGroups
-) {
+function createGroupCandidate(groups, state, blockedCells, componentGroups) {
+  const { cells, touched } = state;
   /** @type {Set<number>} */
   const coveredCells = new Set();
   const sortedGroups = [...groups].toSorted((a, b) =>
@@ -285,15 +269,12 @@ function createGroupCandidate(
           // Keywords match ASCII case-insensitively, so only the spelling
           // changes; the uppercase fixtures pin lowercasing for this shape only.
           groups.length === 3
-            ? group.map((i) => lowerComponentText(cells[i], cellComponents[i]))
+            ? group.map((i) => loweredCell(state, i))
             : groupValues
         )
       );
     }
-    return side(
-      Math.floor(group[0] / 3),
-      minifyCells(cells, cellComponents, group)
-    );
+    return side(Math.floor(group[0] / 3), minifyCells(state, group));
   });
   /** @type {{ prop: string, value: string }[]} */
   const leafDecls = leavesOfFreeCells(
@@ -349,8 +330,6 @@ function createResetCandidates(state, lane, list, features) {
     touched,
     barrierCells,
     cellHistory,
-    cells,
-    cellComponents,
     fallbacks,
   } = state;
   if (!hasReset || touched.size !== 12 || barrierCells.size !== 0) return [];
@@ -370,7 +349,7 @@ function createResetCandidates(state, lane, list, features) {
   if (!hasConsistentSupport(allDecls, list, features)) return [];
   /** @type {{decls: {prop: string, value: string}[], rank: number}[]} */
   const rawReset = [];
-  addResetCandidates(cells, cellComponents, lane, rawReset);
+  addResetCandidates(state, lane, rawReset);
   const coveredCells = new Set(touched);
   return rawReset.map((item, resetIndex) => ({
     decls: item.decls,

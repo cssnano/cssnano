@@ -6,6 +6,7 @@ import {
   componentTokens,
   family,
   keywordParser,
+  nonInitialText,
   ruleComponent,
 } from './pairFamilyBuilders.js';
 
@@ -48,6 +49,8 @@ function emphasisStyle(decl) {
   return fills <= 1 && shapes <= 1 ? trimmed : null;
 }
 
+const emphasisInitials = ['none', 'currentcolor'];
+
 /**
  * The style, then the color, each omitted at its initial value: none and
  * currentcolor. A value with neither keeps `none`, which the shorthand needs.
@@ -55,11 +58,8 @@ function emphasisStyle(decl) {
  * @param {string[]} values
  * @return {string}
  */
-function emitTextEmphasis([style, color]) {
-  const components = [];
-  if (asciiLowerCase(style) !== 'none') components.push(style);
-  if (asciiLowerCase(color) !== 'currentcolor') components.push(color);
-  return components.length ? components.join(' ') : 'none';
+function emitTextEmphasis(values) {
+  return nonInitialText(values, emphasisInitials);
 }
 
 /** @type {PairFamily} */
@@ -114,6 +114,8 @@ function isThickness(text) {
   );
 }
 
+const decorationInitials = ['none', 'solid', 'currentcolor', 'auto'];
+
 /**
  * The line, the style, the color and the thickness, each omitted at its
  * initial value. Nothing left is written as `none`, the shorthand's own
@@ -122,13 +124,8 @@ function isThickness(text) {
  * @param {string[]} values
  * @return {string}
  */
-function emitDecoration([line, style, color, thickness]) {
-  const components = [];
-  if (asciiLowerCase(line) !== 'none') components.push(line);
-  if (asciiLowerCase(style) !== 'solid') components.push(style);
-  if (asciiLowerCase(color) !== 'currentcolor') components.push(color);
-  if (asciiLowerCase(thickness) !== 'auto') components.push(thickness);
-  return components.length ? components.join(' ') : 'none';
+function emitDecoration(values) {
+  return nonInitialText(values, decorationInitials);
 }
 
 /**

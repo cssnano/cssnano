@@ -138,5 +138,25 @@ export function tokensJoin(left, right) {
  * @return {boolean}
  */
 export function endsInHexEscape(token) {
-  return openHexEscape.test(token[1]);
+  return textEndsInHexEscape(token[1]);
+}
+
+/**
+ * `endsInHexEscape` for text.
+ *
+ * @param {string} text
+ * @return {boolean}
+ */
+export function textEndsInHexEscape(text) {
+  return text.includes('\\') && openHexEscape.test(text);
+}
+
+/**
+ * The same token with a space that ends its escape.
+ *
+ * @param {CSSToken} token
+ * @return {CSSToken}
+ */
+export function withSpace([type, text, start, end, data]) {
+  return /** @type {CSSToken} */ ([type, text + ' ', start, end, data]);
 }

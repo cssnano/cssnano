@@ -11,8 +11,9 @@ export const test = new URL(
 export const mutations = [
   {
     name: 'write none for an all-initial value, which sets the type to none',
-    find: "  return components.length ? components.join(' ') : 'disc';",
-    replace: "  return components.length ? components.join(' ') : 'none';",
+    find: "  return components.length ? componentsText(components) : 'disc';",
+    replace:
+      "  return components.length ? componentsText(components) : 'none';",
   },
   {
     name: 'write a none type beside an inside position',

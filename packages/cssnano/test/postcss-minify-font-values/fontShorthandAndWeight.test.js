@@ -278,3 +278,18 @@ describe('Variables and environments in font values', () => {
     passthroughCSS('h1{font-weight:env(--font-size)}')
   );
 });
+
+test(
+  'should leave a comma after the font size, which makes the value invalid',
+  passthroughCSS('h1{font:12px,serif}')
+);
+
+test(
+  'should leave a comma after the line height, which makes the value invalid',
+  passthroughCSS('h1{font:12px/2,serif}')
+);
+
+test(
+  'should add no space after a font size that ends in a hex escape before a comma',
+  passthroughCSS('h1{font:1p\\78,serif}')
+);

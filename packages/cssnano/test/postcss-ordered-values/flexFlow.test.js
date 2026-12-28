@@ -98,3 +98,15 @@ describe('Pass through', () => {
     passthroughCSS('flex-flow: wrap VAR(--column)')
   );
 });
+
+describe('Hex escapes before a moved component', () => {
+  test(
+    'should add a space after an escape that the end of the value closed',
+    processCSS('a{flex-flow:wrap ro\\77}', 'a{flex-flow:ro\\77  wrap}')
+  );
+
+  test(
+    'should add no third space after an escape that is already closed',
+    processCSS('a{flex-flow:wrap ro\\77 }', 'a{flex-flow:ro\\77  wrap}')
+  );
+});

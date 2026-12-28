@@ -1,7 +1,6 @@
 import cssnanoUtils from '#utils';
 /** @import {BlockDeclarations} from '../blockDeclarations.js' */
 /** @import {SegmentState} from './borderReducer.js' */
-/** @import {ValueComponent} from '../componentRanges.js' */
 import { longhandsOf } from '../../../ir/propertyTable.js';
 import {
   allBorderShorthands,
@@ -98,14 +97,7 @@ function compareCandidates(a, b, lane) {
  * @param {ReadonlySet<string>} features the features every target supports
  */
 export function generateCandidates(state, lane, list, features) {
-  const {
-    cells,
-    cellComponents,
-    cellHistory,
-    touched,
-    barrierCells,
-    fallbacks,
-  } = state;
+  const { cells, cellHistory, touched, barrierCells, fallbacks } = state;
   const availSides = getAvailableSides(
     cellHistory,
     touched,
@@ -147,9 +139,7 @@ export function generateCandidates(state, lane, list, features) {
   const compCands = getSubsets(availComps).map((sub) =>
     createGroupCandidate(
       sub.map((c) => componentCells[c]),
-      cells,
-      cellComponents,
-      touched,
+      state,
       blockedCells,
       true
     )
@@ -158,9 +148,7 @@ export function generateCandidates(state, lane, list, features) {
   const sideCands = getSubsets(availSides).map((sub) =>
     createGroupCandidate(
       sub.map((s) => sideCells[s]),
-      cells,
-      cellComponents,
-      touched,
+      state,
       blockedCells,
       false
     )

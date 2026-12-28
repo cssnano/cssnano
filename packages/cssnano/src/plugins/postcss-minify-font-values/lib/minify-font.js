@@ -150,7 +150,10 @@ function minifyFontTokens(input, opts, removeQuotes = opts.removeQuotes) {
     sizeEnd >= 0
       ? familyStartAfterSize(balanced, sizeEnd)
       : possibleFamilyStart;
-  if (familyStart < 0) return [...input];
+  // No family starts with a comma, so dropping it would repair an invalid value.
+  if (familyStart < 0 || input[familyStart]?.[0] === TokenType.Comma) {
+    return [...input];
+  }
   /** @type {CSSToken[]} */
   const result = [];
   for (let index = 0; index < familyStart; index++) {

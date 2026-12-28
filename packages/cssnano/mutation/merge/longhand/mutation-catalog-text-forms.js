@@ -12,9 +12,8 @@ export const test = new URL(
 export const mutations = [
   {
     name: 'write a currentcolor text-emphasis color that is the initial value',
-    find: "  if (asciiLowerCase(style) !== 'none') components.push(style);\n  if (asciiLowerCase(color) !== 'currentcolor') components.push(color);",
-    replace:
-      "  if (asciiLowerCase(style) !== 'none') components.push(style);\n  components.push(color);",
+    find: "const emphasisInitials = ['none', 'currentcolor'];",
+    replace: "const emphasisInitials = ['none', ''];",
   },
   {
     name: 'accept two shapes in a text-emphasis style',

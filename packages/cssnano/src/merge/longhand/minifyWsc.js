@@ -3,6 +3,7 @@ import parseWidthStyleColor from './parseWsc.js';
 import minifyTopBottomRightLeft from './minifyTrbl.js';
 import { splitComponents } from './componentRanges.js';
 import { isValidWidthStyleColor } from './validateWsc.js';
+import { componentsText } from './writeComponents.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -38,7 +39,7 @@ export function minifyComponents(width, style, color) {
     if (cur !== '') kept.unshift(cur);
   }
 
-  return kept.length > 0 ? kept.join(' ') : 'none';
+  return kept.length > 0 ? componentsText(kept) : 'none';
 }
 
 /**

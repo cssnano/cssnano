@@ -15,4 +15,18 @@ export declare function tokensJoin(left: CSSToken, right: CSSToken): boolean;
  * @return {boolean}
  */
 export declare function endsInHexEscape(token: CSSToken): boolean;
+/**
+ * `endsInHexEscape` for text.
+ *
+ * @param {string} text
+ * @return {boolean}
+ */
+export declare function textEndsInHexEscape(text: string): boolean;
+/**
+ * The same token with a space that ends its escape.
+ *
+ * @param {CSSToken} token
+ * @return {CSSToken}
+ */
+export declare function withSpace([type, text, start, end, data]: CSSToken): CSSToken;
 //# sourceMappingURL=touchingTokens.d.ts.map

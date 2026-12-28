@@ -5,6 +5,7 @@ import {
   ruleComponent,
   singleComponent,
 } from './pairFamilyBuilders.js';
+import { componentsText } from '../writeComponents.js';
 
 /** @import {PairFamily, Parser} from './pairForms.js'; */
 /** @import {CSSToken} from '@csstools/css-tokenizer'; */
@@ -90,7 +91,7 @@ function emitListStyle([type, position, image]) {
   if (asciiLowerCase(position) !== 'outside') components.push(position);
   if (!imageNone) components.push(image);
   if (typeKeyword !== 'disc') components.push(type);
-  return components.length ? components.join(' ') : 'disc';
+  return components.length ? componentsText(components) : 'disc';
 }
 
 /** @type {PairFamily} */

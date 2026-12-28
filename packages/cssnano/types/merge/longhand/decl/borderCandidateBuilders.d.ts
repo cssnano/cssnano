@@ -1,9 +1,7 @@
 import type { BlockDeclarations } from '../blockDeclarations.js';
 import type { SegmentState } from './borderReducer.js';
-import type { ValueComponent } from '../componentRanges.js';
 /** @import {BlockDeclarations} from '../blockDeclarations.js'; */
 /** @import {SegmentState} from './borderReducer.js' */
-/** @import {ValueComponent} from '../componentRanges.js' */
 /** @param {{prop: string, value: string}[]} decls @param {boolean} [important] */
 declare function declSize(decls: {
     prop: string;
@@ -42,14 +40,12 @@ declare function getAvailableSides(cellHistory: Set<number>[], touched: Set<numb
 declare function getAvailableComponents(cellHistory: Set<number>[], touched: Set<number>, barrierCells: Set<number>, list: BlockDeclarations, features: ReadonlySet<string>): number[];
 /**
  * @param {number[][]} groups
- * @param {string[]} cells
- * @param {(ValueComponent | undefined)[]} cellComponents
- * @param {Set<number>} touched
+ * @param {SegmentState} state
  * @param {Set<number>} blockedCells
  * @param {boolean} componentGroups
  * @return {{ decls: { prop: string, value: string }[], rank: number, mask: number, coveredCells: Set<number> }}
  */
-declare function createGroupCandidate(groups: number[][], cells: string[], cellComponents: (ValueComponent | undefined)[], touched: Set<number>, blockedCells: Set<number>, componentGroups: boolean): {
+declare function createGroupCandidate(groups: number[][], state: SegmentState, blockedCells: Set<number>, componentGroups: boolean): {
     decls: {
         prop: string;
         value: string;

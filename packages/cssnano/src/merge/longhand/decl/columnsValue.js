@@ -5,6 +5,7 @@ import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { isLengthValue } from '../lengthGrammar.js';
 import { isFunctionOfType, mathType } from '../mathType.js';
 import { closingTokens } from '../valueComponents.js';
+import { componentPairText } from '../writeComponents.js';
 
 /** @import {DeclarationItem} from '../blockDeclarations.js'; */
 
@@ -109,7 +110,7 @@ export function normalize([w, c]) {
   if (lw === auto && lc === auto) return auto;
   if (lw === auto) return c;
   if (lc === auto) return w;
-  return lw === lc && cssWideKeywords.has(lw) ? lw : `${w} ${c}`;
+  return lw === lc && cssWideKeywords.has(lw) ? lw : componentPairText(w, c);
 }
 
 /**

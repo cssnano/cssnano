@@ -1,10 +1,22 @@
 import minifyWidthStyleColor, { minifyComponents } from '../minifyWsc.js';
 import { lowerComponentText } from '../parseWsc.js';
 import { isBorderStyle, isBorderWidth, isColor } from '../validateWsc.js';
+import { componentsText } from '../writeComponents.js';
 
-/** @import {ValueComponent} from '../componentRanges.js' */
+/** @import {SegmentState} from './borderReducer.js' */
 
 const classifiers = [isBorderWidth, isBorderStyle, isColor];
+
+/**
+ * A cell's text, its keywords lowercased as its component allows.
+ *
+ * @param {SegmentState} state
+ * @param {number} index
+ * @return {string}
+ */
+export function loweredCell(state, index) {
+  return lowerComponentText(state.cells[index], state.cellComponents[index]);
+}
 
 /**
  * Formats a side's width, style and color from its cells. The cells' components
@@ -13,14 +25,13 @@ const classifiers = [isBorderWidth, isBorderStyle, isColor];
  * cell, or fewer than two slots are filled, it formats the joined text as
  * `minifyWsc` does, so the output is that of `minifyWsc` either way.
  *
- * @param {string[]} cells
- * @param {(ValueComponent | undefined)[]} cellComponents the component each
- * cell spells; a cell no declaration filled has none
+ * @param {SegmentState} state
  * @param {number[]} indexes the cell of the width, style and color slot, or -1
  * for a blank slot
  * @return {string}
  */
-export function minifyCells(cells, cellComponents, indexes) {
+export function minifyCells(state, indexes) {
+  const { cells, cellComponents } = state;
   /** @type {(string | undefined)[]} */
   const values = [];
   let named = 0;
@@ -42,7 +53,7 @@ export function minifyCells(cells, cellComponents, indexes) {
     ) {
       return minifyWidthStyleColor(joinCells(cells, indexes));
     }
-    values.push(lowerComponentText(text, component));
+    values.push(loweredCell(state, index));
     named++;
   }
   if (named < 2) return minifyWidthStyleColor(joinCells(cells, indexes));
@@ -55,5 +66,7 @@ export function minifyCells(cells, cellComponents, indexes) {
  * @return {string}
  */
 function joinCells(cells, indexes) {
-  return indexes.map((index) => (index < 0 ? '' : cells[index])).join(' ');
+  return componentsText(
+    indexes.map((index) => (index < 0 ? '' : cells[index]))
+  );
 }
