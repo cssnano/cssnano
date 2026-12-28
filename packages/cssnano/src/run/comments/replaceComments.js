@@ -156,7 +156,7 @@ function normalizeValue(tokens, canRemove) {
  *
  * @param {Tokens} tokens the tokens of the text, as written
  * @param {CanRemove} canRemove
- * @param {string=} separator
+ * @param {string=} separator what keeps two tokens apart, when whitespace is preserved
  * @param {boolean=} preserveWhitespace
  * @return {string}
  */
@@ -167,8 +167,11 @@ export function replaceComments(
   preserveWhitespace = false
 ) {
   if (preserveWhitespace) {
-    // Custom property values keep their whitespace byte-for-byte.
+    // The text keeps its own whitespace byte-for-byte. A removed comment leaves
+    // a separator only where the tokens around it would join.
     let preserved = '';
+    let previousRaw = '';
+    let removedComment = false;
 
     for (const [type, raw] of tokens) {
       if (type === TokenType.EOF) {
@@ -176,14 +179,24 @@ export function replaceComments(
       }
 
       if (type === TokenType.Comment && canRemove(commentContents(raw))) {
-        preserved += separator;
+        removedComment = true;
         continue;
       }
 
+      if (
+        removedComment &&
+        !cssnanoUtils.isCSSWhitespace(previousRaw.charCodeAt(0)) &&
+        joinsIntoDifferentTokens(previousRaw, raw)
+      ) {
+        preserved += separator;
+      }
       preserved += raw;
+      previousRaw = raw;
+      removedComment = false;
     }
 
-    return preserved;
+    // Older browsers reject a custom property with nothing after its colon.
+    return preserved === '' ? separator : preserved;
   }
 
   return normalizeValue(tokens, canRemove);

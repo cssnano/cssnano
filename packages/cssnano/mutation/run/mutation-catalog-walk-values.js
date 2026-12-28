@@ -16,4 +16,14 @@ export const mutations = [
     find: 'run.valueIds.idOf(run.tokenLists, tokenizeMode(prop), cleaned)',
     replace: 'run.valueIds.idOf(run.tokenLists, undefined, cleaned)',
   },
+  {
+    name: 'fold a value that a style query compares',
+    find: 'entry.plan === null || run.tokenLists.holdsQueriedText(escaped)',
+    replace: 'entry.plan === null',
+  },
+  {
+    name: 'normalize the whitespace of a queried value that loses a comment',
+    find: 'run.tokenLists.holdsQueriedText(source) ||\n      isCustomValueName(propertyNameKey(prop))',
+    replace: "prop.startsWith('--')",
+  },
 ];

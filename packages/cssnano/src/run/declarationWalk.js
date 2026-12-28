@@ -67,6 +67,17 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
 }
 
 /**
+ * Whether a style query or a script can compare the value of a property as
+ * text: that of a custom property, or a descriptor that can give one its value.
+ *
+ * @param {string} name a property name key
+ * @returns {boolean}
+ */
+function isCustomValueName(name) {
+  return name.startsWith('--') || name === 'initial-value' || name === 'result';
+}
+
+/**
  * The plan of a property. A style query or a script can compare the value of a
  * custom property as text, so only a stage whose options ask for it may change
  * one, or a descriptor that can give one its value.
@@ -77,8 +88,7 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
  */
 function propertyEntry(stages, property) {
   const name = propertyNameKey(property);
-  const isCustom =
-    name.startsWith('--') || name === 'initial-value' || name === 'result';
+  const isCustom = isCustomValueName(name);
   /** @type {import('./host.js').Reducer[]} */
   const reducers = [];
   for (const stage of stages) {
@@ -165,7 +175,8 @@ function commentFreeIdOf(run, source, prop, comments) {
     run.tokenLists.get(source),
     comments.canRemove,
     ' ',
-    prop.startsWith('--')
+    run.tokenLists.holdsQueriedText(source) ||
+      isCustomValueName(propertyNameKey(prop))
   );
   return run.valueIds.idOf(run.tokenLists, tokenizeMode(prop), cleaned);
 }

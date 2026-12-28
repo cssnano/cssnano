@@ -44,10 +44,17 @@ test(
 );
 
 test(
-  'mediaQueries reduces a calc() in a container query outside its style() query',
+  'calc keeps a container prelude with a `style()` query whole, since it matches the custom property as written',
+  processCSSFactory([plugin({ mediaQueries: true })]).passthroughCSS(
+    '@container (min-width:calc(1px + 1px)) and style(--x:calc(1px + 1px)){a{color:red}}'
+  )
+);
+
+test(
+  'mediaQueries reduces a calc() in a container query',
   processCSSFactory([plugin({ mediaQueries: true })]).processCSS(
-    '@container (min-width:calc(1px + 1px)) and style(--x:calc(1px + 1px)){a{color:red}}',
-    '@container (min-width:calc(2px)) and style(--x:calc(1px + 1px)){a{color:red}}'
+    '@container (min-width:calc(1px + 1px)){a{color:red}}',
+    '@container (min-width:calc(2px)){a{color:red}}'
   )
 );
 

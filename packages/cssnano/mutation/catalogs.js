@@ -53,6 +53,10 @@ export const catalogs = [
     test: true,
   },
   {
+    url: new URL('./run/mutation-catalog-at-rule-walk.js', import.meta.url),
+    test: true,
+  },
+  {
     url: new URL(
       './postcss-unique-selectors/mutation-catalog-writers.js',
       import.meta.url

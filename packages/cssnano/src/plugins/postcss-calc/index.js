@@ -1,4 +1,3 @@
-import { TokenType } from '@csstools/css-tokenizer';
 import {
   createReducer,
   hasPotentialMathFunction,
@@ -10,7 +9,6 @@ const { asciiLowerCase } = cssnanoUtils;
 /** @import {PostCssCalcOptions} from 'postcss-calc' */
 /** @import {ReduceCalcOptions} from 'postcss-calc/reduce-tokens' */
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
-/** @import {TokenEdit} from '../../values/valueBuffer.js' */
 /** @import {Reducer, StageEntry, Stage} from '../../run/host.js' */
 
 /**
@@ -52,66 +50,6 @@ function reduceCalcTokens(options, selector) {
 }
 
 /**
- * The token ranges of the `style()` queries in a container prelude, as
- * [start, end) indexes. A style query matches a custom property as written.
- *
- * @param {readonly CSSToken[]} list
- * @returns {[number, number][]}
- */
-function styleQueryRanges(list) {
-  /** @type {[number, number][]} */
-  const ranges = [];
-  for (let start = 0; start < list.length; start++) {
-    const token = list[start];
-    if (
-      token[0] !== TokenType.Function ||
-      asciiLowerCase(token[4].value) !== 'style'
-    ) {
-      continue;
-    }
-    let depth = 0;
-    let end = start;
-    do {
-      const type = list[end][0];
-      if (type === TokenType.Function || type === TokenType.OpenParen) depth++;
-      else if (type === TokenType.CloseParen) depth--;
-      end++;
-    } while (depth > 0 && end < list.length);
-    ranges.push([start, end]);
-    start = end - 1;
-  }
-  return ranges;
-}
-
-/**
- * A reducer of the calc() functions in a container prelude outside its
- * `style()` queries. Each run between two queries is reduced on its own, so a
- * calc() inside a query is neither reduced nor warned about.
- *
- * @param {PostCssCalcOptions} options
- * @returns {Reducer}
- */
-function reduceContainerTokens(options) {
-  const reduce = createReducer(reduceOptions(options, false));
-  return (buffer) => {
-    if (!buffer.isEdited() && !hasPotentialMathFunction(buffer.text())) return;
-    const list = /** @type {CSSToken[]} */ (buffer.tokens());
-    const queries = styleQueryRanges(list);
-    queries.push([list.length, list.length]);
-    /** @type {TokenEdit[]} */
-    const edits = [];
-    let runStart = 0;
-    for (const [queryStart, queryEnd] of queries) {
-      for (const edit of reduce(list, buffer, runStart, queryStart)) {
-        edits.push(edit);
-      }
-      runStart = queryEnd;
-    }
-    buffer.replaceRanges(edits);
-  };
-}
-
-/**
  * The stage for one run. Its value reducer joins the walk of the other value
  * stages, and its prelude and selector reducers join the walk of the preludes
  * and selectors. A media query and a container query are reduced; a feature
@@ -122,17 +60,15 @@ function reduceContainerTokens(options) {
  * @returns {Stage}
  */
 function calcStage(options) {
-  const media = { buffer: reduceCalcTokens(options, false) };
-  const container = { buffer: reduceContainerTokens(options) };
+  const query = { buffer: reduceCalcTokens(options, false) };
   const value = reduceCalcTokens(options, false);
   return {
     forAtRule: options.mediaQueries
       ? (name) => {
           switch (asciiLowerCase(name)) {
             case 'media':
-              return media;
             case 'container':
-              return container;
+              return query;
             default:
               return null;
           }

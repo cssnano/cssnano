@@ -59,7 +59,7 @@ describe('Unclosed comments marked for removal', () => {
     processCSSFactory([
       injectAstNode('Declaration', 'value', '10px/*comment'),
       plugin(),
-    ]).processCSS('a{--gap:0}', 'a{--gap:10px }')
+    ]).processCSS('a{--gap:0}', 'a{--gap:10px}')
   );
 
   test(
