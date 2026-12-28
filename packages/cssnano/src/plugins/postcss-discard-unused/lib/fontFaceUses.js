@@ -23,6 +23,18 @@ const { asciiLowerCase, isSubstitutionToken } = cssnanoUtils;
  * @property {string | undefined} family the family these words spell, if any
  */
 
+/**
+ * Font family names match without case across Unicode, unlike CSS keywords.
+ * Lowercase first so capital sharp S also expands to SS on uppercasing.
+ * Extra matches (such as dotless i and I) only retain an unused face.
+ *
+ * @param {string} name
+ * @return {string}
+ */
+function familyKey(name) {
+  return name.toLowerCase().toUpperCase();
+}
+
 /** @return {FamilyTrie} */
 function familyTrie() {
   return { preceding: new Map(), family: undefined };
@@ -84,12 +96,12 @@ function markUsedFamilies(tokens, trie, used) {
   for (const token of tokens) {
     if (isTokenWhitespace(token) || isTokenComment(token)) continue;
     if (isTokenIdent(token)) {
-      run.push(asciiLowerCase(token[4].value));
+      run.push(familyKey(token[4].value));
       continue;
     }
     markRunFamilies(run, trie, used);
     run.length = 0;
-    if (isTokenString(token)) used.add(asciiLowerCase(token[4].value));
+    if (isTokenString(token)) used.add(familyKey(token[4].value));
   }
   markRunFamilies(run, trie, used);
 }
@@ -114,7 +126,7 @@ function declaredFamily(tokens) {
       quoted = true;
     } else return undefined;
   }
-  return parts.length === 0 ? undefined : asciiLowerCase(parts.join(' '));
+  return parts.length === 0 ? undefined : familyKey(parts.join(' '));
 }
 
 /**
