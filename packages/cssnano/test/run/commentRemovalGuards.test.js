@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import postcss from 'postcss';
 import defaultPreset from '#presets/default';
+import { processCSSFactory } from '../../../../util/testHelpers.js';
 import litePreset from '#presets/lite';
 
 /**
@@ -92,4 +93,21 @@ describe('the whitespace of a rule after a removed first comment, with normalize
       '\n.a{color:red;background:red}\n.b{color:blue}'
     );
   });
+});
+
+describe('the default preset keeps two components that a comment after a hex escape separates', () => {
+  const { processCSS: minify } = processCSSFactory(defaultPreset());
+
+  test(
+    'in the grid lines that a longhand merge writes',
+    minify(
+      'a{grid-row-start:\\66/**/ 2;grid-row-end:3}',
+      'a{grid-row:2 \\66  / 3}'
+    )
+  );
+
+  test(
+    'in the operands of calc()',
+    minify('a{width:calc(1p\\78/**/ + 2px)}', 'a{width:calc(3px)}')
+  );
 });

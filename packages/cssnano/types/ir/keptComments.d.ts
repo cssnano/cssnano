@@ -31,6 +31,15 @@ export declare function isUnclosedComment(raw: string): boolean;
  */
 export declare function holdsStayingComment(tokenLists: TokenLists, list: TokenListId, prop: string): boolean;
 /**
+ * A comment ends a hex escape before it, so the value without the comment can
+ * read differently: the whitespace after it goes to the escape.
+ *
+ * @param {TokenLists} tokenLists
+ * @param {TokenListId} list the id of a value
+ * @returns {boolean} whether a comment of the value directly follows an open hex escape
+ */
+export declare function holdsCommentAfterHexEscape(tokenLists: TokenLists, list: TokenListId): boolean;
+/**
  * Whether a rewrite of a value holds the comments of the original that must
  * stay, in the same order.
  *

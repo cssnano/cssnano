@@ -18,8 +18,8 @@ export type ValueTables = {
  */
 /**
  * The id of the value a declaration's record holds. A value with a comment that
- * must stay is kept as written; any other is the cleaned `value`, which PostCSS
- * gives. The id interns the text, so a value new to the run is tokenized once,
+ * must stay, or one that ends a hex escape, is kept as written; any other is the
+ * cleaned `value`, which PostCSS gives. The id interns the text, so a value new to the run is tokenized once,
  * in its property's mode.
  *
  * @param {Declaration} node

@@ -1,6 +1,7 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 import { isUnclosedComment } from '../../ir/keptComments.js';
+import { endsInHexEscape } from '../../values/touchingTokens.js';
 import { tokensText } from '../../values/tokensText.js';
 import { commentContents, joinsIntoDifferentTokens } from './tokenUtils.js';
 
@@ -115,9 +116,17 @@ export function replaceComments(
     if (!removed) {
       result += gap;
     } else if (previous !== undefined) {
-      result +=
+      const separator =
         firstWhitespace ||
         separatorBetween(previous, token, spaceSeparates, mode);
+      // The comment ended a hex escape, which would now take in the whitespace.
+      if (
+        cssnanoUtils.isCSSWhitespace(separator.charCodeAt(0)) &&
+        endsInHexEscape(previous)
+      ) {
+        result += ' ';
+      }
+      result += separator;
     }
     result += raw;
     previous = token;

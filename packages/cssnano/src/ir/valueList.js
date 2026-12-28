@@ -1,4 +1,7 @@
-import { holdsStayingComment } from './keptComments.js';
+import {
+  holdsCommentAfterHexEscape,
+  holdsStayingComment,
+} from './keptComments.js';
 
 /** @import {TokenLists, TokenListId} from './tokenLists.js' */
 /** @import {ValueIds} from './valueIds.js' */
@@ -14,8 +17,8 @@ import { holdsStayingComment } from './keptComments.js';
 
 /**
  * The id of the value a declaration's record holds. A value with a comment that
- * must stay is kept as written; any other is the cleaned `value`, which PostCSS
- * gives. The id interns the text, so a value new to the run is tokenized once,
+ * must stay, or one that ends a hex escape, is kept as written; any other is the
+ * cleaned `value`, which PostCSS gives. The id interns the text, so a value new to the run is tokenized once,
  * in its property's mode.
  *
  * @param {Declaration} node
@@ -26,7 +29,9 @@ import { holdsStayingComment } from './keptComments.js';
  */
 export function valueListOf(node, tables, mode, written) {
   const { tokenLists, valueIds } = tables;
-  return written !== -1 && holdsStayingComment(tokenLists, written, node.prop)
+  return written !== -1 &&
+    (holdsStayingComment(tokenLists, written, node.prop) ||
+      holdsCommentAfterHexEscape(tokenLists, written))
     ? written
     : valueIds.idOf(tokenLists, mode, node.value);
 }

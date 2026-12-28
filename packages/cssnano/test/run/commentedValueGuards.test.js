@@ -33,3 +33,10 @@ describe('a commented value under the default preset with discardComments disabl
     assert.ok(css.startsWith('@charset "utf-8";'), css);
   });
 });
+
+// Stripped of its comment, the value reads as one component, so a merge that
+// reads that text would change what it means.
+test('a comment that ends a hex escape keeps its longhands apart, with discardComments off', async () => {
+  const css = 'a{grid-row-start:\\66/**/ 2;grid-row-end:3}';
+  assert.equal(await minifyKeepingComments(css), css);
+});
