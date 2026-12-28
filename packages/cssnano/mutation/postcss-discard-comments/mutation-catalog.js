@@ -77,6 +77,12 @@ export const mutations = [
     replace: 'gap ||\n        separatorBetween(',
   },
   {
+    name: 'let a hex escape take in the whitespace a removed comment kept apart',
+    target: replaceComments,
+    find: "result += ' ';\n      }\n      result += separator;",
+    replace: '}\n      result += separator;',
+  },
+  {
     name: 'keep an unclosed comment in kept text',
     target: replaceComments,
     find: 'return tokensText(tokens.slice(0, -1));',

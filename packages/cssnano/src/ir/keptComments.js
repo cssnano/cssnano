@@ -1,5 +1,6 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { endsInHexEscape } from '../values/touchingTokens.js';
 import { propertyNameKey } from './propertyName.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -71,6 +72,27 @@ export function holdsStayingComment(tokenLists, list, prop) {
   if (!tokenLists.holdsCommentStart(list)) return false;
   const keptText = isKeptText(tokenLists, list, prop);
   return tokenLists.get(list).some((token) => mustStay(token, keptText));
+}
+
+/**
+ * A comment ends a hex escape before it, so the value without the comment can
+ * read differently: the whitespace after it goes to the escape.
+ *
+ * @param {TokenLists} tokenLists
+ * @param {TokenListId} list the id of a value
+ * @returns {boolean} whether a comment of the value directly follows an open hex escape
+ */
+export function holdsCommentAfterHexEscape(tokenLists, list) {
+  if (!tokenLists.holdsCommentStart(list)) return false;
+  return tokenLists
+    .get(list)
+    .some(
+      (token, index, tokens) =>
+        token[0] === TokenType.Comment &&
+        !isUnclosedComment(token[1]) &&
+        index > 0 &&
+        endsInHexEscape(tokens[index - 1])
+    );
 }
 
 /**

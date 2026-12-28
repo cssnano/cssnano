@@ -3,9 +3,9 @@ export const target = new URL(
   '../../src/ir/takeCommentsAfter.js',
   import.meta.url
 ).href;
-// node --test expands this glob into both files.
+// node --test expands this glob into the three files.
 export const test = new URL(
-  '../../test/run/{customProperties,keptComments}.test.js',
+  '../../test/run/{commentedValueGuards,customProperties,keptComments}.test.js',
   import.meta.url
 ).href;
 
@@ -23,6 +23,12 @@ export const mutations = [
     target: source('ir/valueList.js'),
     find: 'holdsStayingComment(tokenLists, written, node.prop)',
     replace: 'false',
+  },
+  {
+    name: 'read a value without the comment that ends its hex escape',
+    target: source('ir/valueList.js'),
+    find: 'holdsCommentAfterHexEscape(tokenLists, written))',
+    replace: 'false)',
   },
   {
     name: 'leave the comments of queried text out of the prelude identity',

@@ -136,6 +136,46 @@ describe('removing a comment keeps what the CSS means', () => {
     processCSS('a{margin:10%/*c*/20%}', 'a{margin:10% 20%}')
   );
 
+  // A hex escape takes in one whitespace after it, so a comment that ends the
+  // escape leaves the whitespace after it to separate two components.
+  test(
+    'a comment between a hex escape and whitespace leaves two spaces',
+    processCSS('a{flex-flow:ro\\77/**/ wrap}', 'a{flex-flow:ro\\77  wrap}')
+  );
+
+  test(
+    'a comment alone between a hex escape and a component leaves two spaces',
+    processCSS('a{flex-flow:ro\\77/**/wrap}', 'a{flex-flow:ro\\77  wrap}')
+  );
+
+  test(
+    'a comment after a hex escape keeps the descendant combinator between classes',
+    processCSS('.\\66/**/ .b{top:0}', '.\\66  .b{top:0}')
+  );
+
+  test(
+    'a comment after a hex escape keeps the descendant combinator before a type selector',
+    processCSS('.\\66/**/ b{top:0}', '.\\66  b{top:0}')
+  );
+
+  test(
+    'a comment after a hex escape keeps the whitespace of a @media prelude',
+    processCSS(
+      '@media \\66/**/ and (width:1px){a{top:0}}',
+      '@media \\66  and (width:1px){a{top:0}}'
+    )
+  );
+
+  test(
+    'a comment between a hex escape and a comma leaves no space',
+    processCSS('a{font-family:\\66/**/,g}', 'a{font-family:\\66,g}')
+  );
+
+  test(
+    'a comment after an escaped backslash leaves one space, since no hex escape is open',
+    processCSS('a{flex-flow:\\\\66/**/ g}', 'a{flex-flow:\\\\66 g}')
+  );
+
   test(
     'a kept comment after an at-rule name keeps one space on each side',
     passthroughCSS('@media /*!k*/ screen{a{top:0}}')

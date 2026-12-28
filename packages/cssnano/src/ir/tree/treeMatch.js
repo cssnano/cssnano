@@ -15,7 +15,10 @@ import { selectorItemsOf } from '../selectorItems.js';
 import { differs } from './writeBack.js';
 import { sourceParams, sourceSelector } from '../../utils/sourceText.js';
 import { summariesHold } from '../selectorReads.js';
-import { holdsStayingComment } from '../keptComments.js';
+import {
+  holdsCommentAfterHexEscape,
+  holdsStayingComment,
+} from '../keptComments.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -73,8 +76,8 @@ const SUMMARIES = 'stored summaries of a rule differ from the fold of its ids';
 /**
  * Whether a declaration record describes the declaration node it stands for, in
  * the facts a record keeps, the spellings of its colon and important flag included.
- * A value list with a comment that must stay spells the value as written; any
- * other spells the node's value.
+ * A value list with a comment that must stay, or one that ends a hex escape,
+ * spells the value as written; any other spells the node's value.
  *
  * @param {TokenLists} tokenLists
  * @param {DeclarationRecord} record
@@ -85,9 +88,11 @@ function describesNode(tokenLists, record, node) {
   const declaration = /** @type {Declaration} */ (node);
   const important = declaration.important === true;
   const list = tokenLists.get(record.valueList);
-  const spelled = holdsStayingComment(tokenLists, record.valueList, record.prop)
-    ? sourceValue(declaration)
-    : declaration.value;
+  const spelled =
+    holdsStayingComment(tokenLists, record.valueList, record.prop) ||
+    holdsCommentAfterHexEscape(tokenLists, record.valueList)
+      ? sourceValue(declaration)
+      : declaration.value;
   return (
     record.prop === declaration.prop &&
     tokensText(list) === spelled &&
