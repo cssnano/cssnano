@@ -44,6 +44,7 @@ import {
  * @property {import('#postcss-minify-selectors').Options} [minifySelectors] Minifies selectors. The default options sort them and factor shared parts into `:is()`.
  * @property {import('#postcss-minify-params').Options} [minifyParams] Minifies at-rule parameters. Takes no options.
  * @property {{add?: boolean}} [normalizeCharset] Adds a `@charset` for files with non-ASCII characters. The preset sets `add: false`.
+ * @property {Record<string, never>} [normalizeNames] Lowercases property and at-rule names, which CSS compares case-insensitively. Takes no options.
  * @property {Record<string, never>} [discardOverridden] Discards declarations that a later declaration overrides. Takes no options.
  * @property {import('#postcss-normalize-string').Options} [normalizeString] Normalizes string quotes to the preferred quote, double by default.
  * @property {import('#postcss-normalize-unicode').Options} [normalizeUnicode] Normalizes `unicode-range` values. Takes no options.
@@ -194,6 +195,17 @@ export const defaultPluginEntries = /** @type {const} */ ([
       optionKeys: ['add'],
       transform: true,
       field: 'normalizeCharset',
+    },
+  ]),
+  /** @satisfies {EntryFor<DefaultPluginOptions, 'normalizeNames'>} */ ([
+    {
+      create: (/** @type {Record<string, never>} */ options) => options,
+    },
+    'normalizeNames',
+    {
+      optionKeys: [],
+      transform: true,
+      field: 'normalizeNames',
     },
   ]),
   /** @satisfies {EntryFor<DefaultPluginOptions, 'normalizeString'>} */ ([

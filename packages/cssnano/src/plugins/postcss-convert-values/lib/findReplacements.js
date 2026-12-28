@@ -9,6 +9,7 @@ import { numericSource } from './numericSource.js';
 import { FrameStack } from './frameStack.js';
 import { numeric as numericToken } from '../../../values/tokenConstructors.js';
 import { tokensJoin } from '../../../values/touchingTokens.js';
+import knownUnits from '../../../utils/knownUnits.js';
 
 const { TokenType, asciiLowerCase, lengthUnits } = cssnanoUtils;
 
@@ -16,7 +17,7 @@ const { TokenType, asciiLowerCase, lengthUnits } = cssnanoUtils;
 /** @typedef {{precision?: false | number, transformCustomProperties?: boolean} & ConvertOptions} Options */
 /** @typedef {import('./convert.js').Spelling} Spelling */
 /** @typedef {ReturnType<typeof cssnanoUtils.tokens>[number]} CSSToken */
-/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, integerOnly: boolean, isFont: boolean, isCustomProperty: boolean}} ReplacementFlags */
+/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, integerOnly: boolean, isFont: boolean, isCustomValue: boolean}} ReplacementFlags */
 
 /**
  * @param {string} unit
@@ -45,18 +46,16 @@ function formatZero(
   return { representation: '0', unit: '' };
 }
 
-/** @param {number} number @param {string} unit @param {string} raw @param {Options} opts @param {boolean} keepZeroPercent @param {boolean} keepZeroLength @param {boolean} isInteger @return {Spelling | undefined} the spelling, or undefined to keep the source */
+/** @param {NumericSource} source @param {string} unit the unit to write @param {string} lowerCasedUnit @param {Options} opts @param {boolean} keepZeroPercent @param {boolean} keepZeroLength @return {Spelling | undefined} the spelling, or undefined to keep the source */
 function parseNumber(
-  number,
+  { number, raw, isInteger },
   unit,
-  raw,
+  lowerCasedUnit,
   opts,
   keepZeroPercent,
-  keepZeroLength,
-  isInteger
+  keepZeroLength
 ) {
   if (raw.includes('\\')) return undefined;
-  const lowerCasedUnit = asciiLowerCase(unit);
   if (
     unit !== '' &&
     unit !== '%' &&
@@ -148,6 +147,26 @@ function shouldReplace(replacement, raw, isAlpha, isConvertibleZero) {
 /** @typedef {{index: number, raw: string, number: number, unit: string, isInteger: boolean}} NumericSource */
 
 /**
+ * The source number in lowercase, exponent and known unit alike, for a number
+ * that is not shortened. A custom value keeps its text, which can be read.
+ *
+ * @param {NumericSource} source
+ * @param {string} lower the unit in lowercase
+ * @param {boolean} isCustomValue
+ * @return {Spelling | undefined}
+ */
+function lowercasedSource({ raw, unit }, lower, isCustomValue) {
+  if (isCustomValue || raw.includes('\\')) return undefined;
+  if (unit !== '' && unit !== '%' && !knownUnits.has(lower)) return undefined;
+  const text = asciiLowerCase(raw);
+  if (text === raw) return undefined;
+  return {
+    representation: text.slice(0, text.length - unit.length),
+    unit: lower,
+  };
+}
+
+/**
  * @param {NumericSource} source
  * @param {boolean} isLineHeight
  * @param {FrameStack} frames
@@ -164,14 +183,15 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
   const currentKeepZeroPercent = frames.keepZeroPercent || isLineHeight;
   const currentKeepZeroLength = frames.keepZeroLength || isLineHeight;
 
+  const lowerCasedUnit = asciiLowerCase(source.unit);
+
   const converted = parseNumber(
-    source.number,
-    source.unit,
-    source.raw,
+    source,
+    flags.isCustomValue ? source.unit : lowerCasedUnit,
+    lowerCasedUnit,
     opts,
     currentKeepZeroPercent,
-    currentKeepZeroLength,
-    source.isInteger
+    currentKeepZeroLength
   );
   // `1.0` and `1e0` are never an <integer>, so writing them as `1` could make
   // an ignored declaration valid.
@@ -186,17 +206,19 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
   }
   // Only opacity can still change a kept number, by clamping it, so only
   // that path builds a spelling for the source.
-  if (converted === undefined && !isAlpha) return undefined;
+  if (converted === undefined && !isAlpha) {
+    return lowercasedSource(source, lowerCasedUnit, flags.isCustomValue);
+  }
   const spelling = converted ?? { representation: source.raw, unit: '' };
   const replacement = isAlpha
     ? clampOpacity(spelling, source.number, source.unit, opts, flags.clampAlpha)
     : spelling;
   const isConvertibleZero =
-    source.number === 0 && requiresZeroUnit(asciiLowerCase(source.unit));
+    source.number === 0 && requiresZeroUnit(lowerCasedUnit);
 
   return shouldReplace(replacement, source.raw, isAlpha, isConvertibleZero)
     ? replacement
-    : undefined;
+    : lowercasedSource(source, lowerCasedUnit, flags.isCustomValue);
 }
 
 /**

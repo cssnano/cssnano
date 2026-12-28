@@ -9,7 +9,8 @@ import {
   TokenType,
 } from './tokenUtils.js';
 
-import { ident } from '../../../values/tokenConstructors.js';
+import { ident, numeric } from '../../../values/tokenConstructors.js';
+import knownUnits from '../../../utils/knownUnits.js';
 
 /** @import {TokenEdit} from '../../../values/valueBuffer.js' */
 
@@ -290,9 +291,9 @@ export function dropRedundantRangeFeatures(structure, segments, changes) {
 }
 
 /**
- * Lowercases the media types, keywords and feature names of the top-level
- * queries, since these compare ASCII-case-insensitively. Feature values, names
- * inside functions and escaped or custom names are left as written.
+ * Lowercases the media types, keywords, feature names and dimensions of the
+ * queries, since these compare ASCII-case-insensitively. Other parts of feature
+ * values, and escaped or custom names, are left as written.
  *
  * @param {Structure} structure
  * @param {{startIndex: number, endIndex: number}[]} segments the top-level comma-separated queries
@@ -305,9 +306,8 @@ export function lowercaseMediaNames(structure, segments, changes) {
     for (let i = startIndex; i < endIndex; i++) {
       const [type] = input[i];
       if (type === TokenType.OpenParen) {
-        // The first token inside a parenthesis is a feature name when it is an identifier.
         const close = /** @type {number} */ (structure.endForOpening(i));
-        lowercaseIdent(input, skipTrivia(input, i + 1), changes);
+        lowercaseCondition(input, i, close, changes);
         i = close;
       } else if (type === TokenType.Function) {
         i = /** @type {number} */ (structure.endForOpening(i));
@@ -332,4 +332,46 @@ function lowercaseIdent(input, index, changes) {
   const lower = asciiLowerCase(text);
   if (lower === text) return;
   changes.push({ start: index, end: index + 1, tokens: [ident(lower)] });
+}
+
+/**
+ * Lowercases the feature names and dimensions of a parenthesized condition,
+ * nested conditions included.
+ *
+ * @param {Tokens} input
+ * @param {number} open the index of the `(`
+ * @param {number} close the index of its `)`
+ * @param {TokenEdit[]} changes
+ * @return {void}
+ */
+function lowercaseCondition(input, open, close, changes) {
+  for (let i = open; i < close; i++) {
+    // The first token inside a parenthesis is a feature name when it is an identifier.
+    if (input[i][0] === TokenType.OpenParen) {
+      lowercaseIdent(input, skipTrivia(input, i + 1), changes);
+    } else {
+      lowercaseDimension(input, i, changes);
+    }
+  }
+}
+
+/**
+ * Lowercases the exponent and the unit of a dimension whose unit is known.
+ *
+ * @param {Tokens} input
+ * @param {number} index
+ * @param {TokenEdit[]} changes
+ * @return {void}
+ */
+function lowercaseDimension(input, index, changes) {
+  const token = input[index];
+  if (token[0] !== TokenType.Dimension) return;
+  const text = token[1];
+  if (text.includes('\\')) return;
+  const { unit } = /** @type {{unit: string}} */ (token[4]);
+  const lower = asciiLowerCase(text);
+  const lowerUnit = asciiLowerCase(unit);
+  if (lower === text || !knownUnits.has(lowerUnit)) return;
+  const replacement = numeric(lower.slice(0, -unit.length), lowerUnit);
+  changes.push({ start: index, end: index + 1, tokens: [replacement] });
 }

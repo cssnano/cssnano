@@ -38,12 +38,13 @@ function build(css, context) {
  * `warn`, the rest pushed to `messages`.
  *
  * @param {RunState} state
- * @param {{browsers: readonly string[], folded: boolean, result?: Result}} end
- *   the browser targets, whether the run folded the summaries, and the result
+ * @param {{browsers: readonly string[], folded: boolean, normalizeNames: boolean, result?: Result}} end
+ *   the browser targets, whether the run folded the summaries, whether at-rule names are
+ *   lowercased, and the result
  *   whose messages the run pushes to; a run whose transforms append none has no result to give
  * @return {void}
  */
-function end(state, { browsers, folded, result }) {
+function end(state, { browsers, folded, normalizeNames, result }) {
   const { records, nodes, context } = state;
   // A message's entry may be one the transforms made, which has no node yet.
   for (const { index } of context.messages) {
@@ -56,7 +57,7 @@ function end(state, { browsers, folded, result }) {
       );
     }
   }
-  writeBack(records, nodes, context.tokenLists);
+  writeBack(records, nodes, context.tokenLists, normalizeNames);
   assertRecordsMatchTree(records, nodes, context.tokenLists, browsers, folded);
   // A removed container's node still holds the children it held, which the
   // records dropped; its children follow the records.

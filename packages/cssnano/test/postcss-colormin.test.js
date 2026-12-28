@@ -87,7 +87,8 @@ test(
 
 test(
   'should not minify in uppercase filter properties',
-  processCss.passthrough(
-    'h1{FILTER:progid:DXImageTransform.Microsoft.gradient(startColorstr= #000000,endColorstr= #ffffff)}'
+  processCss(
+    'h1{FILTER:progid:DXImageTransform.Microsoft.gradient(startColorstr= #000000,endColorstr= #ffffff)}',
+    'h1{filter:progid:DXImageTransform.Microsoft.gradient(startColorstr= #000000,endColorstr= #ffffff)}'
   )
 );

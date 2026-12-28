@@ -4,7 +4,7 @@
 /**
  * The whole-stylesheet transforms that a plan can turn on, one field each. A
  * field is the options its transform runs with, or undefined when it is off.
- * @typedef {'normalizeWhitespace' | 'discardOverridden' | 'discardEmpty' | 'uniqueSelectors' | 'normalizeCharset' | 'rawCache'} TransformField
+ * @typedef {'normalizeWhitespace' | 'discardOverridden' | 'discardEmpty' | 'uniqueSelectors' | 'normalizeCharset' | 'normalizeNames' | 'rawCache'} TransformField
  */
 
 /**
@@ -22,6 +22,7 @@
  * @property {Record<PropertyKey, unknown> | undefined} discardEmpty
  * @property {Record<PropertyKey, unknown> | undefined} uniqueSelectors
  * @property {Record<PropertyKey, unknown> | undefined} normalizeCharset
+ * @property {Record<PropertyKey, unknown> | undefined} normalizeNames
  * @property {Record<PropertyKey, unknown> | undefined} rawCache
  * @property {boolean | undefined} consistencyChecks whether the run checks its caches; the process default when undefined
  */
@@ -44,6 +45,7 @@ export function hostPlan(parts = {}) {
     discardEmpty: undefined,
     uniqueSelectors: undefined,
     normalizeCharset: undefined,
+    normalizeNames: undefined,
     rawCache: undefined,
     consistencyChecks: undefined,
     ...parts,
@@ -67,6 +69,7 @@ export function isEmptyPlan(plan) {
     plan.discardEmpty === undefined &&
     plan.uniqueSelectors === undefined &&
     plan.normalizeCharset === undefined &&
+    plan.normalizeNames === undefined &&
     plan.rawCache === undefined
   );
 }

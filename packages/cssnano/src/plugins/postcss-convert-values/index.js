@@ -1,4 +1,5 @@
 import { anyAffected } from '#utils/browser-bugs';
+import { isCustomValueName } from '../../ir/keptComments.js';
 import { hasContextBit, IN_KEYFRAMES, IN_PROPERTY } from '../../run/context.js';
 import { findReplacements } from './lib/findReplacements.js';
 import { integerOnly } from './lib/integerProperties.js';
@@ -149,7 +150,7 @@ function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
     // The syntax of an @property may ask for an <integer>.
     integerOnly: integerOnly.has(strippedProp) || isAtProperty,
     isFont: strippedProp === 'font',
-    isCustomProperty: strippedProp.startsWith('--'),
+    isCustomValue: isCustomValueName(lowerCasedProp),
   };
 }
 
@@ -182,9 +183,9 @@ function compileConvertValues(options, browsers) {
           context,
           supportsIE
         );
-        // A custom property may hold a `U+` range, which only `unicode-range`
+        // A custom value may hold a `U+` range, which only `unicode-range`
         // reads as one token, so no edit is safe for it.
-        if (flags.isCustomProperty && containsUnicodeRange(buffer)) {
+        if (flags.isCustomValue && containsUnicodeRange(buffer)) {
           return;
         }
         buffer.replaceRanges(findReplacements(buffer.tokens(), flags, options));

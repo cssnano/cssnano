@@ -219,3 +219,23 @@ describe('plugin selection', () => {
     );
   });
 });
+
+test('the default preset merges rules whose values differ only in unit case', async () => {
+  assert.strictEqual(
+    await minify(
+      defaultPreset({ browserslist: { query: testTargets } }),
+      'a{width:10px}b{width:10PX}'
+    ),
+    'a,b{width:10px}'
+  );
+});
+
+test('the default preset joins @media blocks that differ only in unit case', async () => {
+  assert.strictEqual(
+    await minify(
+      defaultPreset({ browserslist: { query: testTargets } }),
+      '@media (min-width:100PX){a{color:red}}@media (min-width:100px){b{top:0}}'
+    ),
+    '@media(min-width:100px){a{color:red}b{top:0}}'
+  );
+});

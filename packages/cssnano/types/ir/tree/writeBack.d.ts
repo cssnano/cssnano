@@ -55,7 +55,8 @@ export declare function replaceChildren(rebuilt: Rebuilt[]): void;
  * @param {BlockRecords} records
  * @param {NodeTable} nodes the node of each entry, from the build; write-back adds the merged rules' nodes
  * @param {TokenLists} tokenLists the run's token lists, which the ids of the rules name
+ * @param {boolean} normalizeNames whether at-rule names are lowercased
  * @return {void}
  */
-export declare function writeBack(records: BlockRecords, nodes: NodeTable, tokenLists: TokenLists): void;
+export declare function writeBack(records: BlockRecords, nodes: NodeTable, tokenLists: TokenLists, normalizeNames: boolean): void;
 //# sourceMappingURL=writeBack.d.ts.map

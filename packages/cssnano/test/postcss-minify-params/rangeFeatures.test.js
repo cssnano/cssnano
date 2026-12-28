@@ -230,7 +230,7 @@ describe('Drop redundant range features in @media queries', () => {
     'should compare feature names and units without regard to case, and lowercase the surviving feature name',
     processCSS(
       '@media (MIN-WIDTH:768PX) and (min-width:320px){h1{color:red}}',
-      '@media(min-width:768PX){h1{color:red}}'
+      '@media(min-width:768px){h1{color:red}}'
     )
   );
 
@@ -306,7 +306,7 @@ describe('Drop redundant range features in @media queries', () => {
     'should keep a feature with an uppercase exponent in its value when a larger bound would imply it',
     processCSS(
       '@media (min-width:2000px) and (min-width:1E3px){h1{color:red}}',
-      '@media(min-width:2000px) and (min-width:1E3px){h1{color:red}}'
+      '@media(min-width:2000px) and (min-width:1e3px){h1{color:red}}'
     )
   );
 

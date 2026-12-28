@@ -101,7 +101,8 @@ export function hostPlugin(plan) {
   const hasStages =
     members.length > 0 ||
     plan.normalizeWhitespace !== undefined ||
-    plan.discardOverridden !== undefined;
+    plan.discardOverridden !== undefined ||
+    plan.normalizeNames !== undefined;
   const active = !isEmptyPlan(plan);
   // Only a stage that reads the targets, or the merge, needs them resolved.
   const readsTargets =
@@ -151,7 +152,8 @@ export function hostPlugin(plan) {
               ? declarationPlansOf(
                   stages,
                   plan.normalizeWhitespace !== undefined,
-                  comments
+                  comments,
+                  plan.normalizeNames !== undefined
                 )
               : undefined,
           });

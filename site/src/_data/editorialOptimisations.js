@@ -147,6 +147,15 @@ export const editorialOptimisations =
       outputExample: '.box {\n    display: block;\n}\n',
     },
     {
+      plugin: 'cssnano-normalize-names',
+      shortName: 'normalizeNames',
+      shortDescription: 'Lowercase property and at-rule names',
+      inputExample:
+        '@MEDIA print {\n    .box {\n        COLOR: red;\n    }\n}\n',
+      outputExample:
+        '@media print {\n    .box {\n        color: red;\n    }\n}\n',
+    },
+    {
       plugin: 'postcss-normalize-positions',
       shortName: 'normalizePositions',
       shortDescription:

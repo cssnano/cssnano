@@ -32,9 +32,9 @@ export declare function dropRedundantRangeFeatures(structure: Structure, segment
     endIndex: number;
 }[], changes: TokenEdit[]): void;
 /**
- * Lowercases the media types, keywords and feature names of the top-level
- * queries, since these compare ASCII-case-insensitively. Feature values, names
- * inside functions and escaped or custom names are left as written.
+ * Lowercases the media types, keywords, feature names and dimensions of the
+ * queries, since these compare ASCII-case-insensitively. Other parts of feature
+ * values, and escaped or custom names, are left as written.
  *
  * @param {Structure} structure
  * @param {{startIndex: number, endIndex: number}[]} segments the top-level comma-separated queries

@@ -8,6 +8,7 @@ import { tokensText } from '../../values/tokensText.js';
 import { createChildNodes, nodeOf } from './nodeTable.js';
 import { writeHead, writeSelector } from './writeSelector.js';
 import { assertTemplatesHaveNodes } from './recordsCheck.js';
+import lowercasedName from '../../utils/lowercasedName.js';
 
 /** @import {AtRule, ChildNode, Container, Declaration, Root, Rule} from 'postcss' */
 /** @import {BlockRecords} from '../blockRecords.js' */
@@ -131,20 +132,37 @@ function writeStatementRaws(record, node) {
 }
 
 /**
- * Writes a marked declaration in place: its property and the text of its value
- * list, and no raw value, since the raw spelled the text before the rewrite.
+ * Lowercases the name of an at-rule that CSS compares case-insensitively. A
+ * backslash that touches the name continues it with an escape.
+ *
+ * @param {Block | NodeEntry} record
+ * @param {AtRule} node
+ * @return {void}
+ */
+function writeAtRuleName(record, node) {
+  const { name } = node;
+  if (
+    name !== record.name &&
+    lowercasedName(name) !== name &&
+    !(node.raws.afterName === '' && node.params.startsWith('\\'))
+  ) {
+    node.name = /** @type {string} */ (record.name);
+  }
+}
+
+/**
+ * Writes a declaration's property, then, when it is marked, the text of its
+ * value list, and no raw value, since the raw spelled the text before the
+ * rewrite. A rename alone keeps the raw value.
  *
  * @param {DeclarationRecord} record
- * @param {NodeTable} nodes
+ * @param {Declaration} node
  * @param {TokenLists} tokenLists
  * @return {void}
  */
-function writeDeclaration(record, nodes, tokenLists) {
+function writeDeclaration(record, node, tokenLists) {
+  if (node.prop !== record.prop) node.prop = record.prop;
   if (!record.marked) return;
-  const node = /** @type {import('postcss').Declaration} */ (
-    nodeOf(nodes, record.index)
-  );
-  node.prop = record.prop;
   node.value = tokensText(tokenLists.get(record.valueList));
   delete node.raws.value;
 }
@@ -166,15 +184,20 @@ class WriteBack {
   /** @type {Rebuilt[]} */
   rebuilt = [];
 
+  /** @type {boolean} */
+  normalizeNames;
+
   /**
    * @param {BlockRecords} records
    * @param {NodeTable} nodes the node of each entry, from the build
    * @param {TokenLists} tokenLists the run's token lists, which the ids of the rules name
+   * @param {boolean} normalizeNames whether at-rule names are lowercased
    */
-  constructor(records, nodes, tokenLists) {
+  constructor(records, nodes, tokenLists, normalizeNames) {
     this.records = records;
     this.nodes = nodes;
     this.tokenLists = tokenLists;
+    this.normalizeNames = normalizeNames;
   }
 
   /**
@@ -237,7 +260,7 @@ class WriteBack {
       if (record.before !== null) node.raws.before = record.before;
       else delete node.raws.before;
       if (record.kind === DECLARATION) {
-        writeDeclaration(record, nodes, tokenLists);
+        writeDeclaration(record, /** @type {Declaration} */ (node), tokenLists);
         writeDeclarationRaws(record, /** @type {Declaration} */ (node));
       } else if (record.kind === RULE) {
         writeSelector(record, nodes, tokenLists);
@@ -246,6 +269,9 @@ class WriteBack {
       } else if (record.kind === AT_RULE_BLOCK) {
         writeHead(record, /** @type {AtRule} */ (node), tokenLists);
         writeContainerRaws(record, /** @type {AtRule} */ (node));
+        if (this.normalizeNames) {
+          writeAtRuleName(record, /** @type {AtRule} */ (node));
+        }
         if (record.afterName !== null) {
           /** @type {AtRule} */ (node).raws.afterName = record.afterName;
         }
@@ -253,6 +279,9 @@ class WriteBack {
       } else if (record.kind === AT_RULE_STATEMENT) {
         writeHead(record, /** @type {AtRule} */ (node), tokenLists);
         writeStatementRaws(record, /** @type {AtRule} */ (node));
+        if (this.normalizeNames) {
+          writeAtRuleName(record, /** @type {AtRule} */ (node));
+        }
       }
     }
   }
@@ -268,14 +297,15 @@ class WriteBack {
  * @param {BlockRecords} records
  * @param {NodeTable} nodes the node of each entry, from the build; write-back adds the merged rules' nodes
  * @param {TokenLists} tokenLists the run's token lists, which the ids of the rules name
+ * @param {boolean} normalizeNames whether at-rule names are lowercased
  * @return {void}
  */
-export function writeBack(records, nodes, tokenLists) {
+export function writeBack(records, nodes, tokenLists, normalizeNames) {
   if (records.consistencyChecks && nodes.length !== records.builtCount) {
     throw new Error(TABLE_LENGTH);
   }
   assertTemplatesHaveNodes(records, nodes);
-  new WriteBack(records, nodes, tokenLists).run();
+  new WriteBack(records, nodes, tokenLists, normalizeNames).run();
   const rootNode = /** @type {Root} */ (nodeOf(nodes, records.root.index));
   if (records.root.after !== null) rootNode.raws.after = records.root.after;
 }

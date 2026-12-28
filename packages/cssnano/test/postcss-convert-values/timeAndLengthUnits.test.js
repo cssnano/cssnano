@@ -48,7 +48,7 @@ describe('Time conversions', () => {
     'should convert uppercase scientific notation and combinations with metric units',
     processCSS(
       'h1{width:1E2PX;transition-duration:1E3MS;letter-spacing:1E-2PX;height:0E0PX;margin:10E1MM;padding:0E0MM}',
-      'h1{width:75pt;transition-duration:1s;letter-spacing:.01PX;height:0;margin:10cm;padding:0}'
+      'h1{width:75pt;transition-duration:1s;letter-spacing:.01px;height:0;margin:10cm;padding:0}'
     )
   );
 
@@ -147,8 +147,8 @@ describe('Length and viewport units', () => {
   test('should support ch units', passthroughCSS('a{line-height:1.1ch}'));
 
   test(
-    'should support PX units',
-    processCSS('h1{font-size:20PX}', 'h1{font-size:20PX}')
+    'should lowercase PX units',
+    processCSS('h1{font-size:20PX}', 'h1{font-size:20px}')
   );
 
   test(
@@ -262,7 +262,7 @@ describe('Angle units and options', () => {
     'should not convert length units',
     processCSS(
       'h1{transition-duration:500ms; width:calc(192px + 2em); width:+14px; letter-spacing:-0.1VMIN}',
-      'h1{transition-duration:.5s; width:calc(192px + 2em); width:14px; letter-spacing:-.1VMIN}',
+      'h1{transition-duration:.5s; width:calc(192px + 2em); width:14px; letter-spacing:-.1vmin}',
       { length: false }
     )
   );
@@ -271,7 +271,7 @@ describe('Angle units and options', () => {
     'should not convert time units',
     processCSS(
       'h1{transition-duration:500ms; width:calc(192px + 2em); width:+14px; letter-spacing:-0.1VMIN}',
-      'h1{transition-duration:500ms; width:calc(2in + 2em); width:14px; letter-spacing:-.1VMIN}',
+      'h1{transition-duration:500ms; width:calc(2in + 2em); width:14px; letter-spacing:-.1vmin}',
       { time: false }
     )
   );
@@ -280,7 +280,7 @@ describe('Angle units and options', () => {
     'should not convert angle units',
     processCSS(
       'h1{transform: rotate(0.25turn);transform: rotate(0.25TURN)}',
-      'h1{transform: rotate(.25turn);transform: rotate(.25TURN)}',
+      'h1{transform: rotate(.25turn);transform: rotate(.25turn)}',
       { angle: false }
     )
   );
@@ -354,12 +354,15 @@ describe('Angle units and options', () => {
     'should not convert frequency units when frequency option is false',
     processCSS(
       'h1{voice-pitch:1000Hz;voice-pitch:0khz}',
-      'h1{voice-pitch:1e3Hz;voice-pitch:0khz}',
+      'h1{voice-pitch:1e3hz;voice-pitch:0khz}',
       { frequency: false }
     )
   );
 
-  test('should preserve 0Hz unit', passthroughCSS('h1{voice-pitch:0Hz}'));
+  test(
+    'should preserve the unit of 0Hz, lowercased',
+    processCSS('h1{voice-pitch:0Hz}', 'h1{voice-pitch:0hz}')
+  );
 
   test(
     'should convert zero radians to deg',
