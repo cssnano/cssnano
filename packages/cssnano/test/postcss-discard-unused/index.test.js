@@ -46,6 +46,20 @@ test(
 );
 
 test(
+  'keeps a quoted font face used with different Unicode casing in a shorthand',
+  passthroughCSS(
+    '@font-face{font-family:"Café Sans";src:url(a.woff)}a{font:1em CAFÉ Sans}'
+  )
+);
+
+test(
+  'matches a quoted family after multi-character case folding',
+  passthroughCSS(
+    '@font-face{font-family:Straße;src:url(a.woff)}a{font-family:"STRASSE"}'
+  )
+);
+
+test(
   'should recognize ASCII case-insensitive at-rules and descriptors',
   processCSS(
     '@KEYFRAMES fadeIn{0%{opacity:0}to{opacity:1}}@COUNTER-STYLE custom{SYSTEM:extends decimal} @FONT-FACE{FONT-FAMILY:Used;SRC:url(font.woff)}a{ANIMATION:fadeIn 1s;LIST-STYLE:custom;FONT-FAMILY:Used}',
