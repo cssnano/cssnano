@@ -1,18 +1,14 @@
 import cssnanoUtils from '#utils';
 import { isLengthValue, parseDimension } from './lengthGrammar.js';
 import { isFunctionOfType } from './mathType.js';
+import { isColorFunction } from './colorGrammar.js';
 import { splitComponents } from './componentRanges.js';
 import { isColorKeyword } from '../../values/colorKeywords.js';
 
-import {
-  lineStyles,
-  lineWidthKeywords,
-  colorFunctions,
-} from '../../ir/spec.js';
+import { lineStyles, lineWidthKeywords } from '../../ir/spec.js';
 import { isSubstitution } from '../../ir/unresolved.js';
 
-const { TokenType, asciiLowerCase, decoded, isHexColorDigits, skipTrivia } =
-  cssnanoUtils;
+const { asciiLowerCase, isHexColorDigits } = cssnanoUtils;
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {ValueComponent} from './componentRanges.js' */
@@ -62,27 +58,6 @@ function isBorderWidth(text, tokens, start, end) {
   );
 }
 
-/**
- * Only the leading function types the component: `foo(rgb(0 0 0))` and
- * `calc(rgb(0 0 0))` are not colors. Color functions have no prefixed
- * spellings, so the name is compared as written: `-webkit-rgb()` is none.
- *
- * @param {readonly CSSToken[] | undefined} tokens
- * @param {number} start
- * @param {number} end
- * @return {boolean} whether the component opens with a color function
- */
-function callsColorFunction(tokens, start, end) {
-  if (tokens === undefined) return false;
-  const index = skipTrivia(tokens, start, end);
-  const token = tokens[index];
-  return (
-    index < end &&
-    token[0] === TokenType.Function &&
-    colorFunctions.has(asciiLowerCase(decoded(token)))
-  );
-}
-
 /** @type {ComponentClassifier} */
 function isColor(text, tokens, start, end) {
   if (!text) {
@@ -99,7 +74,7 @@ function isColor(text, tokens, start, end) {
     return true;
   }
 
-  return callsColorFunction(tokens, start, end);
+  return isColorFunction(tokens, start, end);
 }
 
 /**

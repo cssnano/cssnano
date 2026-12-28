@@ -91,4 +91,58 @@ describe('isColor', () => {
   test('should reject a vendor-prefixed color function, which no browser parses', () => {
     assert.equal(check('-webkit-rgb(0 0 0)'), false);
   });
+
+  test('should reject text after a color function', () => {
+    assert.equal(check('rgb(1 2 3)foo'), false);
+  });
+
+  test('should reject text after a color function that holds a substitution', () => {
+    assert.equal(check('rgb(var(--a))foo'), false);
+  });
+
+  for (const color of [
+    'rgb()',
+    'rgb(foo)',
+    'rgb(1 2)',
+    'rgb(1,2 3)',
+    'rgb(1 2,3)',
+    'rgb(1,2,3,)',
+    'rgb(1 2 3 4)',
+    'rgb(1 2 3/)',
+    'rgb(1,2,3/.5)',
+    'rgb(none,2,3)',
+    'rgb(1px 2 3)',
+    'rgb(90deg 2 3)',
+    'rgb(calc(1px) 2 3)',
+    'hwb(1,2%,3%)',
+    'lab(foo)',
+    'color(foo)',
+    'color(1 2 3)',
+    'rgb(from red r g b)',
+    'color-mix(in srgb,red,blue)',
+    'light-dark(red,blue)',
+  ]) {
+    test(`should reject ${color}, whose syntax it does not recognize`, () => {
+      assert.equal(check(color), false);
+    });
+  }
+
+  for (const color of [
+    'rgb(1,2,3,.5)',
+    'rgb(1 2 3/50%)',
+    'rgb(1%2%3%)',
+    'rgb(1/**/2 3)',
+    'rgb(none 2 3)',
+    'hsl(90deg 1% 2%)',
+    'oklch(50% .1 1turn/none)',
+    'rgb(calc(1) 2 3)',
+    'rgb(1 2 calc((1 + 2) * 3))',
+    'rgb(var(--a))',
+    'rgb(foo(var(--a)))',
+    'color(display-p3 1 0 0)',
+  ]) {
+    test(`should accept ${color}`, () => {
+      assert.equal(check(color), true);
+    });
+  }
 });

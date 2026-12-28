@@ -32,6 +32,14 @@ export declare const mathFunctionNames: Set<string>;
  */
 export declare function mathType(tokens: readonly CSSToken[], start: number, end: number): MathType | undefined;
 /**
+ * @param {readonly CSSToken[]} tokens
+ * @param {number} start
+ * @param {number} end
+ * @return {boolean} whether the range is one function whose closing
+ * parenthesis is its last token
+ */
+export declare function isOneFunction(tokens: readonly CSSToken[], start: number, end: number): boolean;
+/**
  * Whether a component that opens with a substitution or math function can be
  * a value of one of the given types. A browser ignores a declaration whose
  * math function types as anything else, such as `calc(10%)` for a width, and

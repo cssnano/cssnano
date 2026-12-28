@@ -110,3 +110,32 @@ describe('empty four-sided border values', () => {
     passthroughCSS('a{border-color:red;border-color:}')
   );
 });
+
+/* A browser ignores the longhand, but would drop a whole shorthand holding it. */
+test(
+  'should not merge a color function with text after it',
+  passthroughCSS('a{border-color:red;border-top-color:rgb(1 2 3)foo}')
+);
+
+test(
+  'should not merge a color function with arguments a browser rejects',
+  passthroughCSS('a{border-color:red;border-top-color:rgb(foo)}')
+);
+
+test(
+  'should not let an invalid color function override a valid color',
+  passthroughCSS('a{border-top-color:red;border-top-color:rgb(foo)}')
+);
+
+test(
+  'should not merge an outline whose color a browser rejects',
+  passthroughCSS(
+    'a{outline-width:1px;outline-style:solid;outline-color:rgb(foo)}'
+  )
+);
+
+/* Older browsers ignore the relative color and use the earlier one. */
+test(
+  'should keep the color before a relative color',
+  passthroughCSS('a{border-top-color:red;border-top-color:rgb(from red r g b)}')
+);

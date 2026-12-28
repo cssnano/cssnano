@@ -338,7 +338,7 @@ export function mathType(tokens, start, end) {
  * @return {boolean} whether the range is one function whose closing
  * parenthesis is its last token
  */
-function isOneFunction(tokens, start, end) {
+export function isOneFunction(tokens, start, end) {
   if (end - start < 2 || tokens[start][0] !== TokenType.Function) return false;
   let depth = 0;
   for (let index = start; index < end; index++) {

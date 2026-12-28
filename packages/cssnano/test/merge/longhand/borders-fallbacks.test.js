@@ -184,10 +184,9 @@ describe('border-color', () => {
   );
 
   test(
-    'should merge borders whose colour is mixed',
-    processCSS(
-      'h1{border-top:solid color-mix(in srgb,red,blue);border-right:solid color-mix(in srgb,red,blue);border-bottom:solid color-mix(in srgb,red,blue);border-left:solid color-mix(in srgb,red,blue)}',
-      'h1{border-color:color-mix(in srgb,red,blue);border-style:solid;border-width:medium}'
+    'should not merge a color-mix() border, whose arguments are not checked',
+    passthroughCSS(
+      'h1{border-top:solid color-mix(in srgb,red,blue);border-right:solid color-mix(in srgb,red,blue);border-bottom:solid color-mix(in srgb,red,blue);border-left:solid color-mix(in srgb,red,blue)}'
     )
   );
 
@@ -197,10 +196,9 @@ describe('border-color', () => {
   );
 
   test(
-    'should merge borders whose colour depends on the colour scheme',
-    processCSS(
-      'h1{border-top:solid light-dark(white,black);border-right:solid light-dark(white,black);border-bottom:solid light-dark(white,black);border-left:solid light-dark(white,black)}',
-      'h1{border-color:light-dark(white,black);border-style:solid;border-width:medium}'
+    'should not merge a light-dark() border, whose arguments are not checked',
+    passthroughCSS(
+      'h1{border-top:solid light-dark(white,black);border-right:solid light-dark(white,black);border-bottom:solid light-dark(white,black);border-left:solid light-dark(white,black)}'
     )
   );
 
