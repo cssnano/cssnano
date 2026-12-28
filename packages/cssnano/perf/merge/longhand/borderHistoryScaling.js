@@ -37,26 +37,31 @@ const newerUnits = [
   'rex',
 ];
 
+const smallSize = 2000;
+
 /**
- * Each `border-width` takes a trio of units IE 11 lacks, so the shorthand is a
+ * Each `border-width` takes four units IE 11 lacks, so the shorthand is a
  * fallback for the later ones. It touches all four width cells, so each cell's
  * history grows with the declarations.
  *
- * @param {number} size
+ * Every declaration must survive: an overridden one marks the block as edited,
+ * and the second longhand pass would run at only one of the two timed sizes.
+ *
+ * @param {number} size at most the number of four-unit combinations
  * @return {string} a rule with `size` border-width declarations
  */
 function borderWidthRule(size) {
   const values = [];
-  for (let n = 1; values.length < size; n++) {
-    for (let a = 0; a < newerUnits.length && values.length < size; a++) {
-      for (let b = a + 1; b < newerUnits.length && values.length < size; b++) {
+  for (let a = 0; a < newerUnits.length && values.length < size; a++) {
+    for (let b = a + 1; b < newerUnits.length && values.length < size; b++) {
+      for (let c = b + 1; c < newerUnits.length && values.length < size; c++) {
         for (
-          let c = b + 1;
-          c < newerUnits.length && values.length < size;
-          c++
+          let d = c + 1;
+          d < newerUnits.length && values.length < size;
+          d++
         ) {
           values.push(
-            `border-width:${n}${newerUnits[a]} ${n}${newerUnits[b]} ${n}${newerUnits[c]}`
+            `border-width:1${newerUnits[a]} 1${newerUnits[b]} 1${newerUnits[c]} 1${newerUnits[d]}`
           );
         }
       }
@@ -74,7 +79,7 @@ function timeRun(size) {
 }
 
 test('border width fallbacks in every cell all survive the merge', async () => {
-  const size = 2000;
+  const size = 4 * smallSize;
   const plugin = onlyTransform(['mergeLonghand'])(withTargets('ie 11'));
   const result = await postcss([plugin]).process(borderWidthRule(size), {
     from: undefined,
@@ -83,5 +88,5 @@ test('border width fallbacks in every cell all survive the merge', async () => {
 });
 
 test('border width fallbacks in every cell take linear time as their history accumulates', () => {
-  assertLinearTime(timeRun, 2000);
+  assertLinearTime(timeRun, smallSize);
 });

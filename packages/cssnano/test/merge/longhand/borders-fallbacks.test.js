@@ -298,3 +298,12 @@ test(
     'a{border:2px dotted red;border-style:dotted;border-color:lab(50% 10 10)}'
   )
 );
+
+// The earlier declarations are already fallbacks in some of the cells the
+// rgba() colour sets, but `border-color:blue` still has to be checked.
+test(
+  'should keep a border-color fallback whose cells hold other fallbacks',
+  passthroughCSS(
+    'a{border:1px solid red;border-color:blue;border-top-width:2px;border-width:5dvh;border-color:rgba(0,0,0,.5)}'
+  )
+);

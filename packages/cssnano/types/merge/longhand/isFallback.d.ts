@@ -24,6 +24,13 @@ declare function mergeBlockingSupport(declaration: DeclarationItem, features: Re
  * A later declaration requiring new support is assumed to enhance an earlier
  * one. Dropping the earlier changes rendering.
  *
+ * @param {ReadonlySet<string>} needed the later declaration's support
+ * @param {ReadonlySet<string>} available the earlier declaration's support
+ * @param {ReadonlySet<string>} features the features every target supports
+ * @return {boolean} whether some target may apply only the earlier declaration
+ */
+declare function needsNewSupport(needed: ReadonlySet<string>, available: ReadonlySet<string>, features: ReadonlySet<string>): boolean;
+/**
  * @param {DeclarationItem} earlier
  * @param {DeclarationItem} later
  * @param {ReadonlySet<string>} features the features every target supports
@@ -40,5 +47,5 @@ declare function isFallback(earlier: DeclarationItem, later: DeclarationItem, fe
  * @return {boolean}
  */
 declare function strandsFallback(earlier: DeclarationItem, later: DeclarationItem, features: ReadonlySet<string>): boolean;
-export { requiredSupport, mergeBlockingSupport, needsUnmetSupport, isFallback, strandsFallback, };
+export { requiredSupport, mergeBlockingSupport, needsUnmetSupport, needsNewSupport, isFallback, strandsFallback, };
 //# sourceMappingURL=isFallback.d.ts.map
