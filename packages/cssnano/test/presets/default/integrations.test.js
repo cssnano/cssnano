@@ -356,4 +356,12 @@ describe('Zero percentages kept through merging', () => {
     'keeps height:0% and height:0 in separate rules, since they can lay out differently',
     withModern.passthroughCSS('a{height:0%}b{height:0}')
   );
+
+  test(
+    'keeps the space in `0 %` after a later stage, since `0%` would make an invalid position valid',
+    withDefaults.processCSS(
+      'a{background-position:left%}',
+      'a{background-position:0 %}'
+    )
+  );
 });

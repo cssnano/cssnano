@@ -60,8 +60,8 @@ test('ValueBuffer.replaceRanges makes text reflect the replacement', () => {
 
 test('ValueBuffer.replaceRanges removes tokens when given no replacement', () => {
   const buffer = new ValueBuffer('a b');
-  buffer.replaceRanges([{ start: 1, end: 2, tokens: [] }]);
-  assert.equal(buffer.text(), 'ab');
+  buffer.replaceRanges([{ start: 0, end: 2, tokens: [] }]);
+  assert.equal(buffer.text(), 'b');
 });
 
 test('ValueBuffer.replaceRanges applies edits given from last to first', () => {
@@ -101,7 +101,7 @@ test('ValueBuffer.text keeps the text of several edits in their source order', (
   const buffer = new ValueBuffer('a b');
   buffer.replaceRanges([{ start: 1, end: 2, tokens: [ident('y')] }]);
   buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('z')] }]);
-  assert.equal(buffer.text(), 'zyb');
+  assert.equal(buffer.text(), 'z y b');
 });
 
 test('ValueBuffer.isEdited is false until an edit', () => {
@@ -205,7 +205,7 @@ test('ValueBuffer.replaceRanges puts insertions at one index before a replacemen
     { start: 2, end: 2, tokens: [ident('c')] },
     { start: 2, end: 3, tokens: [ident('d')] },
   ]);
-  assert.equal(buffer.text(), 'a cd');
+  assert.equal(buffer.text(), 'a c d');
 });
 
 test('ValueBuffer.isTokenized is false until a reader asks for the tokens', () => {
@@ -216,4 +216,22 @@ test('ValueBuffer.isTokenized is true once the tokens are read', () => {
   const buffer = new ValueBuffer('a b');
   buffer.tokens();
   assert.equal(buffer.isTokenized(), true);
+});
+
+test("ValueBuffer.replaceAll leaves the buffer unedited when given the buffer's own list", () => {
+  const buffer = new ValueBuffer('a b');
+  buffer.replaceAll(buffer.tokens());
+  assert.equal(buffer.isEdited(), false);
+});
+
+test('ValueBuffer.replaceRanges keeps a replacement apart from the token before it', () => {
+  const buffer = new ValueBuffer('a#b');
+  buffer.replaceRanges([{ start: 1, end: 2, tokens: [ident('c')] }]);
+  assert.equal(buffer.text(), 'a c');
+});
+
+test('ValueBuffer.replaceRanges keeps a replacement apart from the token after it', () => {
+  const buffer = new ValueBuffer('#a(');
+  buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('c')] }]);
+  assert.equal(buffer.text(), 'c (');
 });

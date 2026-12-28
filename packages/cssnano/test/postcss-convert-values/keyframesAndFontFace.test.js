@@ -127,7 +127,7 @@ describe('Animations and font-face', () => {
 
   test(
     'convert-values keeps the number in a `u+` value outside `unicode-range`',
-    processCSS('h1{margin:u+1.0e2}', 'h1{margin:u+100}')
+    processCSS('h1{margin:u+1.0e2}', 'h1{margin:u 100}')
   );
 
   test(

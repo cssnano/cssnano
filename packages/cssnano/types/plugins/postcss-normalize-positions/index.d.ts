@@ -11,11 +11,6 @@ export type PositionTerm = {
     end: number;
     side: Side | undefined;
 };
-export type Edit = {
-    start: number;
-    end: number;
-    replacement: CSSToken[];
-};
 /** @satisfies {StageEntry} */
 declare const normalizePositions: {
     create: () => Stage;

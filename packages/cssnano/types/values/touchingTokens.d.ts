@@ -1,16 +1,18 @@
 import type { CSSToken } from '@csstools/css-tokenizer';
 /**
- * Whether a name that replaces a token needs a space before it.
+ * Whether two tokens written together read back differently. A lone `\` is not
+ * covered: a space cannot keep it apart.
  *
- * @param {CSSToken | undefined} previous the token the name would touch
+ * @param {CSSToken} left
+ * @param {CSSToken} right
  * @return {boolean}
  */
-export declare function joinsNameAfter(previous: CSSToken | undefined): boolean;
+export declare function tokensJoin(left: CSSToken, right: CSSToken): boolean;
 /**
- * Whether a name that replaces a token needs a space after it.
+ * Whether a token ends in a hex escape that would take in a following space.
  *
- * @param {CSSToken | undefined} next the token the name would touch
+ * @param {CSSToken} token
  * @return {boolean}
  */
-export declare function joinsNameBefore(next: CSSToken | undefined): boolean;
+export declare function endsInHexEscape(token: CSSToken): boolean;
 //# sourceMappingURL=touchingTokens.d.ts.map

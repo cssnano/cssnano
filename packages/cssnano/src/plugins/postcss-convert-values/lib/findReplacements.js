@@ -5,11 +5,10 @@ import convert, {
   roundToPrecision,
   spelledLength,
 } from './convert.js';
-import { keepJoiningSign } from './keepJoiningSign.js';
-import { unitlessJoinsNext } from './unitlessJoinsNext.js';
 import { numericSource } from './numericSource.js';
 import { FrameStack } from './frameStack.js';
 import { numeric as numericToken } from '../../../values/tokenConstructors.js';
+import { tokensJoin } from '../../../values/touchingTokens.js';
 
 const { TokenType, asciiLowerCase, lengthUnits } = cssnanoUtils;
 
@@ -201,6 +200,21 @@ function processNumericToken(source, isLineHeight, frames, opts, flags) {
 }
 
 /**
+ * Whether the token before a number is a `+` or `-` that would join it.
+ *
+ * @param {CSSToken | undefined} previous
+ * @param {CSSToken} number
+ * @return {boolean}
+ */
+function isJoiningSign(previous, number) {
+  return (
+    previous?.[0] === TokenType.Delim &&
+    (previous[1] === '+' || previous[1] === '-') &&
+    tokensJoin(previous, number)
+  );
+}
+
+/**
  * The edits that shorten the numbers of a value, each replacing the tokens of
  * one number, sign included, with one token. Edits come in ascending order,
  * ready for ValueBuffer.replaceRanges.
@@ -250,7 +264,6 @@ export function findReplacements(input, flags, opts) {
       continue;
     }
 
-    const previous = input[index - 1];
     const first = index;
     const source = numericSource(input, index);
     if (!source) continue;
@@ -263,12 +276,15 @@ export function findReplacements(input, flags, opts) {
       opts,
       flags
     );
-    if (spelling && !unitlessJoinsNext(spelling, input[source.index + 1])) {
-      const joined = keepJoiningSign(spelling, source, previous);
+    if (!spelling) continue;
+    const replacement = numericToken(spelling.representation, spelling.unit);
+    // The space that kept a sign apart would make it an operator in a math
+    // function, so the number stays as written.
+    if (!isJoiningSign(input[first - 1], replacement)) {
       edits.push({
         start: first,
         end: source.index + 1,
-        tokens: [numericToken(joined.representation, joined.unit)],
+        tokens: [replacement],
       });
     }
   }

@@ -12,7 +12,7 @@ const {
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {Reducer, Stage, StageEntry} from '../../run/host.js' */
-/** @import {ValueBuffer} from '../../values/valueBuffer.js' */
+/** @import {TokenEdit, ValueBuffer} from '../../values/valueBuffer.js' */
 /** @typedef {NonNullable<ReturnType<ValueBuffer['structure']>>} Structure */
 
 /**
@@ -39,11 +39,6 @@ const propFilterRegex =
  * function, as indexes into the token list with `end` exclusive. `side` is set
  * only for a side keyword.
  * @typedef {{start: number, end: number, side: Side | undefined}} PositionTerm
- */
-
-/**
- * The tokens that replace the span from `start` up to `end`, exclusive.
- * @typedef {{start: number, end: number, replacement: CSSToken[]}} Edit
  */
 
 /** @param {CSSToken} token */ const lowerName = (token) =>
@@ -131,12 +126,12 @@ const oneValue = (tokens, term) =>
     : tokens.slice(term.start, term.end);
 
 /**
- * @param {readonly CSSToken[]} tokens
+ * @param {readonly CSSToken[]} input
  * @param {PositionTerm} first
  * @param {PositionTerm} second
- * @return {Edit | undefined}
+ * @return {TokenEdit | undefined}
  */
-function twoValueReplacement(tokens, first, second) {
+function twoValueReplacement(input, first, second) {
   /* A one-value position implies center on the other axis, so `X center`
    * becomes `X`. The tokens after the second term, such as the space before a
    * `/`, stay as they are. */
@@ -144,7 +139,7 @@ function twoValueReplacement(tokens, first, second) {
     return {
       start: first.start,
       end: second.end,
-      replacement: oneValue(tokens, first),
+      tokens: oneValue(input, first),
     };
   /* `center` beside a side keyword is the same implied default: `center top`
    * becomes `top` and `center left` becomes `0`. */
@@ -152,7 +147,7 @@ function twoValueReplacement(tokens, first, second) {
     return {
       start: first.start,
       end: second.end,
-      replacement: oneValue(tokens, second),
+      tokens: oneValue(input, second),
     };
   /* Two side keywords on different axes become offsets in x-then-y order. */
   if (first.side && second.side && first.side.axis !== second.side.axis) {
@@ -163,33 +158,28 @@ function twoValueReplacement(tokens, first, second) {
     return {
       start: first.start,
       end: second.end,
-      replacement: [
-        x.offset(),
-        ...tokens.slice(first.end, second.start),
-        y.offset(),
-      ],
+      tokens: [x.offset(), ...input.slice(first.end, second.start), y.offset()],
     };
   }
   return undefined;
 }
 
 /**
- * @param {readonly CSSToken[]} tokens
+ * @param {readonly CSSToken[]} input
  * @param {PositionTerm[]} terms
- * @return {Edit | undefined}
+ * @return {TokenEdit | undefined}
  */
-function positionReplacement(tokens, terms) {
+function positionReplacement(input, terms) {
   if (terms.length === 1) {
     const [term] = terms;
     if (!term.side || term.side.axis === 'y') return undefined;
     return {
       start: term.start,
       end: term.end,
-      replacement: [term.side.offset()],
+      tokens: [term.side.offset()],
     };
   }
-  if (terms.length === 2)
-    return twoValueReplacement(tokens, terms[0], terms[1]);
+  if (terms.length === 2) return twoValueReplacement(input, terms[0], terms[1]);
   /* Three- and four-value positions have no shorter equivalent here. */
   return undefined;
 }
@@ -201,20 +191,12 @@ const reduce = (buffer) => {
   const structure = buffer.structure();
   if (!structure) return;
   const { tokens } = structure;
-  /** @type {CSSToken[]} */ const output = [];
-  let copied = 0;
-  let changed = false;
+  /** @type {TokenEdit[]} */ const edits = [];
   for (const terms of positionLayers(structure)) {
     const edit = positionReplacement(tokens, terms);
-    if (!edit) continue;
-    for (; copied < edit.start; copied++) output.push(tokens[copied]);
-    output.push(...edit.replacement);
-    copied = edit.end;
-    changed = true;
+    if (edit) edits.push(edit);
   }
-  if (!changed) return;
-  for (; copied < tokens.length; copied++) output.push(tokens[copied]);
-  buffer.replaceAll(output);
+  buffer.replaceRanges(edits);
 };
 
 /**

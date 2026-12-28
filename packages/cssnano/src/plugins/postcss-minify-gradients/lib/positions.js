@@ -1,6 +1,7 @@
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 import cssnanoUtils from '#utils';
 import { integer } from '../../../values/tokenConstructors.js';
+import { spliceRanges } from '../../../values/spliceRanges.js';
 
 const { asciiLowerCase, lengthUnits, numeric } = cssnanoUtils;
 
@@ -77,19 +78,12 @@ function zeroEdit(index) {
  */
 export function applyTokenEdits(input, edits) {
   const ordered = edits.toSorted((a, b) => a.start - b.start);
-  /** @type {CSSToken[]} */
-  const output = [];
-  let cursor = 0;
   let replacementEnd = -1;
   for (const edit of ordered) {
     if (edit.start < replacementEnd) return input;
     replacementEnd = edit.end;
-    for (; cursor < edit.start; cursor++) output.push(input[cursor]);
-    for (const token of edit.tokens) output.push(token);
-    cursor = edit.end;
   }
-  for (; cursor < input.length; cursor++) output.push(input[cursor]);
-  return output;
+  return spliceRanges(input, ordered);
 }
 
 /**

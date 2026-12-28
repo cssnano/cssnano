@@ -74,3 +74,8 @@ describe('Colors that touch the token before them', () => {
     processCSS('a{background:50%#f00}', 'a{background:50%red}')
   );
 });
+
+test(
+  'should keep a space before a name that replaces a hash after a `-`, as `-red` is one ident',
+  processCSS('a{color:-#f00}', 'a{color:- red}')
+);

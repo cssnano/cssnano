@@ -6,7 +6,7 @@ const { TokenType, asciiLowerCase, decoded } = cssnanoUtils;
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {Reducer, Stage, StageEntry} from '../../run/host.js' */
-/** @typedef {{start: number, end: number, keyword: string}} KeywordPair */
+/** @import {TokenEdit} from '../../values/valueBuffer.js' */
 
 const repeatPropertyRegex =
   /^(?:[bB][aA][cC][kK][gG][rR][oO][uU][nN][dD](?:-[rR][eE][pP][eE][aA][tT])?|(?:-[A-Za-z0-9_]+-)?[mM][aA][sS][kK]-[rR][eE][pP][eE][aA][tT])$/v;
@@ -96,7 +96,7 @@ function isInsignificantGap(input, first, second) {
  * significant between them.
  * @param {readonly CSSToken[]} input
  * @param {number[]} terms indexes of the layer's keywords
- * @return {KeywordPair | undefined}
+ * @return {TokenEdit | undefined}
  */
 function repeatReplacement(input, terms) {
   if (terms.length !== 2) return undefined;
@@ -107,26 +107,9 @@ function repeatReplacement(input, terms) {
       .map(asciiLowerCase)
       .toString()
   );
-  return keyword ? { start: first, end: second + 1, keyword } : undefined;
-}
-
-/**
- * The tokens of the value with each replaced pair turned into one keyword. The
- * pairs are ascending and do not overlap, so one forward pass builds the list.
- * @param {readonly CSSToken[]} input
- * @param {KeywordPair[]} pairs
- * @return {CSSToken[]}
- */
-function joinKeywordPairs(input, pairs) {
-  /** @type {CSSToken[]} */ const output = [];
-  let cursor = 0;
-  for (const { start, end, keyword } of pairs) {
-    for (; cursor < start; cursor++) output.push(input[cursor]);
-    output.push(ident(keyword));
-    cursor = end;
-  }
-  for (; cursor < input.length; cursor++) output.push(input[cursor]);
-  return output;
+  return keyword
+    ? { start: first, end: second + 1, tokens: [ident(keyword)] }
+    : undefined;
 }
 
 /** @type {Reducer} */
@@ -134,16 +117,14 @@ const reduce = (buffer) => {
   const input = buffer.tokens();
   // Two tokens cannot hold two keywords.
   if (input.length === 2) return;
-  /** @type {KeywordPair[]} */
-  const pairs = [];
+  /** @type {TokenEdit[]} */
+  const edits = [];
   for (const { candidates, stopped } of repeatLayers(input)) {
     if (stopped) continue;
-    const pair = repeatReplacement(input, candidates);
-    if (pair) pairs.push(pair);
+    const edit = repeatReplacement(input, candidates);
+    if (edit) edits.push(edit);
   }
-  if (pairs.length > 0) {
-    buffer.replaceAll(joinKeywordPairs(input, pairs));
-  }
+  buffer.replaceRanges(edits);
 };
 
 /**

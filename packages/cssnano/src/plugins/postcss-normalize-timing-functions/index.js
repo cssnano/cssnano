@@ -1,8 +1,7 @@
 import { NumberType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
 import { func, ident } from '../../values/tokenConstructors.js';
-import { closeParen, whitespace } from '../../values/punctuationTokens.js';
-import { joinsNameBefore } from '../../values/touchingTokens.js';
+import { closeParen } from '../../values/punctuationTokens.js';
 
 const { TokenType, asciiLowerCase, decoded, isTrivia } = cssnanoUtils;
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -95,13 +94,6 @@ const reduce = (buffer) => {
     if (end === undefined) continue;
     const replacement = reduceFunction(input, structure, index, end);
     if (!replacement) continue;
-    // A keyword lacks the parenthesis that kept the function apart from what
-    // follows it.
-    if (
-      replacement[0][0] === TokenType.Ident &&
-      joinsNameBefore(input[end + 1])
-    )
-      replacement.push(whitespace());
     edits.push({ start: index, end: end + 1, tokens: replacement });
   }
   buffer.replaceRanges(edits);

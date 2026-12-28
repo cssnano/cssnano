@@ -27,3 +27,48 @@ test('spliceRanges does not change the list it reads', () => {
   spliceRanges(list, [{ start: 0, end: 1, tokens: [] }]);
   assert.deepEqual(list, before);
 });
+
+/** @param {string} css @param {[number, number, string][]} ranges */
+function spliced(css, ranges) {
+  const edits = ranges.map(([start, end, text]) => ({
+    start,
+    end,
+    tokens: tokens(text),
+  }));
+  return tokensText(spliceRanges(tokens(css), edits));
+}
+
+test('spliceRanges puts a space before an edit that would join the token before it', () => {
+  assert.equal(spliced('a#f00', [[1, 2, 'red']]), 'a red');
+});
+
+test('spliceRanges puts a space after an edit that would join the token after it', () => {
+  assert.equal(spliced('#f00(', [[0, 1, 'red']]), 'red (');
+});
+
+test('spliceRanges puts a space across a deletion whose sides would join', () => {
+  assert.equal(spliced('a/**/b', [[1, 2, '']]), 'a b');
+});
+
+test('spliceRanges puts a space between two neighbouring edits that would join', () => {
+  const css = '5%-5%';
+  assert.equal(
+    spliced(css, [
+      [0, 1, '0'],
+      [1, 2, '0'],
+    ]),
+    '0 0'
+  );
+});
+
+test('spliceRanges adds no space where an edit leaves tokens apart', () => {
+  assert.equal(spliced('a(#f00)', [[1, 2, 'red']]), 'a(red)');
+});
+
+test('spliceRanges ends a hex escape before the space, as the escape would take in a single one', () => {
+  assert.equal(spliced('\\9#f00', [[1, 2, 'red']]), '\\9  red');
+});
+
+test('spliceRanges adds one space after a `\\` that is itself escaped', () => {
+  assert.equal(spliced('a\\\\9#f00', [[1, 2, 'red']]), 'a\\\\9 red');
+});
