@@ -69,6 +69,19 @@ function mergeBlockingSupport(declaration, features) {
  * A later declaration requiring new support is assumed to enhance an earlier
  * one. Dropping the earlier changes rendering.
  *
+ * @param {ReadonlySet<string>} needed the later declaration's support
+ * @param {ReadonlySet<string>} available the earlier declaration's support
+ * @param {ReadonlySet<string>} features the features every target supports
+ * @return {boolean} whether some target may apply only the earlier declaration
+ */
+function needsNewSupport(needed, available, features) {
+  for (const feature of needed) {
+    if (!available.has(feature) && !features.has(feature)) return true;
+  }
+  return false;
+}
+
+/**
  * @param {DeclarationItem} earlier
  * @param {DeclarationItem} later
  * @param {ReadonlySet<string>} features the features every target supports
@@ -76,12 +89,11 @@ function mergeBlockingSupport(declaration, features) {
  */
 function isFallback(earlier, later, features) {
   const needed = requiredSupport(later);
-  if (needed.size === 0) return false;
-  const available = requiredSupport(earlier);
-  for (const feature of needed) {
-    if (!available.has(feature) && !features.has(feature)) return true;
-  }
-  return false;
+  // Most values need nothing, which leaves the earlier one unread.
+  return (
+    needed.size > 0 &&
+    needsNewSupport(needed, requiredSupport(earlier), features)
+  );
 }
 
 /**
@@ -107,6 +119,7 @@ export {
   requiredSupport,
   mergeBlockingSupport,
   needsUnmetSupport,
+  needsNewSupport,
   isFallback,
   strandsFallback,
 };

@@ -1,6 +1,6 @@
 import cssnanoUtils from '#utils';
 import { hasHack } from '#stylehacks';
-import { isFallback } from '../isFallback.js';
+import { isFallback, needsNewSupport, requiredSupport } from '../isFallback.js';
 import { RUN_END } from '../blockDeclarations.js';
 import { isAll } from './importanceLanes.js';
 import {
@@ -168,8 +168,10 @@ class OverrideFrontier {
     if (!Array.isArray(bucket)) {
       return !isFallback(node, this.#list.at(bucket), this.#features);
     }
+    const available = requiredSupport(node);
     for (const later of bucket) {
-      if (!isFallback(node, this.#list.at(later), this.#features)) return true;
+      const needed = requiredSupport(this.#list.at(later));
+      if (!needsNewSupport(needed, available, this.#features)) return true;
     }
     return false;
   }

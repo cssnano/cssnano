@@ -136,6 +136,8 @@ function isDeclarationFallback(list, prev, d, features) {
 function updateCell(list, idx, d, value, part, isBarrier, state, features) {
   const history = state.cellHistory[idx];
   for (const prev of history) {
+    // A known fallback stays one, so it needs no second check.
+    if (state.fallbacks.has(prev)) continue;
     if (isDeclarationFallback(list, prev, d, features))
       state.fallbacks.add(prev);
   }

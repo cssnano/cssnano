@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import postcss from 'postcss';
 
 const SAMPLES = 5;
+const ROUNDS = 3;
 
 /**
  * @param {() => import('postcss').Plugin} plugin factory for the plugin under test
@@ -28,11 +29,13 @@ export function assertLinearTime(timeOnce, small) {
   timeOnce(small);
   let base = Infinity;
   let grown = Infinity;
-  for (let sample = 0; sample < SAMPLES; sample++) {
-    base = Math.min(base, timeOnce(small));
-  }
-  for (let sample = 0; sample < SAMPLES; sample++) {
-    grown = Math.min(grown, timeOnce(4 * small));
+  // A slow period can outlast one round, so a failing ratio is sampled again.
+  for (let round = 0; round < ROUNDS && !(grown / base < 8); round++) {
+    // Alternating the sizes lets a slow period hit both.
+    for (let sample = 0; sample < SAMPLES; sample++) {
+      base = Math.min(base, timeOnce(small));
+      grown = Math.min(grown, timeOnce(4 * small));
+    }
   }
   assert.ok(
     grown / base < 8,

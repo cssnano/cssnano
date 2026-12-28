@@ -192,3 +192,23 @@ test('discardOverriddenInList keeps a cross-property rule from reaching across a
     'a{margin-top:1px;all:unset;margin:2px}'
   );
 });
+
+test('discardOverriddenInList drops a declaration that is a fallback for one later duplicate but not the next', () => {
+  assert.equal(
+    discard(
+      'a{margin-top:1px;margin-top:2px;margin-top:5dvh}',
+      new Set(['margin-top'])
+    ),
+    'a{margin-top:2px;margin-top:5dvh}'
+  );
+});
+
+test('discardOverriddenInList drops a declaration that needs all the support a later duplicate needs', () => {
+  assert.equal(
+    discard(
+      'a{margin-top:calc(1dvh + 1svh);margin-top:1dvh;margin-top:calc(2dvh + 2svh)}',
+      new Set(['margin-top'])
+    ),
+    'a{margin-top:1dvh;margin-top:calc(2dvh + 2svh)}'
+  );
+});
