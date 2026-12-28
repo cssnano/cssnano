@@ -24,9 +24,8 @@ const { asciiLowerCase, isSubstitutionToken } = cssnanoUtils;
  */
 
 /**
- * Font family names match without case across Unicode, unlike CSS keywords.
- * Lowercase first so capital sharp S also expands to SS on uppercasing.
- * Extra matches (such as dotless i and I) only retain an unused face.
+ * Approximates Unicode default caseless matching, without normalization, as
+ * CSS Fonts 4 §5.1 requires. Uppercasing last expands sharp S to SS.
  *
  * @param {string} name
  * @return {string}
