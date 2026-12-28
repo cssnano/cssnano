@@ -1,6 +1,7 @@
 import cssnanoUtils from '#utils';
 import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { comma, whitespace } from '../../../values/punctuationTokens.js';
+import { endsInHexEscape, withSpace } from '../../../values/touchingTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 
@@ -192,7 +193,13 @@ function joinTokens(groups, separator) {
   /** @type {CSSToken[]} */
   const joined = [];
   for (let index = 0; index < groups.length; index++) {
-    if (index > 0) joined.push(separator);
+    if (index > 0) {
+      const last = joined[joined.length - 1];
+      if (separator[0] === TokenType.Whitespace && endsInHexEscape(last)) {
+        joined[joined.length - 1] = withSpace(last);
+      }
+      joined.push(separator);
+    }
     for (const token of groups[index]) joined.push(token);
   }
   return joined;

@@ -70,6 +70,8 @@ const values = [
   '1px \\9',
   '0.50px#fff',
   'U+0000-00FF,U+0100-01FF',
+  'wrap ro\\77',
+  'red solid 1p\\78',
 ];
 
 const properties = [
@@ -81,10 +83,12 @@ const properties = [
   'box-shadow',
   'content',
   'display',
+  'flex-flow',
   'font',
   'font-family',
   'margin',
   'min-width',
+  'outline',
   'transform',
   'transition',
   'unicode-range',

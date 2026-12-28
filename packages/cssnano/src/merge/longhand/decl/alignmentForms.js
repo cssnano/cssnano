@@ -5,6 +5,7 @@ import isCustomProp from '../isCustomProp.js';
 import { splitValue } from '../valueComponents.js';
 import { withoutVendorPrefix } from '../../../ir/vendorPrefix.js';
 import { decodedPropertyName } from './importanceLanes.js';
+import { componentPairText } from '../writeComponents.js';
 import shorthandData from '../data/shorthandIdentities.json' with { type: 'json' };
 
 const { asciiLowerCase, trimCSSWhitespace } = cssnanoUtils;
@@ -245,7 +246,7 @@ export function normalizeAlignment(family, [val0, val1]) {
   if (v0 === v1 && (family.symmetricForms.has(v0) || cssWideKeywords.has(v0))) {
     return val0;
   }
-  return `${val0} ${val1}`;
+  return componentPairText(val0, val1);
 }
 
 /**

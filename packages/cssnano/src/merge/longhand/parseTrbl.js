@@ -1,5 +1,3 @@
-import { splitSpace } from '../../values/splitTopLevel.js';
-
 /**
  * Spreads the one to four values of a top/right/bottom/left shorthand over the
  * four sides: a missing right repeats top, bottom repeats top, left repeats
@@ -29,6 +27,5 @@ export function fourSideCount(sides) {
   return sides[0] === sides[1] ? 1 : 2;
 }
 
-/** @param {string | string[]} v */
-export default (v) =>
-  expandFourSides(typeof v === 'string' ? splitSpace(v) : v);
+/** @param {string[]} v */
+export default (v) => expandFourSides(v);

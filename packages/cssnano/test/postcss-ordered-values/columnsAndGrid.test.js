@@ -261,3 +261,11 @@ describe('Split grid lines', () => {
     passthroughCSS('a{grid-column:2 span foo;grid-row:foo span 2}')
   );
 });
+
+test(
+  'should space grid lines after a hex escape, and add nothing before a slash',
+  processCSS(
+    'a{grid-row:2 spa\\6e/3 spa\\6e}',
+    'a{grid-row:spa\\6e  2/spa\\6e  3}'
+  )
+);

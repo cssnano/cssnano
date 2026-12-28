@@ -2,6 +2,7 @@ import cssnanoUtils from '#utils';
 import { isCssWideKeyword } from '../isCssWideKeyword.js';
 import { isUnresolved } from '../../../ir/unresolved.js';
 import { splitValue } from '../valueComponents.js';
+import { componentsText } from '../writeComponents.js';
 
 const { asciiLowerCase, trimCSSWhitespace } = cssnanoUtils;
 
@@ -89,4 +90,22 @@ export function ruleComponent(is) {
       ? trimmed
       : null;
   };
+}
+
+/**
+ * The values that differ from their initial value, or `none` when all are
+ * initial, since a shorthand needs one component.
+ *
+ * @param {readonly string[]} values
+ * @param {readonly string[]} initials - lowercase, one per value
+ * @return {string}
+ */
+export function nonInitialText(values, initials) {
+  const components = [];
+  for (let slot = 0; slot < values.length; slot++) {
+    if (asciiLowerCase(values[slot]) !== initials[slot]) {
+      components.push(values[slot]);
+    }
+  }
+  return components.length ? componentsText(components) : 'none';
 }

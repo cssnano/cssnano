@@ -50,7 +50,7 @@ function* everyTouchedSet(hasReset) {
     const candidates = generateCandidates(
       {
         cells,
-        cellComponents: { tokens: [], starts: [], ends: [] },
+        cellComponents: [],
         cellHistory,
         touched,
         barrierCells: new Set(),

@@ -6,6 +6,7 @@ import { declarationTokens } from '../componentRanges.js';
 import { boxProperties, shorthandSlot } from './boxGroups.js';
 import { discardDeadDeclarations } from './crossKindCoverage.js';
 import { discardOverriddenInLanes } from './overriddenDeclarations.js';
+import { splitSpace } from '../../../values/splitTopLevel.js';
 import { formsOf, isExplodable, reduceFamilyLane } from './slotSolver.js';
 import { hasNonAll } from './importanceLanes.js';
 
@@ -118,7 +119,11 @@ export function reduceBox(list, box, support, blocked, features) {
       isExplodable(s)
     ) {
       const { family } = property;
-      list.rewrite(position, family.shorthand, formsOf(family).minify(s.value));
+      list.rewrite(
+        position,
+        family.shorthand,
+        formsOf(family).minify(splitSpace(s.value))
+      );
     }
     return;
   }

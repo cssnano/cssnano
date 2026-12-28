@@ -15,6 +15,6 @@ export declare function expandFourSides<T>(s: T[]): [T, T, T, T];
  */
 export declare function fourSideCount(sides: unknown[]): number;
 export default _default;
-/** @param {string | string[]} v */
-declare function _default(v: string | string[]): [string, string, string, string];
+/** @param {string[]} v */
+declare function _default(v: string[]): [string, string, string, string];
 //# sourceMappingURL=parseTrbl.d.ts.map

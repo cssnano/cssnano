@@ -260,6 +260,17 @@ export const catalogs = [
   },
   {
     url: new URL(
+      './merge/longhand/mutation-catalog-components.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
+    url: new URL('./values/mutation-catalog-hex-escapes.js', import.meta.url),
+    test: true,
+  },
+  {
+    url: new URL(
       './postcss-minify-selectors/mutation-catalog-fixed-point.js',
       import.meta.url
     ),

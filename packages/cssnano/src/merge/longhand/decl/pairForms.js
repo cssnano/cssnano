@@ -11,9 +11,11 @@ import { textDecorationFamily, textEmphasisFamily } from './textForms.js';
 import {
   family,
   keywordParser,
+  nonInitialText,
   ruleComponent,
   singleComponent,
 } from './pairFamilyBuilders.js';
+import { componentPairText, componentsText } from '../writeComponents.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -67,7 +69,7 @@ function parseGap(decl) {
 function emitAxes([first, second]) {
   return asciiLowerCase(first) === asciiLowerCase(second)
     ? first
-    : `${first} ${second}`;
+    : componentPairText(first, second);
 }
 
 /**
@@ -81,7 +83,7 @@ function emitFlexFlow([direction, wrap]) {
   const components = [];
   if (asciiLowerCase(direction) !== 'row') components.push(direction);
   if (asciiLowerCase(wrap) !== 'nowrap') components.push(wrap);
-  return components.length ? components.join(' ') : direction;
+  return components.length ? componentsText(components) : direction;
 }
 
 /**
@@ -92,10 +94,7 @@ function emitFlexFlow([direction, wrap]) {
  * @return {string}
  */
 function emitRule(values) {
-  const components = values.filter(
-    (value, slot) => asciiLowerCase(value) !== ruleInitials[slot]
-  );
-  return components.length ? components.join(' ') : 'none';
+  return nonInitialText(values, ruleInitials);
 }
 
 /**
@@ -111,7 +110,7 @@ function emitOutline([width, style, color]) {
   if (asciiLowerCase(width) !== 'medium') components.push(width);
   if (asciiLowerCase(style) !== 'none') components.push(style);
   components.push(color);
-  return components.join(' ');
+  return componentsText(components);
 }
 
 /**

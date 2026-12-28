@@ -113,8 +113,8 @@ suite('minifyCells formats a side as minifyWsc formats its joined text', () => {
     for (const width of widths) {
       for (const style of styles) {
         for (const color of colors) {
-          const { cells, cellComponents } = sideOf([width, style, color]);
-          const formatted = minifyCells(cells, cellComponents, [0, 1, 2]);
+          const state = sideOf([width, style, color]);
+          const formatted = minifyCells(state, [0, 1, 2]);
           const expected = minifyWidthStyleColor(
             [width, style, color].join(' ')
           );
@@ -126,15 +126,15 @@ suite('minifyCells formats a side as minifyWsc formats its joined text', () => {
   });
 
   test('a cell its slot does not classify as falls back to the joined text', () => {
-    const { cells, cellComponents } = sideOf(['red', 'solid', '']);
-    assert.equal(minifyCells(cells, cellComponents, [0, 1, 2]), 'solid red');
+    const state = sideOf(['red', 'solid', '']);
+    assert.equal(minifyCells(state, [0, 1, 2]), 'solid red');
   });
 
   test('a cell with a function but no token range falls back to the joined text', () => {
     const cells = ['calc(1px)', 'solid', 'red'];
     const cellComponents = [];
     assert.equal(
-      minifyCells(cells, cellComponents, [0, 1, 2]),
+      minifyCells({ cells, cellComponents }, [0, 1, 2]),
       'calc(1px) solid red'
     );
   });

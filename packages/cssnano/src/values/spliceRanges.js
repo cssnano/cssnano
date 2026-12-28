@@ -1,5 +1,5 @@
 import { whitespace } from './punctuationTokens.js';
-import { endsInHexEscape, tokensJoin } from './touchingTokens.js';
+import { endsInHexEscape, tokensJoin, withSpace } from './touchingTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {TokenEdit} from './valueBuffer.js' */
@@ -19,16 +19,6 @@ function pushApart(next, token) {
     next.push(whitespace());
   }
   next.push(token);
-}
-
-/**
- * The same token with a space that ends its escape.
- *
- * @param {CSSToken} token
- * @return {CSSToken}
- */
-function withSpace([type, text, start, end, data]) {
-  return /** @type {CSSToken} */ ([type, text + ' ', start, end, data]);
 }
 
 /**

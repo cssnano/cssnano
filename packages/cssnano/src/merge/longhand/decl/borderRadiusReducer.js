@@ -4,6 +4,7 @@ import { expandFourSides, fourSideCount } from '../parseTrbl.js';
 import { isGlobalKeyword } from '../validateRadius.js';
 import { allRadiusProperties } from './borderData.js';
 import { partitionLanes } from './radiusDescriptors.js';
+import { componentsText } from '../writeComponents.js';
 import cssnanoUtils from '#utils';
 
 const { asciiLowerCase } = cssnanoUtils;
@@ -30,7 +31,7 @@ function minifiedSides(sides) {
  * @return {string} the text the sides spell, joined by spaces
  */
 function sidesText(sides) {
-  return sides.map((side) => side.raw).join(' ');
+  return componentsText(sides.map((side) => side.raw));
 }
 
 /**
