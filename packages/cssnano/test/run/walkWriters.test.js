@@ -226,6 +226,32 @@ suite('the record walk shares one token list per value text', () => {
   });
 });
 
+suite('the record walk keeps text that a style query compares', () => {
+  test('a value that calls a custom function is not edited by a stage', () => {
+    const root = postcss.parse('a { width: --size(1px) }');
+    const stage = {
+      forProperty: () => (buffer) => buffer.replace(0, 1, [ident('z')]),
+    };
+    const { declarations, context } = declarationsAfterWalk(root, [stage]);
+    const [decl] = declarations;
+    assert.equal(
+      tokensText(context.tokenLists.get(decl.valueList)),
+      '--size(1px)'
+    );
+  });
+
+  test('a value that calls a custom function keeps its whitespace when it loses a comment', () => {
+    const root = postcss.parse('a { width: --size(a,  b/* drop */,c) }');
+    const stage = { comments: () => () => true };
+    const { declarations, context } = declarationsAfterWalk(root, [stage]);
+    const [decl] = declarations;
+    assert.equal(
+      tokensText(context.tokenLists.get(decl.valueList)),
+      '--size(a,  b,c)'
+    );
+  });
+});
+
 suite('the at-rule reducers write tokens that spell their text', () => {
   test("minify-params' edited tokens spell text()", () => {
     const { buffer: reduce } = minifyParams

@@ -237,15 +237,25 @@ describe('At-rules, plugins, and custom properties', () => {
 
   test(
     'should preserve whitespace around removed comments in custom properties',
-    processCSS(':root{--x: \t/* remove */\n ;}', ':root{--x: \t \n ;}')
+    processCSS(':root{--x: \t/* remove */\n ;}', ':root{--x: \t\n ;}')
   );
 
   test(
     'should preserve comment-like text in custom property strings and URLs',
     processCSS(
       ':root{--x: url("/* keep */") /* remove */ ;--y:"/* keep */" }',
-      ':root{--x: url("/* keep */")   ;--y:"/* keep */" }'
+      ':root{--x: url("/* keep */")  ;--y:"/* keep */" }'
     )
+  );
+
+  test(
+    'should leave a space for a comment between custom property tokens that would join',
+    processCSS(':root{--x:a/* remove */b}', ':root{--x:a b}')
+  );
+
+  test(
+    'should leave no space for a comment between custom property tokens that stay apart',
+    processCSS(':root{--x:a/* remove */,b}', ':root{--x:a,b}')
   );
 
   // Deliberate contract: values without comments are left byte-for-byte

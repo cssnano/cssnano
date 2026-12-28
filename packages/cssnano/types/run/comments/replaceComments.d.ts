@@ -11,7 +11,7 @@ export type CanRemove = (comment: string) => boolean | undefined;
  *
  * @param {Tokens} tokens the tokens of the text, as written
  * @param {CanRemove} canRemove
- * @param {string=} separator
+ * @param {string=} separator what keeps two tokens apart, when whitespace is preserved
  * @param {boolean=} preserveWhitespace
  * @return {string}
  */

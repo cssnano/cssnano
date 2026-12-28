@@ -49,7 +49,7 @@ function commentFreeIdOf(run, source, comments) {
     run.tokenLists.get(source),
     comments.canRemove,
     ' ',
-    false
+    run.tokenLists.holdsQueriedText(source)
   );
   return run.valueIds.idOf(run.tokenLists, undefined, cleaned);
 }
@@ -93,7 +93,14 @@ export function visitAtRule(plans, records, run, context, index) {
     run.tokenLists.textLength(/** @type {TokenListId} */ (record.preludeId)) >
     0;
   let result = id;
-  if (entry !== undefined && entry.plan !== null && hasPrelude) {
+  // A style query compares tokens, so a prelude that holds one, or a custom
+  // function whose argument it can test, is kept whole.
+  if (
+    entry !== undefined &&
+    entry.plan !== null &&
+    hasPrelude &&
+    !run.tokenLists.holdsQueriedText(id)
+  ) {
     result = foldList(entry, id, context, run, index);
   }
   if (result !== source) writePreludeList(run, record, result);

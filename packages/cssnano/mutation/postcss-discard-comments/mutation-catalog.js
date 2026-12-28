@@ -34,8 +34,32 @@ export const mutations = [
   {
     name: 'preserve removable comments in custom property values',
     target: replaceComments,
-    find: 'canRemove(commentContents(raw))) {\n        preserved += separator;',
-    replace: 'false) {\n        preserved += separator;',
+    find: 'canRemove(commentContents(raw))) {\n        removedComment = true;',
+    replace: 'false) {\n        removedComment = true;',
+  },
+  {
+    name: 'fuse custom property tokens across a removed comment',
+    target: replaceComments,
+    find: 'joinsIntoDifferentTokens(previousRaw, raw)',
+    replace: 'false',
+  },
+  {
+    name: 'separate custom property tokens that do not join',
+    target: replaceComments,
+    find: 'joinsIntoDifferentTokens(previousRaw, raw)',
+    replace: 'true',
+  },
+  {
+    name: 'add a space between the whitespace on both sides of a removed comment',
+    target: replaceComments,
+    find: '!cssnanoUtils.isCSSWhitespace(previousRaw.charCodeAt(0)) &&',
+    replace: 'true &&',
+  },
+  {
+    name: 'leave nothing for a custom property that holds only a comment',
+    target: replaceComments,
+    find: "preserved === '' ? separator : preserved",
+    replace: 'preserved',
   },
   {
     name: 'preserve removable comments in selectors',
