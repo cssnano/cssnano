@@ -8,6 +8,9 @@ export const test = new URL(
   import.meta.url
 ).href;
 
+const keptComments = new URL('../../src/ir/keptComments.js', import.meta.url)
+  .href;
+
 const replaceComments = new URL(
   '../../src/run/comments/replaceComments.js',
   import.meta.url
@@ -81,8 +84,8 @@ export const mutations = [
   },
   {
     name: 'read `/*/` as a closed comment',
-    target: replaceComments,
-    find: 'raw.length > 3 && ',
+    target: keptComments,
+    find: 'raw.length < 4 || ',
     replace: '',
   },
   {

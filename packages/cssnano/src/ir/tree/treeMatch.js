@@ -15,7 +15,7 @@ import { selectorItemsOf } from '../selectorItems.js';
 import { differs } from './writeBack.js';
 import { sourceParams, sourceSelector } from '../../utils/sourceText.js';
 import { summariesHold } from '../selectorReads.js';
-import { holdsImportantComment } from '../holdsImportantComment.js';
+import { holdsStayingComment } from '../keptComments.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -73,7 +73,7 @@ const SUMMARIES = 'stored summaries of a rule differ from the fold of its ids';
 /**
  * Whether a declaration record describes the declaration node it stands for, in
  * the facts a record keeps, the spellings of its colon and important flag included.
- * A value list with an important comment spells the value as written; any
+ * A value list with a comment that must stay spells the value as written; any
  * other spells the node's value.
  *
  * @param {TokenLists} tokenLists
@@ -85,7 +85,7 @@ function describesNode(tokenLists, record, node) {
   const declaration = /** @type {Declaration} */ (node);
   const important = declaration.important === true;
   const list = tokenLists.get(record.valueList);
-  const spelled = holdsImportantComment(list)
+  const spelled = holdsStayingComment(tokenLists, record.valueList, record.prop)
     ? sourceValue(declaration)
     : declaration.value;
   return (
@@ -100,7 +100,8 @@ function describesNode(tokenLists, record, node) {
 
 /**
  * Throws when an at-rule record names another kind, name or prelude than the
- * at-rule the tree holds. The prelude is compared as its list's text.
+ * at-rule the tree holds. The prelude is compared as its list's text, which is
+ * the one written when a style query compares it.
  *
  * @param {NodeTable} nodes
  * @param {TokenLists} tokenLists
@@ -112,11 +113,15 @@ function checkAtRuleFacts(nodes, tokenLists, entry) {
   if (node.type !== 'atrule') return;
   const name = recordNameOf(node.name);
   const space = blockSpaceOf(node);
+  const preludeId = /** @type {TokenListId} */ (entry.preludeId);
+  // Such a prelude is its own identity, and so has no written list.
+  const asWritten =
+    entry.writtenList === -1 && tokenLists.holdsQueriedText(preludeId);
   if (
     entry.atRuleKind !== atRuleKindOf(name) ||
     entry.name !== name ||
-    tokensText(tokenLists.get(/** @type {TokenListId} */ (entry.preludeId))) !==
-      (node.params ?? '') + space ||
+    tokensText(tokenLists.get(preludeId)) !==
+      ((asWritten ? sourceParams(node) : node.params) ?? '') + space ||
     (entry.writtenList !== -1 &&
       tokensText(tokenLists.get(entry.writtenList)) !==
         sourceParams(node) + space)

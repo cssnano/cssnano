@@ -1,11 +1,11 @@
 import { tokenize, TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { AT_RULE_BLOCK, DECLARATION, RULE } from '../ir/blockRecord.js';
 import {
-  AT_RULE_BLOCK,
-  COMMENT,
-  DECLARATION,
-  RULE,
-} from '../ir/blockRecord.js';
+  isCustomValueName,
+  isKeptText,
+  keepsStayingComments,
+} from '../ir/keptComments.js';
 import { propertyNameKey } from '../ir/propertyName.js';
 import {
   writeAfter,
@@ -72,17 +72,6 @@ export function declarationPlansOf(stages, normalizeWhitespace, comments) {
     comments,
     normalizeWhitespace,
   };
-}
-
-/**
- * Whether a style query or a script can compare the value of a property as
- * text: that of a custom property, or a descriptor that can give one its value.
- *
- * @param {string} name a property name key
- * @returns {boolean}
- */
-function isCustomValueName(name) {
-  return name.startsWith('--') || name === 'initial-value' || name === 'result';
 }
 
 /**
@@ -160,21 +149,6 @@ function removeImportantComments(records, index, comments) {
 }
 
 /**
- * Whether a browser compares a value as text, comments included.
- *
- * @param {RunContext} run
- * @param {TokenListId} list the id of the value
- * @param {string} prop
- * @returns {boolean}
- */
-function isKeptText(run, list, prop) {
-  return (
-    run.tokenLists.holdsQueriedText(list) ||
-    isCustomValueName(propertyNameKey(prop))
-  );
-}
-
-/**
  * Whether a value holds a selector, as `if(supports(selector(a b)))` does.
  * Whitespace is a combinator there.
  *
@@ -204,7 +178,7 @@ function commentFreeIdOf(run, source, prop, comments) {
   if (!run.tokenLists.holdsCommentStart(source)) return source;
   const mode = tokenizeMode(prop);
   const tokens = run.tokenLists.get(source);
-  if (isKeptText(run, source, prop)) {
+  if (isKeptText(run.tokenLists, source, prop)) {
     const closed = withoutUnclosedComment(tokens, comments.canRemove);
     if (closed === undefined) return source;
     // Older browsers reject a custom property with nothing after its colon.
@@ -217,39 +191,6 @@ function commentFreeIdOf(run, source, prop, comments) {
     mode
   );
   return run.valueIds.idOf(run.tokenLists, mode, cleaned);
-}
-
-/**
- * Whether the comments after a declaration belong to its value. PostCSS gives
- * the comments at the end of a value as nodes of their own when no semicolon
- * ends the value, and a browser compares them with the rest of kept text.
- *
- * @param {BlockRecords} records
- * @param {RunContext} run
- * @param {ArenaIndex} index the declaration's index
- * @returns {boolean}
- */
-export function ownsCommentsAfter(records, run, index) {
-  const { links } = records;
-  let next = links.nextSibling(index);
-  if (next === -1 || records.entry(next).kind !== COMMENT) return false;
-  const { important, prop, valueList } = declarationAt(records, index);
-  if (
-    important ||
-    !isKeptText(run, /** @type {TokenListId} */ (valueList), prop)
-  ) {
-    return false;
-  }
-  const block = /** @type {RuleRecord | BlockRecord} */ (
-    records.entry(/** @type {ArenaIndex} */ (links.parentOf(index)))
-  );
-  if (block.semicolon !== false) return false;
-  // The raw tells only about the last child, so a later one means a semicolon
-  // ended this value.
-  while (next !== -1 && records.entry(next).kind === COMMENT) {
-    next = links.nextSibling(next);
-  }
-  return next === -1;
 }
 
 /**
@@ -345,16 +286,18 @@ export function visitDeclaration(plans, records, run, context, index) {
     entry.plan === null || run.tokenLists.holdsQueriedText(escaped)
       ? escaped
       : foldList(entry, escaped, context, run, index);
+  // A stage that drops or reorders a comment that must stay leaves no edit.
+  if (
+    result !== escaped &&
+    run.tokenLists.holdsCommentStart(escaped) &&
+    !keepsStayingComments(run.tokenLists, escaped, result, prop)
+  ) {
+    result = escaped;
+  }
   if (escaped !== id && result !== escaped) {
     result = withEscapeKept(run, prop, escaped, result);
   }
-  // PostCSS gives the value without its comments, so kept text is written to
-  // make the comments part of what the merge compares.
-  if (
-    result !== source ||
-    (declarationAt(records, index).valueList !== result &&
-      isKeptText(run, result, prop))
-  ) {
+  if (result !== source) {
     writeValueList(records, run, index, result);
   }
 }

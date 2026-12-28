@@ -116,12 +116,7 @@ export function visitAtRule(plans, records, run, context, index) {
   ) {
     result = foldList(entry, id, context, run, index);
   }
-  // PostCSS gives the prelude without its comments, so queried text is written
-  // to make the comments part of what the merge compares.
-  if (
-    result !== source ||
-    (record.preludeId !== result && run.tokenLists.holdsQueriedText(result))
-  ) {
+  if (result !== source) {
     writePreludeList(run, record, result);
   }
   if (entry !== undefined && entry.tightens && hasPrelude) {

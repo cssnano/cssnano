@@ -45,6 +45,10 @@ export const catalogs = [
     suites: mergeRulesSuites,
   },
   {
+    url: new URL('./ir/mutation-catalog-kept-comments.js', import.meta.url),
+    test: true,
+  },
+  {
     url: new URL('./run/mutation-catalog-walk-values.js', import.meta.url),
     test: true,
   },

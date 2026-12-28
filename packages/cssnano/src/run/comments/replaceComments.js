@@ -1,5 +1,6 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { isUnclosedComment } from '../../ir/keptComments.js';
 import { tokensText } from '../../values/tokensText.js';
 import { commentContents, joinsIntoDifferentTokens } from './tokenUtils.js';
 
@@ -144,8 +145,7 @@ export function withoutUnclosedComment(tokens, canRemove) {
   const last = tokens.at(-1);
   if (last?.[0] !== TokenType.Comment) return;
   const raw = last[1];
-  // `/*/` is unclosed too: its `*` cannot serve both ends.
-  if (raw.length > 3 && raw.endsWith('*/')) return;
+  if (!isUnclosedComment(raw)) return;
   if (!canRemove(raw.slice(2))) return;
   return tokensText(tokens.slice(0, -1));
 }

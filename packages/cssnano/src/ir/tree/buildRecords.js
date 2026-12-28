@@ -12,20 +12,19 @@ import {
   atRuleKindOf,
   BlockRecord,
   COMMENT,
+  DECLARATION,
   LAYER,
   NO_AT_RULE,
   NO_PRELUDE,
   NodeEntry,
   STYLESHEET,
 } from '../blockRecord.js';
+import { takeCommentsAfter } from '../takeCommentsAfter.js';
 import { containerContext } from './sameContainer.js';
-import {
-  keepsValueAsWritten,
-  valueListOf,
-  writtenValueListOf,
-} from '../valueList.js';
+import { valueListOf, writtenValueListOf } from '../valueList.js';
 import { tokenizeMode, tokenizeModeOfKeys } from '../../values/tokenizeMode.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
+import { preludeIdOf, writtenPreludeOf } from './preludeList.js';
 
 /** @import {SelectorIds} from '../selectorIds.js' */
 const { asciiLowerCase, isAnonymousLayer, sourceValue } = cssnanoUtils;
@@ -103,11 +102,10 @@ function valueModeOf(prop, keys) {
 export function recordDeclaration(node, context) {
   const before = node.raws.before ?? null;
   const important = node.important === true;
-  const written = sourceValue(node);
-  const kept = keepsValueAsWritten(written);
   const keys = context.names.keysOf(node.prop);
   const mode = valueModeOf(node.prop, keys);
-  const valueList = valueListOf(node, context, mode, written, kept);
+  const written = writtenValueListOf(node, context, mode, sourceValue(node));
+  const valueList = valueListOf(node, context, mode, written);
   const record = new DeclarationRecord(
     before,
     node.prop,
@@ -118,48 +116,8 @@ export function recordDeclaration(node, context) {
     node.raws.between ?? null,
     important ? (node.raws.important ?? null) : null
   );
-  record.writtenList = writtenValueListOf(node, context, mode, written, kept);
+  record.writtenList = valueList === written ? -1 : written;
   return record;
-}
-
-/**
- * The id of an at-rule's prelude: the list of its params, interned in the run,
- * so equal preludes share an id. The separator's escaped space, when there is
- * one, is the prelude's last character, as the grammar reads it.
- *
- * @param {import('postcss').AtRule} node
- * @param {RunContext} context
- * @param {string} space the escaped space, or ''
- * @return {TokenListId}
- */
-function preludeIdOf(node, context, space) {
-  // A node a plugin created may have no params, which its prelude spells as none.
-  const params = node.params ?? '';
-  return context.valueIds.idOf(
-    context.tokenLists,
-    undefined,
-    space === '' ? params : params + space
-  );
-}
-
-/**
- * The list of an at-rule's params as written, when its prelude does not spell
- * them: params that dropped a comment. -1 otherwise.
- *
- * @param {import('postcss').AtRule} node
- * @param {RunContext} context
- * @param {string} space the escaped space, or ''
- * @return {TokenListId | -1}
- */
-function writtenPreludeOf(node, context, space) {
-  const params = node.params ?? '';
-  const written = sourceParams(node) ?? '';
-  if (written === params) return -1;
-  return context.valueIds.idOf(
-    context.tokenLists,
-    undefined,
-    space === '' ? written : written + space
-  );
 }
 
 /**
@@ -179,6 +137,7 @@ export function buildRecords(root, context) {
   );
   const build = new RecordBuild(records, root, context);
   records.root.after = root.raws.after ?? null;
+  records.root.semicolon = root.raws.semicolon ?? null;
   // The stylesheet's context is the one for no enclosing container.
   records.root.context = containerContext(
     context.declarations,
@@ -187,6 +146,10 @@ export function buildRecords(root, context) {
   );
   build.fillChildren(records.root, root);
   records.settle();
+  // After the build is settled, so that write-back sees these as edits.
+  for (const index of build.followedByComment) {
+    takeCommentsAfter(records, context, index);
+  }
   return { records, nodes: build.nodes };
 }
 
@@ -194,6 +157,9 @@ export function buildRecords(root, context) {
 class RecordBuild {
   /** The nesting level of the container being filled; the stylesheet's is 0. */
   depth = 0;
+
+  /** @type {ArenaIndex[]} the declarations that a comment follows */
+  followedByComment = [];
 
   /**
    * @param {BlockRecords} records
@@ -331,7 +297,8 @@ class RecordBuild {
     const { tokenLists } = context;
     const name = recordNameOf(child.name);
     const category = atRuleKindOf(name);
-    const preludeId = preludeIdOf(child, context, space);
+    const written = writtenPreludeOf(child, context, space);
+    const preludeId = preludeIdOf(child, context, space, written);
     const anonymous =
       category === LAYER && isAnonymousLayer(tokenLists.get(preludeId));
     const before = child.raws.before ?? null;
@@ -339,7 +306,7 @@ class RecordBuild {
       kind === AT_RULE_BLOCK
         ? new BlockRecord(kind, before, category, name, anonymous, preludeId)
         : new NodeEntry(kind, before, category, name, anonymous, preludeId);
-    record.writtenList = writtenPreludeOf(child, context, space);
+    record.writtenList = preludeId === written ? -1 : written;
     record.afterName = child.raws.afterName ?? null;
     return record;
   }
@@ -379,6 +346,13 @@ class RecordBuild {
       text,
       cssnanoUtils.isImportantComment(text)
     );
+    const { left = '', right = '' } = child.raws;
+    entry.written = `/*${left}${text}${right}*/`;
     this.place(container.index, entry, child);
+    const { links } = this.records;
+    const previous = links.prevSibling(entry.index);
+    if (previous !== -1 && this.records.entry(previous).kind === DECLARATION) {
+      this.followedByComment.push(previous);
+    }
   }
 }
