@@ -90,3 +90,23 @@ describe('border parsing validity and parseWsc contracts', () => {
     passthroughCSS('a{border:none solid}')
   );
 });
+
+/* A browser ignores an empty value, so there is nothing to merge or shorten. */
+describe('empty four-sided border values', () => {
+  for (const property of ['border-width', 'border-style', 'border-color']) {
+    test(
+      `should keep an empty ${property} as written`,
+      passthroughCSS(`a{${property}:}`)
+    );
+  }
+
+  test(
+    'should keep a border-color that holds only a comment as written',
+    passthroughCSS('a{border-color:/*!c*/}')
+  );
+
+  test(
+    'should not let an empty border-color override an earlier one',
+    passthroughCSS('a{border-color:red;border-color:}')
+  );
+});
