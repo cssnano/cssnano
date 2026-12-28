@@ -149,11 +149,11 @@ export const editorialOptimisations =
     {
       plugin: 'cssnano-normalize-names',
       shortName: 'normalizeNames',
-      shortDescription: 'Lowercase property and at-rule names',
+      shortDescription: 'Lowercase property, at-rule and function names',
       inputExample:
-        '@MEDIA print {\n    .box {\n        COLOR: red;\n    }\n}\n',
+        '@MEDIA print {\n    .box {\n        WIDTH: VAR(--Gap);\n    }\n}\n',
       outputExample:
-        '@media print {\n    .box {\n        color: red;\n    }\n}\n',
+        '@media print {\n    .box {\n        width: var(--Gap);\n    }\n}\n',
     },
     {
       plugin: 'postcss-normalize-positions',

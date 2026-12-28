@@ -15,6 +15,16 @@ export const mutations = [
     replace: 'name: lowercasedName(property)',
   },
   {
+    name: 'lowercase function names when the option is off',
+    find: 'normalizeNames && !isCustom',
+    replace: '!isCustom',
+  },
+  {
+    name: 'lowercase function names in a custom property',
+    find: 'normalizeNames && !isCustom',
+    replace: 'normalizeNames',
+  },
+  {
     name: 'rename a star hack',
     find: "before?.endsWith('*') || ",
     replace: '',

@@ -25,6 +25,7 @@ import {
   withBlockEscape,
   withEscapeKept,
 } from './whitespaceRaws.js';
+import lowercaseFunctionNames from './functionNames.js';
 import lowercasedName from '../utils/lowercasedName.js';
 import { foldList, planEntry } from './plan.js';
 
@@ -55,7 +56,7 @@ import { foldList, planEntry } from './plan.js';
  * @property {Map<string, PlanEntry>} atRules the plan of each at-rule name, as folded
  * @property {CommentState | null} comments the comment removal, or null when no stage removes comments
  * @property {boolean} normalizeWhitespace whether normalizeWhitespace is on, which strips the stray semicolons
- * @property {boolean} normalizeNames whether property names are lowercased
+ * @property {boolean} normalizeNames whether property and function names are lowercased
  */
 
 /**
@@ -108,6 +109,8 @@ function propertyEntry(stages, property, normalizeNames) {
     const reducer = stage.forProperty?.(isCustom ? name : property) ?? null;
     if (reducer !== null) reducers.push(reducer);
   }
+  // Last, so names a stage writes are folded too and the merge reads one spelling.
+  if (normalizeNames && !isCustom) reducers.push(lowercaseFunctionNames);
   return {
     ...planEntry(reducers, tokenizeMode(property), false),
     name: normalizeNames ? lowercasedName(property) : property,

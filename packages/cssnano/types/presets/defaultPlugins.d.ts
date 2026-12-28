@@ -54,7 +54,7 @@ export type DefaultPluginOptions = {
         add?: boolean;
     };
     /**
-     * Lowercases property and at-rule names, which CSS compares case-insensitively. Takes no options.
+     * Lowercases property, at-rule and function names, which CSS compares case-insensitively. Takes no options.
      */
     normalizeNames?: Record<string, never>;
     /**

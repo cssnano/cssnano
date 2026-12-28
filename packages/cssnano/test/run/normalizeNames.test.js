@@ -122,4 +122,128 @@ describe('normalizeNames', () => {
       '@MEDIA print{a{COLOR:red}}'
     );
   });
+
+  test(
+    'should lowercase a function name',
+    renames('a{width:CALC(1px + 2em)}', 'a{width:calc(1px + 2em)}')
+  );
+
+  test(
+    'should lowercase a nested function name',
+    renames('a{width:calc(1px + VAR(--a))}', 'a{width:calc(1px + var(--a))}')
+  );
+
+  test(
+    'should lowercase a vendor-prefixed function name',
+    renames(
+      'a{width:-WEBKIT-CALC(1px + 2em)}',
+      'a{width:-webkit-calc(1px + 2em)}'
+    )
+  );
+
+  test(
+    'should lowercase a function name that holds a digit',
+    renames(
+      'a{transform:TRANSLATE3D(1px,2px,3px)}',
+      'a{transform:translate3d(1px,2px,3px)}'
+    )
+  );
+
+  test(
+    'should keep the case of the custom property that var() names',
+    renames('a{width:VAR(--Foo)}', 'a{width:var(--Foo)}')
+  );
+
+  test(
+    'should lowercase a quoted url() but not its address',
+    renames('a{background:URL("A.png")}', 'a{background:url(A.png)}')
+  );
+
+  test(
+    'should lowercase the name of an unquoted URL but not its address',
+    renames('a{background:URL(A.png)}', 'a{background:url(A.png)}')
+  );
+
+  test(
+    'should merge rules that differ only in the case of a function name',
+    renames(
+      'a{width:CALC(1px + 2em)}b{width:calc(1px + 2em)}',
+      'a,b{width:calc(1px + 2em)}'
+    )
+  );
+
+  test(
+    'should lowercase a function name that another transform writes',
+    renames(
+      'a{transform:translate(0,1px)}b{transform:translateY(1px)}',
+      'a,b{transform:translatey(1px)}'
+    )
+  );
+
+  test(
+    'should keep a custom function name, which is case-sensitive',
+    keeps('a{width:--Foo()}')
+  );
+
+  test(
+    'should keep the arguments of a custom function, which its body can compare as text',
+    keeps('a{width:--f(translateX(1px))}')
+  );
+
+  test(
+    'should keep a value with style(), which compares text',
+    keeps('a{width:IF(style(--a:CALC(1px)):1px;else:2px)}')
+  );
+
+  test(
+    'should keep a custom property and the container style() query that compares its text',
+    keeps(
+      '.p{--x:translateX(1px)}@container style(--x:translateX(1px)){a{color:red}}'
+    )
+  );
+
+  test(
+    'should keep a custom property, whose text can be read',
+    keeps('a{--a:CALC(1px)}')
+  );
+
+  test(
+    'should keep initial-value, whose text can be read',
+    keeps('@property --a{initial-value:CALC(1px)}')
+  );
+
+  test(
+    'should keep result, whose text can be read',
+    keeps('@function --a(){result:CALC(1px)}')
+  );
+
+  test(
+    'should keep an escaped function name',
+    keeps('a{width:\\43 ALC(1px + 2em)}')
+  );
+
+  test(
+    'should keep the legacy IE filter functions after a dot',
+    keeps('a{filter:progid:DXImageTransform.Microsoft.Alpha(Opacity=50)}')
+  );
+
+  test(
+    'should keep a legacy IE expression(), which holds JavaScript',
+    keeps('a{width:EXPRESSION(parseInt(x))}')
+  );
+
+  test('should keep function names in the lite preset', async () => {
+    const css = 'a{width:CALC(1px + 2em)}';
+    assert.equal(await minify(css, litePreset({ browserslist })), css);
+  });
+
+  test('should keep function names when turned off', async () => {
+    assert.equal(
+      await minify(
+        'a{width:FOO(1px)}',
+        defaultPreset({ browserslist, disable: ['normalizeNames'] })
+      ),
+      'a{width:FOO(1px)}'
+    );
+  });
 });

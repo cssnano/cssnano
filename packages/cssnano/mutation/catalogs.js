@@ -283,6 +283,10 @@ export const catalogs = [
     test: true,
   },
   {
+    url: catalogUrl('./run/mutation-catalog-function-names.js'),
+    test: true,
+  },
+  {
     url: catalogUrl('./ir/tree/mutation-catalog-at-rule-names.js'),
     test: true,
   },
