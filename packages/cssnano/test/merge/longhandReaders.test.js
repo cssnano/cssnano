@@ -156,9 +156,9 @@ suite(
       const before = counter.totalCalls();
       blockOf(root);
       // The selector `a`, tokenized once as written and shared by its only
-      // item; the value PostCSS cleaned; the value as written, which the build
-      // interns in the property's mode; and the check for an important comment.
-      assert.equal(counter.totalCalls() - before, 4);
+      // item; the value PostCSS cleaned; and the value as written, which the
+      // build interns in the property's mode and checks for comments.
+      assert.equal(counter.totalCalls() - before, 3);
     });
 
     test('one build of the records tokenizes a value repeated on another rule once, since the run interns the text', () => {

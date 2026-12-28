@@ -206,6 +206,8 @@ export declare class NodeEntry {
     template: number;
     /** @type {string} the text of a comment, '' for an at-rule */
     text: string;
+    /** @type {string} a comment as written, with its delimiters; '' otherwise */
+    written: string;
     /** @type {boolean} whether a comment is important, which the merge keeps */
     important: boolean;
     /**

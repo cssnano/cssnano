@@ -2,9 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import postcss from 'postcss';
 import preset from '../../src/presets/default.js';
+import { defaultPluginEntries } from '../../src/presets/defaultPlugins.js';
 import { processCSSFactory } from '../../../../util/testHelpers.js';
 
 const { processCSS, passthroughCSS } = processCSSFactory(preset());
+
+// Merging is the only plugin left, so no stage walks a value.
+const { passthroughCSS: passthroughMergeOnly, processCSS: processMergeOnly } =
+  processCSSFactory(
+    preset({
+      disable: defaultPluginEntries
+        .map(([, name]) => name)
+        .filter((name) => name !== 'merge'),
+    })
+  );
 
 // A style query compares a custom property as text. The property and the query
 // may be in different files, so neither side can be rewritten.
@@ -147,6 +158,29 @@ test(
 );
 
 test(
+  'rules with equal values merge when a comment ends each without a semicolon',
+  processCSS(
+    'a{width:--f(a)/* c */}b{width:--f(a)/* c */}',
+    'a,b{width:--f(a)/* c */}'
+  )
+);
+
+test(
+  'values with different comments at their end do not merge, since a browser compares them',
+  passthroughCSS('a{width:--f(a)/*c*/}b{width:--f(a)/*d*/}')
+);
+
+test(
+  'a comment at the end of a kept value stays with it when a later rule joins the block',
+  processCSS('a{width:--f(a)/*c*/}a{top:0}', 'a{width:--f(a)/*c*/;top:0}')
+);
+
+test(
+  'a comment at the end of a kept value keeps its spaces, since a browser compares them',
+  passthroughCSS('a{width:--f(a)/*  c  */}')
+);
+
+test(
   'a comment after the semicolon of a result is removed, since it is not part of the value',
   processCSS('@function --f(){result:a;/*c*/}', '@function --f(){result:a}')
 );
@@ -224,3 +258,39 @@ test('custom properties that differ by a comment do not merge when discardCommen
   ).process(css, { from: undefined });
   assert.equal(result.css, css);
 });
+
+test(
+  'rules whose custom properties differ in a comment do not merge when only merge runs',
+  passthroughMergeOnly('a{--x:a/*c*/}b{--x:a/*d*/}')
+);
+
+test(
+  'a comment at the end of a kept value stays in it when only merge runs',
+  processMergeOnly('a{width:--f(a)/*c*/}a{top:0}', 'a{width:--f(a)/*c*/;top:0}')
+);
+
+test(
+  'a root declaration keeps the comment at its end without a semicolon, as one in a rule does',
+  passthroughCSS('width:--f(a)/*c*/')
+);
+
+test('a result keeps the comment at its end when removeQuotes is a function', async () => {
+  const { css } = await processCSSFactory(
+    preset({
+      options: { minifyFontValues: { removeQuotes: () => 'font-family' } },
+    })
+  ).processor('@function --f(){result:"Foo Bar",serif/*c*/}');
+  assert.match(css, /serif\/\*c\*\/\}$/v);
+});
+
+test(
+  'a result with a comment at its end is still converted when convertValues opts in',
+  processCSSFactory(
+    preset({
+      options: { convertValues: { transformCustomProperties: true } },
+    })
+  ).processCSS(
+    '@function --f(){result:0.50px/*c*/}',
+    '@function --f(){result:.5px/*c*/}'
+  )
+);

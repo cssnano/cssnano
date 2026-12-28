@@ -6,7 +6,7 @@ export const target = new URL(
 // node --test expands this glob; a directory path would resolve to a single
 // entry module instead of running every split test file.
 export const test = new URL(
-  '../../test/run/walkWriters.test.js',
+  '../../test/run/walkWriters*.test.js',
   import.meta.url
 ).href;
 
@@ -23,12 +23,7 @@ export const mutations = [
   },
   {
     name: 'remove comments from a value that a browser compares as text',
-    find: 'if (isKeptText(run, source, prop)) {',
+    find: 'if (isKeptText(run.tokenLists, source, prop)) {',
     replace: 'if (false) {',
-  },
-  {
-    name: 'leave the comments of kept text out of the value identity',
-    find: '(declarationAt(records, index).valueList !== result &&\n      isKeptText(run, result, prop))',
-    replace: 'false',
   },
 ];

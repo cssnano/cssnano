@@ -65,11 +65,8 @@ test(
 );
 
 test(
-  'should drop important comments inside a normalized keyword gap',
-  processCSS(
-    'background-repeat:repeat /*! keep */ no-repeat',
-    'background-repeat:repeat-x'
-  )
+  'should leave a value with an important comment in a keyword gap as written',
+  passthroughCSS('background-repeat:repeat /*! keep */ no-repeat')
 );
 
 test(

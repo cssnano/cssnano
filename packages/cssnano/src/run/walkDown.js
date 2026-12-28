@@ -19,7 +19,6 @@ import { visitAtRule } from './atRuleWalk.js';
 import {
   keepBlockEscape,
   keepCommentNewlineEscape,
-  ownsCommentsAfter,
   visitDeclaration,
 } from './declarationWalk.js';
 import { isOutermostOverridable } from './overridable.js';
@@ -199,8 +198,6 @@ class RecordWalk {
           keepBlockEscape(records, this.#context, entry);
         } else {
           visitDeclaration(this.#plans, records, this.#context, context, entry);
-          // Only comments are left, and they are part of this value.
-          if (ownsCommentsAfter(records, this.#context, entry)) return;
         }
       } else if (kind === AT_RULE_STATEMENT && this.#plans !== undefined) {
         const prelude = visitAtRule(

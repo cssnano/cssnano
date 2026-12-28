@@ -310,6 +310,9 @@ export class NodeEntry {
   /** @type {string} the text of a comment, '' for an at-rule */
   text;
 
+  /** @type {string} a comment as written, with its delimiters; '' otherwise */
+  written = '';
+
   /** @type {boolean} whether a comment is important, which the merge keeps */
   important;
 
