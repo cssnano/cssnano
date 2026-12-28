@@ -18,12 +18,28 @@ const lengthGrammar = new URL(
   '../../../src/merge/longhand/lengthGrammar.js',
   import.meta.url
 ).href;
+const colorGrammar = new URL(
+  '../../../src/merge/longhand/colorGrammar.js',
+  import.meta.url
+).href;
 const mathType = new URL(
   '../../../src/merge/longhand/mathType.js',
   import.meta.url
 ).href;
 
 export const mutations = [
+  {
+    name: 'accept text after a color function',
+    target: colorGrammar,
+    find: 'isOneFunction(tokens, index, end) &&',
+    replace: '',
+  },
+  {
+    name: 'accept any color function arguments',
+    target: colorGrammar,
+    find: 'acceptsArguments(tokens, index, end, syntaxes.get(name))',
+    replace: 'true',
+  },
   {
     name: 'drop the math nesting limit',
     target: mathType,
