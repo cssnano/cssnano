@@ -60,6 +60,17 @@ export type DeclarationPlans = {
  */
 export declare function declarationPlansOf(stages: readonly Stage[], normalizeWhitespace: boolean, comments: CommentState | null): DeclarationPlans;
 /**
+ * Whether the comments after a declaration belong to its value. PostCSS gives
+ * the comments at the end of a value as nodes of their own when no semicolon
+ * ends the value, and a browser compares them with the rest of kept text.
+ *
+ * @param {BlockRecords} records
+ * @param {RunContext} run
+ * @param {ArenaIndex} index the declaration's index
+ * @returns {boolean}
+ */
+export declare function ownsCommentsAfter(records: BlockRecords, run: RunContext, index: ArenaIndex): boolean;
+/**
  * The declaration part of a walk that has no stages: the character an escape
  * at the end of its block takes, which the merge must not leave behind when it
  * moves the declaration.

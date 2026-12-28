@@ -1,29 +1,27 @@
 export type CSSToken = import('@csstools/css-tokenizer').CSSToken;
 export type Tokens = readonly CSSToken[];
 export type CanRemove = (comment: string) => boolean | undefined;
+import type { TokenizeMode } from '../../values/valueBuffer.js';
 /**
- * Reconstruct a value with comments removed or preserved. Kept comments
- * pass through byte-exact; removal decisions consult the per-document
- * canRemove.
- *
- * The caller gives the tokens of a text with a comment in it, and the text is
- * returned as it is when it has none.
+ * Reconstruct a text without the comments that go. A gap that loses a comment
+ * becomes its first whitespace, or the separator its neighbours need. All else
+ * passes through byte-exact.
  *
  * @param {Tokens} tokens the tokens of the text, as written
  * @param {CanRemove} canRemove
- * @param {string=} separator what keeps two tokens apart, when whitespace is preserved
- * @param {boolean=} preserveWhitespace
+ * @param {boolean=} spaceSeparates whether whitespace between two components of the text cannot change its meaning
+ * @param {TokenizeMode=} mode how the text is tokenized
  * @return {string}
  */
-export declare function replaceComments(tokens: Tokens, canRemove: CanRemove, separator?: string | undefined, preserveWhitespace?: boolean | undefined): string;
+export declare function replaceComments(tokens: Tokens, canRemove: CanRemove, spaceSeparates?: boolean | undefined, mode?: TokenizeMode | undefined): string;
 /**
- * Reconstruct a selector with comments removed or preserved. Whitespace
- * runs collapse to a single space and trim at the edges; kept comments
- * pass through byte-exact.
+ * Text that a browser compares keeps its comments, except an unclosed one at
+ * its end, which would take in everything written after the text. Only another
+ * plugin can put one there.
  *
- * @param {Tokens} tokens the tokens of the selector, as written
+ * @param {Tokens} tokens the tokens of the text, as written
  * @param {CanRemove} canRemove
- * @return {string}
+ * @return {string | undefined} the text without that comment, or undefined when it has none to remove
  */
-export declare function replaceCommentsInSelector(tokens: Tokens, canRemove: CanRemove): string;
+export declare function withoutUnclosedComment(tokens: Tokens, canRemove: CanRemove): string | undefined;
 //# sourceMappingURL=replaceComments.d.ts.map

@@ -22,10 +22,10 @@ describe('Selectors', () => {
   );
 
   test(
-    'should remove comment preceding selector comma and trim whitespace',
+    'should keep one source space before a selector comma when a comment is removed',
     processCSS(
       '.a [attr="/* not a comment */"] /*comment*/, .b {color:#000}',
-      '.a [attr="/* not a comment */"], .b {color:#000}'
+      '.a [attr="/* not a comment */"] , .b {color:#000}'
     )
   );
 
@@ -93,8 +93,11 @@ describe('Selectors', () => {
   );
 
   test(
-    'should remove all whitespace before a comma after multiple comments',
-    processCSS('.a /*first*/ /*second*/ , .b{color:#000}', '.a, .b{color:#000}')
+    'should keep one source space before a comma after multiple comments',
+    processCSS(
+      '.a /*first*/ /*second*/ , .b{color:#000}',
+      '.a , .b{color:#000}'
+    )
   );
 
   test(
@@ -187,10 +190,10 @@ describe('Selectors', () => {
 
 describe('At-rules, plugins, and custom properties', () => {
   test(
-    'should remove comments within @media query parameters and normalize spacing',
+    'should remove comments within @media query parameters without adding spaces',
     processCSS(
       '@media/*a*/screen/*b*/and/*c*/(min-width:/*d*/900px)/*e*/{color: red}',
-      '@media screen and (min-width: 900px){color: red}'
+      '@media screen and (min-width:900px){color: red}'
     )
   );
 
@@ -236,26 +239,20 @@ describe('At-rules, plugins, and custom properties', () => {
   );
 
   test(
-    'should preserve whitespace around removed comments in custom properties',
-    processCSS(':root{--x: \t/* remove */\n ;}', ':root{--x: \t\n ;}')
+    'should keep a comment inside a custom property value',
+    passthroughCSS(':root{--x: \t/* remove */\n ;}')
   );
 
   test(
-    'should preserve comment-like text in custom property strings and URLs',
-    processCSS(
-      ':root{--x: url("/* keep */") /* remove */ ;--y:"/* keep */" }',
-      ':root{--x: url("/* keep */")  ;--y:"/* keep */" }'
+    'should keep a comment after a custom property value',
+    passthroughCSS(
+      ':root{--x: url("/* keep */") /* remove */ ;--y:"/* keep */" }'
     )
   );
 
   test(
-    'should leave a space for a comment between custom property tokens that would join',
-    processCSS(':root{--x:a/* remove */b}', ':root{--x:a b}')
-  );
-
-  test(
-    'should leave no space for a comment between custom property tokens that stay apart',
-    processCSS(':root{--x:a/* remove */,b}', ':root{--x:a,b}')
+    'should keep a comment between custom property tokens',
+    passthroughCSS(':root{--x:a/* remove */b}')
   );
 
   // Deliberate contract: values without comments are left byte-for-byte

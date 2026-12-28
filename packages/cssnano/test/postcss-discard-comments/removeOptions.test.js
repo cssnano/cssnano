@@ -35,13 +35,24 @@ describe('Removal callback and removed options', () => {
 
     strictEqual(
       (
-        await processor.process(':root{--a:/*!c*/;--b:/*!c*/}', {
+        await processor.process('a{top:/*!c*/0;left:/*!c*/0}', {
           from: undefined,
         })
       ).css,
-      ':root{--a: ;--b: }'
+      'a{top:0;left:0}'
     );
     strictEqual(JSON.stringify(seen), JSON.stringify(['!c', '!c']));
+  });
+
+  test('should not invoke the remove callback for a custom property value', async () => {
+    const seen = [];
+    const processor = postcss([
+      plugin({ remove: (comment) => seen.push(comment) || true }),
+    ]);
+
+    await processor.process(':root{--a:b/*c*/}', { from: undefined });
+
+    strictEqual(seen.length, 0);
   });
 
   test('should reject a non-function remove option with a TypeError', async () => {

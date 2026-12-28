@@ -9,12 +9,15 @@ export type CSSToken = import('@csstools/css-tokenizer').CSSToken;
  */
 export declare function commentContents(raw: string): string;
 /**
- * Whether joining two raw spellings would re-tokenize as a different token
- * sequence.
+ * Whether two tokens written side by side would be read as anything but
+ * themselves.
  *
- * @param {string} previousRaw
- * @param {string} nextRaw
+ * @param {CSSToken} before
+ * @param {CSSToken} after
+ * @param {{unicodeRangesAllowed?: boolean}=} mode how the text is tokenized
  * @return {boolean}
  */
-export declare function joinsIntoDifferentTokens(previousRaw: string, nextRaw: string): boolean;
+export declare function joinsIntoDifferentTokens(before: CSSToken, after: CSSToken, mode?: {
+    unicodeRangesAllowed?: boolean;
+} | undefined): boolean;
 //# sourceMappingURL=tokenUtils.d.ts.map

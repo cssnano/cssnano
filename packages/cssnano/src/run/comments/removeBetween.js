@@ -33,9 +33,7 @@ export function removeBetween(records, tokenLists, index, comments) {
   if (escapes && between.startsWith('/')) return;
   const cleaned = replaceComments(
     tokenize({ css: between }),
-    comments.canRemove,
-    ' ',
-    false
+    comments.canRemove
   );
   const keepsNewline =
     cssnanoUtils.isCSSNewline(between.charCodeAt(0)) &&

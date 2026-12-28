@@ -1,289 +1,151 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { tokensText } from '../../values/tokensText.js';
 import { commentContents, joinsIntoDifferentTokens } from './tokenUtils.js';
-
-const { asciiLowerCase, calcSumFunctions, decoded, mathFunctions } =
-  cssnanoUtils;
 
 /** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
 /** @typedef {readonly CSSToken[]} Tokens */
 /** @typedef {(comment: string) => boolean | undefined} CanRemove */
-
-// Functions whose argument grammar is <calc-sum>, requiring whitespace
-// around '+' and '-' operators.
-const calcSumArgumentFunctions = new Set([
-  ...mathFunctions.keys(),
-  ...calcSumFunctions,
-]);
-
-// calc() syntax requires whitespace around these operators.
-const mathOperators = new Set(['+', '-']);
-
-/**
- * Track entry into and exit from math function argument lists, whose
- * <calc-sum> grammar requires whitespace around `+` and `-`.
- *
- * @param {boolean[]} parens one entry per open parenthesis: whether it opened a math function
- * @param {CSSToken} token
- * @return {number} change in math function nesting depth
- */
-function mathDepthChange(parens, token) {
-  const type = token[0];
-
-  if (type === TokenType.Function) {
-    // Function tokens may spell names with escapes; the decoded value
-    // resolves both.
-    const isMathFunction = calcSumArgumentFunctions.has(
-      asciiLowerCase(decoded(token))
-    );
-    parens.push(isMathFunction);
-    return isMathFunction ? 1 : 0;
-  }
-
-  if (type === TokenType.OpenParen) {
-    // A bare parenthesis inherits the math context but owns no depth.
-    parens.push(false);
-  } else if (type === TokenType.CloseParen && parens.pop()) {
-    return -1;
-  }
-
-  return 0;
-}
+/** @import {TokenizeMode} from '../../values/valueBuffer.js' */
 
 /**
  * Whether a whitespace token is a newline after a final backslash, which makes
  * the backslash an invalid escape. The newline must stay, or the backslash
  * would escape whatever follows.
  *
- * @param {string} previousRaw the text of the token before the whitespace
+ * @param {CSSToken | undefined} previous the token before the whitespace
  * @param {string} raw the whitespace
  * @return {boolean}
  */
-function isNewlineAfterBackslash(previousRaw, raw) {
-  return previousRaw === '\\' && cssnanoUtils.isCSSNewline(raw.charCodeAt(0));
+function isNewlineAfterBackslash(previous, raw) {
+  return previous?.[1] === '\\' && cssnanoUtils.isCSSNewline(raw.charCodeAt(0));
 }
 
+// Beside a delimiter, whitespace can change the meaning: it makes a `+` a
+// `calc()` operator, and breaks `>=` and `ns|name`. Beside a comma, a bracket
+// or a kept comment, it is not needed.
+const noSpaceBeside = [
+  TokenType.Delim,
+  TokenType.Comma,
+  TokenType.Colon,
+  TokenType.Comment,
+];
+const noSpaceAfter = new Set([
+  ...noSpaceBeside,
+  TokenType.Function,
+  TokenType.OpenParen,
+  TokenType.OpenSquare,
+  TokenType.OpenCurly,
+]);
+const noSpaceBefore = new Set([
+  ...noSpaceBeside,
+  TokenType.CloseParen,
+  TokenType.CloseSquare,
+  TokenType.CloseCurly,
+]);
+
 /**
- * Reconstruct an ordinary value with comments removed or preserved,
- * normalizing whitespace and math operator spacing.
+ * What stands between two tokens that had only comments between them. Where
+ * whitespace cannot change the meaning, two components take a space, which the
+ * later stages expect between them. Elsewhere a comment is not whitespace, so
+ * an empty one stays only where the tokens would join.
  *
- * @param {Tokens} tokens the tokens of the value, as written
- * @param {CanRemove} canRemove
+ * @param {CSSToken} before
+ * @param {CSSToken} after
+ * @param {boolean} spaceSeparates
+ * @param {TokenizeMode | undefined} mode
  * @return {string}
  */
-function normalizeValue(tokens, canRemove) {
-  let result = '';
-  let pendingSpace = false;
-  let started = false;
-  let mathDepth = 0;
-  // The raw text of the last token kept, which a newline after a backslash checks.
-  let lastRaw = '';
-
-  /** @type {boolean[]} */
-  const parens = [];
-
-  for (const token of tokens) {
-    const [type, raw] = token;
-
-    mathDepth += mathDepthChange(parens, token);
-
-    if (type === TokenType.EOF) {
-      continue;
-    }
-
-    if (type === TokenType.Whitespace) {
-      pendingSpace = true;
-      if (isNewlineAfterBackslash(lastRaw, raw)) {
-        result += '\n';
-        pendingSpace = false;
-        lastRaw = '\n';
-      }
-      continue;
-    }
-
-    if (type === TokenType.Comment && canRemove(commentContents(raw))) {
-      pendingSpace = started;
-      continue;
-    }
-
-    // A removed comment must not leave operands touching a math operator.
-    if (mathDepth > 0 && type === TokenType.Delim && mathOperators.has(raw)) {
-      if (started && !result.endsWith(' ') && !result.endsWith('(')) {
-        result += ' ';
-      }
-
-      result += raw;
-      pendingSpace = true;
-      started = true;
-      lastRaw = raw;
-      continue;
-    }
-
-    // Closing punctuation and commas absorb pending whitespace; openers
-    // suppress a leading gap.
-    if (
-      type === TokenType.CloseParen ||
-      type === TokenType.CloseSquare ||
-      type === TokenType.Comma
-    ) {
-      pendingSpace = false;
-    }
-
-    if (
-      pendingSpace &&
-      started &&
-      !result.endsWith('(') &&
-      !result.endsWith('[')
-    ) {
-      result += ' ';
-    }
-    pendingSpace = false;
-    result += raw;
-    started = true;
-    lastRaw = raw;
+function separatorBetween(before, after, spaceSeparates, mode) {
+  if (
+    spaceSeparates &&
+    !noSpaceAfter.has(before[0]) &&
+    !noSpaceBefore.has(after[0])
+  ) {
+    return ' ';
   }
-
-  return result;
+  return joinsIntoDifferentTokens(before, after, mode) ? '/**/' : '';
 }
 
 /**
- * Reconstruct a value with comments removed or preserved. Kept comments
- * pass through byte-exact; removal decisions consult the per-document
- * canRemove.
- *
- * The caller gives the tokens of a text with a comment in it, and the text is
- * returned as it is when it has none.
+ * Reconstruct a text without the comments that go. A gap that loses a comment
+ * becomes its first whitespace, or the separator its neighbours need. All else
+ * passes through byte-exact.
  *
  * @param {Tokens} tokens the tokens of the text, as written
  * @param {CanRemove} canRemove
- * @param {string=} separator what keeps two tokens apart, when whitespace is preserved
- * @param {boolean=} preserveWhitespace
+ * @param {boolean=} spaceSeparates whether whitespace between two components of the text cannot change its meaning
+ * @param {TokenizeMode=} mode how the text is tokenized
  * @return {string}
  */
 export function replaceComments(
   tokens,
   canRemove,
-  separator = ' ',
-  preserveWhitespace = false
+  spaceSeparates = false,
+  mode = undefined
 ) {
-  if (preserveWhitespace) {
-    // The text keeps its own whitespace byte-for-byte. A removed comment leaves
-    // a separator only where the tokens around it would join.
-    let preserved = '';
-    let previousRaw = '';
-    let removedComment = false;
-
-    for (const [type, raw] of tokens) {
-      if (type === TokenType.EOF) {
-        continue;
-      }
-
-      if (type === TokenType.Comment && canRemove(commentContents(raw))) {
-        removedComment = true;
-        continue;
-      }
-
-      if (
-        removedComment &&
-        !cssnanoUtils.isCSSWhitespace(previousRaw.charCodeAt(0)) &&
-        joinsIntoDifferentTokens(previousRaw, raw)
-      ) {
-        preserved += separator;
-      }
-      preserved += raw;
-      previousRaw = raw;
-      removedComment = false;
-    }
-
-    // Older browsers reject a custom property with nothing after its colon.
-    return preserved === '' ? separator : preserved;
-  }
-
-  return normalizeValue(tokens, canRemove);
-}
-
-/**
- * Reconstruct a selector with comments removed or preserved. Whitespace
- * runs collapse to a single space and trim at the edges; kept comments
- * pass through byte-exact.
- *
- * @param {Tokens} tokens the tokens of the selector, as written
- * @param {CanRemove} canRemove
- * @return {string}
- */
-export function replaceCommentsInSelector(tokens, canRemove) {
   let result = '';
-  let pendingSpace = false;
-  let started = false;
-  let removedCommentBefore = false;
-  let lastRaw = '';
-  // A backslash before a newline is an invalid escape; the newline stays, or the
-  // backslash would escape whatever follows.
-  let pendingNewline = false;
+  /** @type {CSSToken | undefined} the last token kept */
+  let previous;
+  // The gap since then: its whitespace, the first run of it, and whether it
+  // lost a comment.
+  let gap = '';
+  let firstWhitespace = '';
+  let removed = false;
 
-  for (const [type, raw] of tokens) {
+  for (const token of tokens) {
+    const [type, raw] = token;
+
     if (type === TokenType.EOF) {
       continue;
     }
 
     if (type === TokenType.Whitespace) {
-      if (started) {
-        if (isNewlineAfterBackslash(lastRaw, raw)) pendingNewline = true;
-        pendingSpace = true;
-      }
+      gap += raw;
+      firstWhitespace ||= raw;
       continue;
     }
 
-    if (type === TokenType.Comment) {
-      if (canRemove(commentContents(raw))) {
-        removedCommentBefore = true;
-        continue;
-      }
-
-      if (pendingNewline) {
-        result += '\n';
-        pendingNewline = false;
-      } else if (pendingSpace && started) {
-        result += ' ';
-      }
-      pendingSpace = false;
-      result += raw;
-      started = true;
-      lastRaw = raw;
-      removedCommentBefore = false;
+    if (type === TokenType.Comment && canRemove(commentContents(raw))) {
+      removed = true;
       continue;
     }
 
-    // Selector-parser drops whitespace immediately before a comma when a
-    // preceding comment is removed. Keep that punctuation normalization
-    // while leaving whitespace around combinators intact.
-    pendingSpace &&= !(removedCommentBefore && type === TokenType.Comma);
-
-    // A removed comment is not whitespace: where fusing its neighbors would
-    // change their tokens, an empty comment keeps the original token stream,
-    // whereas a space could add a descendant combinator.
-    let separator = '';
-    if (pendingNewline) {
-      separator = '\n';
-      pendingNewline = false;
-    } else if (started) {
-      if (pendingSpace) {
-        separator = ' ';
-      } else if (
-        removedCommentBefore &&
-        joinsIntoDifferentTokens(lastRaw, raw)
-      ) {
-        separator = '/**/';
-      }
+    if (!removed) {
+      result += gap;
+    } else if (previous !== undefined) {
+      result +=
+        firstWhitespace ||
+        separatorBetween(previous, token, spaceSeparates, mode);
     }
-
-    result += separator;
-    pendingSpace = false;
     result += raw;
-    started = true;
-    lastRaw = raw;
-    removedCommentBefore = false;
+    previous = token;
+    gap = '';
+    firstWhitespace = '';
+    removed = false;
   }
 
-  return result;
+  if (!removed) return result + gap;
+  return isNewlineAfterBackslash(previous, firstWhitespace)
+    ? result + '\n'
+    : result;
+}
+
+/**
+ * Text that a browser compares keeps its comments, except an unclosed one at
+ * its end, which would take in everything written after the text. Only another
+ * plugin can put one there.
+ *
+ * @param {Tokens} tokens the tokens of the text, as written
+ * @param {CanRemove} canRemove
+ * @return {string | undefined} the text without that comment, or undefined when it has none to remove
+ */
+export function withoutUnclosedComment(tokens, canRemove) {
+  const last = tokens.at(-1);
+  if (last?.[0] !== TokenType.Comment) return;
+  const raw = last[1];
+  // `/*/` is unclosed too: its `*` cannot serve both ends.
+  if (raw.length > 3 && raw.endsWith('*/')) return;
+  if (!canRemove(raw.slice(2))) return;
+  return tokensText(tokens.slice(0, -1));
 }

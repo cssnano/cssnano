@@ -22,14 +22,14 @@ describe('removing a comment keeps the whitespace after a selector comma', () =>
   });
 });
 
-describe('discardComments normalizes whitespace of a value that holds an opener in a string', () => {
-  test('the whitespace outside the string is normalized when normalizeWhitespace is off', async () => {
+describe('discardComments keeps the whitespace of a value that holds an opener in a string', () => {
+  test('the whitespace outside the string stays when normalizeWhitespace is off', async () => {
     assert.equal(
       await minified(
         'a{transition:"/*"   a    b}',
         defaultPreset({ disable: ['normalizeWhitespace'] })
       ),
-      'a{transition:"/*" a b}'
+      'a{transition:"/*"   a    b}'
     );
   });
 

@@ -14,27 +14,21 @@ export function commentContents(raw) {
 }
 
 /**
- * Whether joining two raw spellings would re-tokenize as a different token
- * sequence.
+ * Whether two tokens written side by side would be read as anything but
+ * themselves.
  *
- * @param {string} previousRaw
- * @param {string} nextRaw
+ * @param {CSSToken} before
+ * @param {CSSToken} after
+ * @param {{unicodeRangesAllowed?: boolean}=} mode how the text is tokenized
  * @return {boolean}
  */
-export function joinsIntoDifferentTokens(previousRaw, nextRaw) {
-  const joined = tokenize({ css: previousRaw + nextRaw }).filter(
-    ([type]) => type !== TokenType.EOF
-  );
-  const separate = [
-    ...tokenize({ css: previousRaw }),
-    ...tokenize({ css: nextRaw }),
-  ].filter(([type]) => type !== TokenType.EOF);
-
+export function joinsIntoDifferentTokens(before, after, mode) {
+  const [first, second, end] = tokenize({ css: before[1] + after[1], ...mode });
   return (
-    joined.length !== separate.length ||
-    joined.some(([type, raw], index) => {
-      const [otherType, otherRaw] = separate[index];
-      return type !== otherType || raw !== otherRaw;
-    })
+    end?.[0] !== TokenType.EOF ||
+    first[0] !== before[0] ||
+    first[1] !== before[1] ||
+    second[0] !== after[0] ||
+    second[1] !== after[1]
   );
 }

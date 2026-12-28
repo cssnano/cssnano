@@ -126,10 +126,10 @@ describe('replaceComments keeps the newline after a final backslash', () => {
     );
   });
 
-  test('a removed comment between the newline and the next token keeps the newline', () => {
+  test('a removed comment between the newline and the next token keeps only the newline', () => {
     assert.equal(
       replaceComments(tokenize({ css: 'a\\\n/**/ b' }), removeAll),
-      'a\\\n b'
+      'a\\\nb'
     );
   });
 });
