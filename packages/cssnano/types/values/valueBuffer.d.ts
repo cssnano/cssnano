@@ -80,7 +80,8 @@ declare class ValueBuffer {
      * Applies several edits in one pass, O(n + m) for n tokens and m replacement
      * tokens. The result is the same as replace called from last to first. Each
      * edit's indexes refer to the tokens before the call, and the edits are in
-     * ascending order without overlap.
+     * ascending order without overlap. The caller keeps a replacement apart from
+     * the tokens it touches; see touchingTokens.js.
      *
      * @param {readonly TokenEdit[]} edits
      */

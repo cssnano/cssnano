@@ -4,6 +4,10 @@ import { supportsAll, targetsAreUnknown } from '#utils/browser-support';
 import colorPropertiesData from './data/colorProperties.json' with { type: 'json' };
 import { hash, ident } from '../../values/tokenConstructors.js';
 import { whitespace } from '../../values/punctuationTokens.js';
+import {
+  joinsNameAfter,
+  joinsNameBefore,
+} from '../../values/touchingTokens.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 const {
@@ -19,16 +23,6 @@ const {
 
 const colorProperties = new Set(colorPropertiesData);
 const colorFunctionRegex = /^(?:rgb|hsl)a?$|^hwb$/v;
-const tokensRequiringSeparator = new Set([
-  TokenType.Ident,
-  TokenType.Function,
-  TokenType.URL,
-  TokenType.BadURL,
-  TokenType.Hash,
-  TokenType.Number,
-  TokenType.Dimension,
-  TokenType.Percentage,
-]);
 
 /**
  * The tokens that spell a minified color: a hash, an identifier, or the
@@ -44,21 +38,29 @@ function colorTokens(out) {
 }
 
 /**
- * The whitespace that keeps a color apart from a token that follows it, when
- * the two touch.
+ * The edit that replaces the tokens from `start` up to `end`, exclusive, with a
+ * color, kept apart from the tokens it touches. Only a hash can touch a word or
+ * a number before it, so only a hash that becomes a name needs a space there.
  *
  * @param {readonly CSSToken[]} input
+ * @param {number} start
  * @param {number} end
- * @param {number} index the index of the token that ends at `end`
- * @return {CSSToken[]}
+ * @param {string} out the minified color
+ * @return {import('../../values/valueBuffer.js').TokenEdit}
  */
-function separatorAfter(input, end, index) {
-  const next = input[index + 1];
-  return next &&
-    tokensRequiringSeparator.has(next[0]) &&
-    end === tokenStart(next)
-    ? [whitespace()]
-    : [];
+function colorEdit(input, start, end, out) {
+  const replacement = colorTokens(out);
+  if (replacement[0][0] !== TokenType.Hash && joinsNameAfter(input[start - 1]))
+    replacement.unshift(whitespace());
+  // A hash after a function may become a name too, and its own edit sees only
+  // the `)` that this edit removes.
+  const next = input[end];
+  if (
+    joinsNameBefore(next) ||
+    (next?.[0] === TokenType.Hash && input[end - 1][0] === TokenType.CloseParen)
+  )
+    replacement.push(whitespace());
+  return { start, end, tokens: replacement };
 }
 
 /**
@@ -99,14 +101,7 @@ function functionEdit(input, index, closeIndex, options) {
   }
   const out = tryMinifyColor(asciiLowerCase(decoded(t)) + '(' + body, options);
   if (out === undefined || out === t[1] + body) return;
-  return {
-    start: index,
-    end: closeIndex + 1,
-    tokens: [
-      ...colorTokens(out),
-      ...separatorAfter(input, tokenEnd(input[closeIndex]), closeIndex),
-    ],
-  };
+  return colorEdit(input, index, closeIndex + 1, out);
 }
 
 /**
@@ -125,11 +120,7 @@ function identEdit(input, index, options) {
   if (isHash ? !isHexColorDigits(dec) : dec.startsWith('#')) return;
   const out = tryMinifyColor(isHash ? '#' + dec : dec, options);
   if (out === undefined || out === t[1] || out.length > t[1].length) return;
-  return {
-    start: index,
-    end: index + 1,
-    tokens: [...colorTokens(out), ...separatorAfter(input, tokenEnd(t), index)],
-  };
+  return colorEdit(input, index, index + 1, out);
 }
 
 /**
