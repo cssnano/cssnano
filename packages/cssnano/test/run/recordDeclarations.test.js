@@ -28,7 +28,9 @@ function appendToColor(suffix) {
       property === 'color'
         ? (buffer) => {
             const end = buffer.tokens().length;
-            buffer.replace(end, end, tokenized(suffix));
+            buffer.replaceRanges([
+              { start: end, end, tokens: tokenized(suffix) },
+            ]);
           }
         : null,
   };

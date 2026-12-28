@@ -95,9 +95,7 @@ export default function reduceParams(legacy, ruleName, buffer) {
   const mediaIsUnconditional =
     ruleName === 'media' && minifyMediaAll(legacy, structure, queries, changes);
   if (mediaIsUnconditional) {
-    buffer.replaceRanges([
-      { start: 0, end: structure.tokens.length, tokens: [] },
-    ]);
+    buffer.replaceAll([]);
     return;
   }
   if (ruleName === 'media') {
@@ -124,6 +122,6 @@ export default function reduceParams(legacy, ruleName, buffer) {
     return;
   const joined = joinRanges(sortedQueryPieces(list, segments), [comma()]);
   if (tokensText(joined) !== buffer.text()) {
-    buffer.replaceRanges([{ start: 0, end: list.length, tokens: joined }]);
+    buffer.replaceAll(joined);
   }
 }

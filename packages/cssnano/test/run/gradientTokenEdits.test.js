@@ -40,7 +40,7 @@ describe('minify-gradients edits the value buffer tokens in place', () => {
     const buffer = new TextGuardBuffer(
       'linear-gradient(to top, red 0%, blue 100%)'
     );
-    buffer.replace(6, 7, [ident('red')]);
+    buffer.replaceRanges([{ start: 6, end: 7, tokens: [ident('red')] }]);
     buffer.armed = true;
     reduceBackground(buffer, 0);
     buffer.armed = false;

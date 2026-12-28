@@ -325,7 +325,10 @@ function reduce(buffer) {
   }
   // With nothing to rewrite, the buffer keeps its source value.
   if (replacements.length) {
-    buffer.replace(0, own.length, applyTokenEdits(input, replacements));
+    const output = applyTokenEdits(input, replacements);
+    // Overlapping edits give `input` back, and the buffer's own list is not
+    // handed over.
+    if (output !== own) buffer.replaceAll(output);
   }
 }
 

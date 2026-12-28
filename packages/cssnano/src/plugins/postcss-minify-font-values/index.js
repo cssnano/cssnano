@@ -76,7 +76,7 @@ function reducerOf(opts, prop) {
     const parsed = parsedValueTokens(tokens);
     const out = minifier(parsed, opts, removeQuotes);
     if (!sameTokenText(out, parsed)) {
-      buffer.replace(0, tokens.length, out);
+      buffer.replaceAll(out);
     }
   };
 }

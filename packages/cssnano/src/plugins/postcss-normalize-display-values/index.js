@@ -127,7 +127,7 @@ const reduce = (buffer) => {
   const input = buffer.tokens();
   const mapped = transform(input);
   if (mapped !== undefined) {
-    buffer.replace(0, input.length, mappedTokens(mapped));
+    buffer.replaceAll(mappedTokens(mapped));
   }
 };
 

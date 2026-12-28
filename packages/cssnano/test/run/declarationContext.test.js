@@ -22,11 +22,7 @@ const reportContext = (
   if (hasContextBit(context, IN_KEYFRAMES)) names.push('keyframes');
   if (hasContextBit(context, IN_PROPERTY)) names.push('property');
   const text = names.join(',') || 'none';
-  buffer.replace(
-    0,
-    buffer.tokens().length,
-    tokenize({ css: text }).slice(0, -1)
-  );
+  buffer.replaceAll(tokenize({ css: text }).slice(0, -1));
 };
 
 /**

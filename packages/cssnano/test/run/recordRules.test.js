@@ -26,7 +26,7 @@ function rewriteSelector(from, to) {
   return {
     selector: (buffer) => {
       if (buffer.text() === from) {
-        buffer.replace(0, buffer.tokens().length, tokenized(to));
+        buffer.replaceAll(tokenized(to));
       }
     },
   };

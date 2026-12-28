@@ -79,9 +79,9 @@ function reducerFor(reducers, toKeyword, fromKeyword) {
     reducer = (buffer) => {
       const list = buffer.tokens();
       if (toKeyword !== null && spellsKeyword(list, toKeyword)) {
-        buffer.replace(0, list.length, tokensOfKeyword(initial));
+        buffer.replaceAll(tokensOfKeyword(initial));
       } else if (fromKeyword !== null && spellsKeyword(list, initial)) {
-        buffer.replace(0, list.length, tokensOfKeyword(fromKeyword));
+        buffer.replaceAll(tokensOfKeyword(fromKeyword));
       }
     };
     byFrom.set(fromKeyword, reducer);

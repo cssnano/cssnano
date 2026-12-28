@@ -11,8 +11,8 @@ export const test = new URL(
 export const mutations = [
   {
     name: 'write the edit into the list tokens() returned earlier',
-    find: '    renumber(next);\n    this.#tokens = next;',
+    find: 'this.replaceAll(spliceRanges(this.tokens(), edits));',
     replace:
-      '    renumber(next);\n    for (let index = 0; index < next.length; index++) own[index] = next[index];\n    this.#tokens = own;',
+      'const own = this.tokens(); const next = spliceRanges(own, edits); own.length = 0; own.push(...next); this.replaceAll(own);',
   },
 ];

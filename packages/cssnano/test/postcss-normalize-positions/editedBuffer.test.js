@@ -7,7 +7,7 @@ import { ident } from '../../src/values/tokenConstructors.js';
 test("normalize-positions reads an edited buffer's tokens, not its text", () => {
   const reduce = normalizePositions.create().forProperty('background-position');
   const buffer = new ValueBuffer('x');
-  buffer.replace(0, 1, [ident('center')]);
+  buffer.replaceRanges([{ start: 0, end: 1, tokens: [ident('center')] }]);
   const read = buffer.text.bind(buffer);
   let reads = 0;
   buffer.text = () => {

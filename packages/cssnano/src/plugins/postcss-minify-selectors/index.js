@@ -52,11 +52,7 @@ function selectorStage(options, targets) {
       hasDefaultNamespace
     );
     if (normalized.text !== source) {
-      buffer.replace(
-        0,
-        tokens.length,
-        normalized.tokens ?? tokenize(normalized.text)
-      );
+      buffer.replaceAll(normalized.tokens ?? tokenize(normalized.text));
     }
   };
   return { selector: reduceSelector };

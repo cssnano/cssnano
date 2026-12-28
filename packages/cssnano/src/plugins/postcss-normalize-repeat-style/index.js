@@ -142,7 +142,7 @@ const reduce = (buffer) => {
     if (pair) pairs.push(pair);
   }
   if (pairs.length > 0) {
-    buffer.replace(0, input.length, joinKeywordPairs(input, pairs));
+    buffer.replaceAll(joinKeywordPairs(input, pairs));
   }
 };
 
