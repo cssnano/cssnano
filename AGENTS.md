@@ -58,6 +58,8 @@ Every change should make the intended CSS transformation clearer while preservin
 - Follow a test-first workflow for behavior changes and bug fixes: add or update the focused test that expresses the intended contract before changing production code, run it to establish the expected failure when practical, then implement the change and rerun the test. If the behavior cannot be specified independently of the implementation, explain that exception and add the test as soon as the contract is clear.
 - Keep independently meaningful contracts in separate tests, with one behavioral assertion per test where practical.
 - Avoid echo tests (tautological verification): when testing data sets, tables, or constants, assert independent domain invariants (such as set equivalence against an authoritative specification, structural syntax constraints, disjointness, and immutability) or consumer transform behavior. Do not merely assert reference identity of internal exports or spot-check a subset of the implementation's hardcoded literals.
+- After fixing a bug, search the other stages for the same mistake and fix it
+  there too.
 - Preserve existing coverage and investigate fixture changes rather than dismissing them as generated noise. Inputs may include invalid CSS, and their output can still be intentional.
 - A transform must never turn an invalid declaration into a valid one, or drop a component it does not understand. Browsers ignore invalid declarations, so making one valid changes how the page renders. When unsure, leave the value byte-identical.
 - Before collapsing a multi-value form to a shorter one, check what the grammar fills in for each omitted part (positions, margin/padding shorthands, `border-radius`, and so on). For example, a single `<position>` value implies `center` on the other axis, and a single number is always horizontal.
@@ -90,6 +92,9 @@ Every change should make the intended CSS transformation clearer while preservin
   upstream packages and fails, naming the file, when a committed copy differs.
   After bumping @webref/css, mdn-data, @mdn/browser-compat-data or
   caniuse-lite, run `pnpm acquire && pnpm fixlint`, then review the data diff.
+- After `pnpm acquire`, run `node util/browserData.js` with `CHROMIUM_PATH` set
+  to a Chromium or Chrome executable. It checks the property data against the
+  browser, which `pnpm test` cannot.
 - The types step regenerates the declarations in `types/`; commit their diff
   with the change. For other generated data, regenerate first, then run
   `pnpm test`; do not rely on inspection alone.

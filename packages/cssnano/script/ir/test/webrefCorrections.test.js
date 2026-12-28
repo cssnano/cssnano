@@ -14,6 +14,9 @@ const upstream = [
   { name: 'inset-right', longhands: ['top'] },
   { name: 'inset-bottom', longhands: ['top'] },
   { name: 'inset-left', longhands: ['top'] },
+  { name: 'page-break-after' },
+  { name: 'page-break-before' },
+  { name: 'page-break-inside' },
 ];
 
 test('correctProperties leaves a property without a known error as it is', () => {

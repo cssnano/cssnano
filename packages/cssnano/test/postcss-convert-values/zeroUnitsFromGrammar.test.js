@@ -25,6 +25,17 @@ describe('zeros that are only valid with their unit', () => {
     passthroughCSS('a{overflow-clip-margin:0px}')
   );
 
+  for (const property of [
+    'border-image',
+    'mask-border',
+    '-webkit-mask-box-image',
+  ]) {
+    test(
+      `keeps the unit of a zero length in ${property}, whose slice takes no length`,
+      passthroughCSS(`a{${property}:0px 0px}`)
+    );
+  }
+
   for (const property of ['column-width', 'columns', 'size']) {
     test(
       `keeps the percent sign of ${property}, where Chromium rejects a percentage`,

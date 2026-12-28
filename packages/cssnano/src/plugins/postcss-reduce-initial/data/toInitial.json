@@ -1,7 +1,6 @@
 {
   "-webkit-text-fill-color": "currentcolor",
   "-webkit-text-stroke-color": "currentcolor",
-  "alignment-baseline": "baseline",
   "background-clip": "border-box",
   "background-color": "transparent",
   "background-origin": "padding-box",

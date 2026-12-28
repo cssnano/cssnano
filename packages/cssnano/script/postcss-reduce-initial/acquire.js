@@ -84,6 +84,9 @@ function applyKnownCorrections(groupedData) {
   // individual logical longhands consistently.
   groupedData.toInitial['border-block-color'] = 'currentcolor';
 
+  // The specification and Firefox start from `baseline`, Chromium from `auto`.
+  delete groupedData.toInitial['alignment-baseline'];
+
   // MDN lists this SVG property, but the value is not reliably supported by
   // the browser versions covered by this plugin.
   delete groupedData.toInitial['color-interpolation-filters'];

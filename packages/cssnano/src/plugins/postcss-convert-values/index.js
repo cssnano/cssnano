@@ -118,6 +118,10 @@ const keepsZeroLength = new Set([
   'columns',
   'flex-order',
   'box-flex',
+  // Their grammar takes a length only after the slice, which rejects one.
+  'border-image',
+  'mask-border',
+  'mask-box-image',
 ]);
 
 /**

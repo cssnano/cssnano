@@ -1558,9 +1558,15 @@
       "side": "physical"
     },
     "page": {},
-    "page-break-after": {},
-    "page-break-before": {},
-    "page-break-inside": {},
+    "page-break-after": {
+      "writes": ["break-after"]
+    },
+    "page-break-before": {
+      "writes": ["break-before"]
+    },
+    "page-break-inside": {
+      "writes": ["break-inside"]
+    },
     "paint-order": {},
     "path-length": {},
     "pause": {

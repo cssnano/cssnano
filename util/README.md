@@ -15,7 +15,8 @@ itself. Use the scripts below to investigate, not to verify.
 | `presetDifferential.js` | compare output with another revision over generated merge inputs | no |
 | `corpusSize.js` | check no framework fixture grew against another revision | no |
 | `fuzzAgainstRevision.js` | run a plugin's fuzzer against an older revision to show a fix matters | no |
-| `valueValidity.js` | check with Chromium that no stage makes an ignored declaration valid | no |
+| `browserData.js` | check the property data against Chromium, after `pnpm acquire` | no |
+| `valueValidity.js` | check with Chromium that no stage makes an ignored declaration valid, or the reverse | no |
 | `pluginTiming.js` | show where time goes per preset entry | no |
 | `tokenizerCalls.js` | count `tokenize` calls per preset entry | no |
 | `uncoveredBranches.js` | list the 0-hit branches of a package or plugin under coverage | no |

@@ -31,6 +31,11 @@ const cases = [
   ['white-space', 'text-wrap', true],
   ['place-content', 'align-content', true],
   ['place-items', 'justify-items', true],
+  // CSS 2 spellings that set a fragmentation property
+  ['page-break-after', 'break-after', true],
+  ['page-break-before', 'break-before', true],
+  ['page-break-inside', 'break-inside', true],
+  ['page-break-after', 'break-before', false],
   // Shorthands that reset a longhand they cannot set
   ['border', 'border-image-source', true],
   ['font', 'font-feature-settings', true],
