@@ -75,6 +75,12 @@ export const mutations = [
     replace: '        : trie;',
   },
   {
+    name: 'join an at-rule after a stray semicolon with one that has none',
+    target: irSource('tree/sameContainer.js'),
+    find: '    trie = step(trie, followsSemicolon(block));\n',
+    replace: '',
+  },
+  {
     name: 'join distinct anonymous layers',
     target: irSource('tree/sameContainer.js'),
     find: '? step(step(trie, ANONYMOUS), block.index)',
@@ -151,9 +157,8 @@ export const mutations = [
   {
     name: 'a removal of a rule that leaves it in its chain',
     target: irSource('treeEdits.js'),
-    find: '    if (next !== -1) records.entry(next).before = records.entry(index).before;\n  }\n  records.detach(index);\n',
-    replace:
-      '    if (next !== -1) records.entry(next).before = records.entry(index).before;\n  }\n',
+    find: '  records.detach(index);\n  if (parent === -1 ||',
+    replace: '  if (parent === -1 ||',
   },
   {
     name: 'a removal that leaves a rule nesting after its last nested entry',

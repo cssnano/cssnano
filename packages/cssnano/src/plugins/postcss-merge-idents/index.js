@@ -1,3 +1,4 @@
+import { followsSemicolon } from '../../ir/semicolonBefore.js';
 import { isRecordAttached } from '../../run/symbolLists.js';
 import { AT_RULE_BLOCK } from '../../ir/blockRecord.js';
 import { atRuleAt, preludeListOf } from '../../ir/declaredText.js';
@@ -115,6 +116,7 @@ function mergeAtRules(lists, remove, records, context) {
       parsed,
       family,
       containerId,
+      afterSemicolon: followsSemicolon(entry),
       layerPriority,
       documentIndex: entries.length,
     };

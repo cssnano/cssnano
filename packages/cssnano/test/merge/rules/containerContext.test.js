@@ -131,6 +131,12 @@ test('sameContainer agrees with the definition of one container on every pair of
   }
 });
 
+test('an at-rule after a stray semicolon, which browsers may drop, is not one container with an equal at-rule', () => {
+  const state = stateOf('@media print{a{b:c}};@media print{d{e:f}}');
+  const [, first, second] = blocks(state.records);
+  assert.equal(sameContainer(first, second), false);
+});
+
 test('assertContextsCurrent accepts the contexts the build assigns', () => {
   const state = stateOf('@media screen{.a{@layer{b{c:d}}}}@layer x{e{f:g}}');
   assert.doesNotThrow(() => assertContextsCurrent(state));

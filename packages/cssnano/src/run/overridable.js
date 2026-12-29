@@ -1,6 +1,7 @@
 import cssnanoUtils from '#utils';
 import { AT_RULE_BLOCK, AT_RULE_STATEMENT } from '../ir/blockRecord.js';
 import { step } from '../ir/declarationKey.js';
+import { followsSemicolon } from '../ir/semicolonBefore.js';
 import { remove } from '../ir/treeEdits.js';
 
 /** @import {ArenaIndex, BlockRecord} from '../ir/blockRecord.js' */
@@ -70,7 +71,8 @@ export function isOutermostOverridable(records, index) {
  * The scope key of an overridable at-rule: its name and prelude, chained with
  * the name and prelude of the scope at-rules around it, so equal scopes give
  * equal keys. The names are folded and the preludes are interned, so the keys
- * compare as integers.
+ * compare as integers. An at-rule after a stray semicolon, which browsers may
+ * drop, overrides none without one.
  *
  * @param {BlockRecords} records
  * @param {DeclarationKeys} keys the run's interner
@@ -80,6 +82,7 @@ export function isOutermostOverridable(records, index) {
 export function scopeKeyOf(records, keys, index) {
   const own = /** @type {BlockRecord} */ (atRuleOf(records, index));
   let trie = step(step(step(keys.root, SCOPE), own.name), own.preludeId);
+  trie = step(trie, followsSemicolon(own));
   for (
     let current = records.links.parentOf(index);
     current !== -1;
@@ -88,6 +91,7 @@ export function scopeKeyOf(records, keys, index) {
     const scope = atRuleOf(records, current);
     if (scope !== null && isScope(scope.name)) {
       trie = step(step(trie, scope.name), scope.preludeId);
+      trie = step(trie, followsSemicolon(scope));
     }
   }
   return keys.leafOf(trie);

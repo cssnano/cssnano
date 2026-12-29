@@ -1,11 +1,11 @@
-/** @import {ChildNode, Container, Rule} from 'postcss' */
-import type { Container } from 'postcss';
+/** @import {AtRule, ChildNode, Container, Rule} from 'postcss' */
+import type { AtRule, Container } from 'postcss';
 /**
  * Moves each stray semicolon between the children of a container to the node
- * that browsers read it as part of. Outside style rules a semicolon starts the
- * next rule, so browsers drop that rule for its invalid selector. PostCSS keeps
- * the semicolon in the raws of either neighbor, where a merge could put it
- * before a valid rule, or give the dropped rule a valid selector.
+ * after it. At the top level the semicolon starts the next rule, so browsers
+ * drop that rule. In an at-rule's block CSS Syntax discards the semicolon, but
+ * some browsers still drop the rule. The rule therefore stays as written:
+ * merging it could apply a dropped rule or drop a valid one.
  *
  * A semicolon that no rule or at-rule follows does nothing and is removed.
  *
@@ -13,4 +13,12 @@ import type { Container } from 'postcss';
  * @return {void}
  */
 export declare function attachStraySemicolons(container: Container): void;
+/**
+ * Removes the stray semicolon before an at-rule that a style rule encloses,
+ * where browsers ignore it.
+ *
+ * @param {AtRule} atRule
+ * @return {void}
+ */
+export declare function dropSemicolonBefore(atRule: AtRule): void;
 //# sourceMappingURL=straySemicolons.d.ts.map

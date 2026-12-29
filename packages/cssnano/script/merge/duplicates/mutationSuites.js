@@ -2,7 +2,10 @@ import postcss from 'postcss';
 import { onlyTransform } from '../../../test/merge/onlyTransform.js';
 import { discardDuplicates as referenceDedupe } from './referenceDedupe.js';
 import { generateDuplicateCases, serializeNode } from './generate.js';
-import { attachStraySemicolons } from '../../../src/ir/tree/straySemicolons.js';
+import {
+  attachStraySemicolons,
+  dropSemicolonBefore,
+} from '../../../src/ir/tree/straySemicolons.js';
 
 /** @import {AtRule, Container, Root} from 'postcss' */
 
@@ -43,6 +46,7 @@ function attachSemicolonsBelow(container) {
   attachStraySemicolons(container);
   for (const node of container.nodes ?? []) {
     if (node.type === 'atrule') attachSemicolonsBelow(node);
+    else if (node.type === 'rule') node.walkAtRules(dropSemicolonBefore);
   }
 }
 
@@ -60,14 +64,36 @@ function parseForReference(input) {
 }
 
 /**
+ * The tree the frozen dedupe leaves. PostCSS gives the separator of a removed
+ * first node to the node after it, but a stray semicolon belongs to the at-rule
+ * it stands before, so the first at-rule keeps or lacks one as in the input.
+ *
+ * @param {string} input
+ * @return {Root}
+ */
+function dedupedByReference(input) {
+  const root = parseForReference(input);
+  const dropped = new Set(
+    root.nodes.filter(({ raws }) => raws.before?.includes(';'))
+  );
+  const head = root.first;
+  referenceDedupe(root);
+  const { first } = root;
+  if (first && first !== head) {
+    const whitespace = (first.raws.before ?? '').replaceAll(';', '');
+    first.raws.before = dropped.has(first) ? `;${whitespace}` : whitespace;
+  }
+  return root;
+}
+
+/**
  * The output of the frozen dedupe, the oracle for the hook.
  *
  * @param {string} input
  * @return {string}
  */
 export function referenceDedupeOutput(input) {
-  const root = parseForReference(input);
-  referenceDedupe(root);
+  const root = dedupedByReference(input);
   return root.toString();
 }
 
@@ -78,8 +104,7 @@ export function referenceDedupeOutput(input) {
  * @return {string}
  */
 export function referenceDedupeThenMergeOutput(input) {
-  const root = parseForReference(input);
-  referenceDedupe(root);
+  const root = dedupedByReference(input);
   mergeHook(root);
   return root.toString();
 }
@@ -109,7 +134,7 @@ function holdsLayer(atrule) {
  * @return {string | undefined} a description of the pair, or undefined when none exists
  */
 export function duplicateSiblingViolation(output) {
-  const root = parse(output);
+  const root = parseForReference(output);
   /** @type {Container[]} */
   const containers = [root];
   root.walk((node) => {
@@ -123,7 +148,9 @@ export function duplicateSiblingViolation(output) {
     for (const node of container.nodes ?? []) {
       if (node.type !== 'atrule' || !node.nodes) continue;
       if (node.name === 'import' || holdsLayer(node)) continue;
-      const key = serializeNode(node);
+      // Browsers may drop an at-rule after a stray semicolon.
+      const semicolon = node.raws.before?.includes(';') ? ';' : '';
+      const key = semicolon + serializeNode(node);
       if (seen.has(key))
         return `@${node.name} ${node.params} repeats a sibling`;
       seen.set(key, node);

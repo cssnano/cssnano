@@ -4,6 +4,7 @@ import { appendChild, writeContainerContext } from './arenaEdits.js';
 import { receivingDeclarations } from './declarationCache.js';
 import { separatesDependentRuns } from './independence.js';
 import { assertJoinsNoRuns } from './linkChecks.js';
+import { withWhitespaceOf } from './semicolonBefore.js';
 
 /** @import {DeclarationRecord} from './declarationRecord.js' */
 /** @import {BlockRecords} from './blockRecords.js' */
@@ -52,7 +53,13 @@ export function removeUnchecked(records, index) {
   const prev = links.prevSibling(index);
   const next = links.nextSibling(index);
   if (links.firstChild(records.root.index) === index) {
-    if (next !== -1) records.entry(next).before = records.entry(index).before;
+    if (next !== -1) {
+      const follower = records.entry(next);
+      follower.before = withWhitespaceOf(
+        follower.before,
+        records.entry(index).before
+      );
+    }
   }
   records.detach(index);
   if (parent === -1 || !isRuleOrAtRuleKind(records.entry(index).kind)) return;
@@ -114,7 +121,10 @@ export function takePlaceOf(records, earlier, later) {
   records.moveBefore(later, earlier);
   records.detach(later);
   records.entry(earlier).before = before;
-  if (next !== -1 && next !== later) records.entry(next).before = before;
+  if (next !== -1 && next !== later) {
+    const follower = records.entry(next);
+    follower.before = withWhitespaceOf(follower.before, before);
+  }
 }
 
 /**
