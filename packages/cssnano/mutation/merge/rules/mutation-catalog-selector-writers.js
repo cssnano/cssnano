@@ -36,8 +36,8 @@ export const mutations = [
   {
     name: 'a rule keeps the stray semicolon that no rule follows',
     target: irSource('tree/straySemicolons.js'),
-    find: '  if (owner) {\n    delete owner.raws.ownSemicolon;\n',
-    replace: '  if (owner) {\n',
+    find: '  if (owner) delete owner.raws.ownSemicolon;\n  const { after } = container.raws;',
+    replace: '  const { after } = container.raws;',
   },
   {
     name: 'write-back skips the whitespace the records hold',

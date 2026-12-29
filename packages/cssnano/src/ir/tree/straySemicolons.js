@@ -42,20 +42,17 @@ export function attachStraySemicolons(container) {
     if (child.type === 'rule' && (pending || semicolon)) {
       if (semicolon) child.raws.before = before.replaceAll(';', '');
       prefixSelector(child);
-    } else if (child.type === 'atrule' && pending) {
+    } else if (pending) {
       child.raws.before = `;${before}`;
     }
-    // Before a declaration the semicolon stays as written.
-    if (owner && child.type !== 'decl') delete owner.raws.ownSemicolon;
+    if (owner) delete owner.raws.ownSemicolon;
     owner =
       child.type === 'rule' && child.raws.ownSemicolon ? child : undefined;
     pending = owner !== undefined;
   }
-  if (owner) {
-    delete owner.raws.ownSemicolon;
-    const { after } = container.raws;
-    if (after) container.raws.after = after.replaceAll(';', '');
-  }
+  if (owner) delete owner.raws.ownSemicolon;
+  const { after } = container.raws;
+  if (after?.includes(';')) container.raws.after = after.replaceAll(';', '');
 }
 
 /**

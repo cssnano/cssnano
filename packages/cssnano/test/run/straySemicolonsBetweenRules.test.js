@@ -36,6 +36,22 @@ suite('a stray semicolon after the last rule', () => {
     'is removed when only a comment follows it',
     processCSS('.a{top:0};/*! x */', '.a{top:0}/*! x */')
   );
+
+  test(
+    'is removed after a trailing declaration in an at-rule so deduplicating that declaration leaves none behind',
+    processCSS(
+      '@layer a{@media screen{a{top:0}--foo:1;;}}@layer a{@media screen{--foo:1;}}',
+      '@layer a{@media screen{a{top:0}}}@layer a{@media screen{--foo:1}}'
+    )
+  );
+
+  test(
+    'moves from a rule to a following declaration so deduplicating that declaration leaves no stray semicolon',
+    processCSS(
+      '@layer a{@media screen{a{top:0};--foo:1;b{left:0}}}@layer a{@media screen{--foo:1;}}',
+      '@layer a{@media screen{a{top:0}b{left:0}}}@layer a{@media screen{--foo:1}}'
+    )
+  );
 });
 
 suite('a stray semicolon between two rules', () => {
