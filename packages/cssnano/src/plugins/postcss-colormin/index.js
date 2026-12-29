@@ -18,6 +18,7 @@ const {
 
 const colorProperties = new Set(colorPropertiesData);
 const colorFunctionRegex = /^(?:rgb|hsl)a?$|^hwb$/v;
+const hueFunctionRegex = /^hsla?$|^hwb$/v;
 
 /**
  * The tokens that spell a minified color: a hash, an identifier, or the
@@ -54,7 +55,10 @@ function hasHackSuffix(input, index) {
 
 /**
  * The edit that replaces a color function, from its name to its `)`, with
- * the minified color. Undefined when colordx keeps the function as it is.
+ * the minified color. Undefined when colordx keeps the function as it is, or
+ * when a component is `none`: a missing component takes the value of the
+ * other color in a mix, a gradient or a transition, and no shorter form can
+ * express that.
  *
  * @param {readonly CSSToken[]} input
  * @param {number} index the function token
@@ -66,7 +70,10 @@ function functionEdit(input, index, closeIndex, options) {
   const t = input[index];
   let body = '';
   for (let i = index + 1; i <= closeIndex; i++) {
-    body += input[i][1];
+    const part = input[i];
+    if (part[0] === TokenType.Ident && asciiLowerCase(decoded(part)) === 'none')
+      return;
+    body += part[1];
   }
   const out = tryMinifyColor(asciiLowerCase(decoded(t)) + '(' + body, options);
   if (out === undefined || out === t[1] + body) return;
@@ -108,6 +115,10 @@ function transform(buffer, options) {
   const input = structure.tokens;
   /** @type {import('../../values/valueBuffer.js').TokenEdit[] | undefined} */
   let edits;
+  // A bare `hsl` or `hwb` names the color space of a mix or gradient, and
+  // stands before its colors. There a gray hsl() or hwb() color still gives
+  // its hue to the mix, and any other notation of it has none.
+  let keepsHue = false;
   for (let i = 0; i < input.length; i++) {
     const t = input[i];
     if (t[0] === TokenType.Function) {
@@ -121,13 +132,18 @@ function transform(buffer, options) {
         continue;
       }
       if (colorFunctionRegex.test(name)) {
-        const edit = hasHackSuffix(input, closeIndex)
-          ? undefined
-          : functionEdit(input, i, closeIndex, options);
+        const edit =
+          (keepsHue && hueFunctionRegex.test(name)) ||
+          hasHackSuffix(input, closeIndex)
+            ? undefined
+            : functionEdit(input, i, closeIndex, options);
         if (edit) (edits ??= []).push(edit);
         i = closeIndex;
       }
     } else if (t[0] === TokenType.Ident || t[0] === TokenType.Hash) {
+      keepsHue ||=
+        t[0] === TokenType.Ident &&
+        hueFunctionRegex.test(asciiLowerCase(decoded(t)));
       const edit = identEdit(input, i, options);
       if (edit) (edits ??= []).push(edit);
     }
