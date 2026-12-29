@@ -2,6 +2,7 @@ import postcss from 'postcss';
 import { onlyTransform } from '../../../test/merge/onlyTransform.js';
 import { discardDuplicates as referenceDedupe } from './referenceDedupe.js';
 import { generateDuplicateCases, serializeNode } from './generate.js';
+import { attachStraySemicolons } from '../../../src/ir/tree/straySemicolons.js';
 
 /** @import {AtRule, Container, Root} from 'postcss' */
 
@@ -35,13 +36,37 @@ function parse(input) {
 }
 
 /**
+ * @param {Container} container
+ * @return {void}
+ */
+function attachSemicolonsBelow(container) {
+  attachStraySemicolons(container);
+  for (const node of container.nodes ?? []) {
+    if (node.type === 'atrule') attachSemicolonsBelow(node);
+  }
+}
+
+/**
+ * An input for the frozen dedupe, with each stray semicolon where the hook
+ * puts it before it compares anything.
+ *
+ * @param {string} input
+ * @return {Root}
+ */
+function parseForReference(input) {
+  const root = parse(input);
+  attachSemicolonsBelow(root);
+  return root;
+}
+
+/**
  * The output of the frozen dedupe, the oracle for the hook.
  *
  * @param {string} input
  * @return {string}
  */
 export function referenceDedupeOutput(input) {
-  const root = parse(input);
+  const root = parseForReference(input);
   referenceDedupe(root);
   return root.toString();
 }
@@ -53,7 +78,7 @@ export function referenceDedupeOutput(input) {
  * @return {string}
  */
 export function referenceDedupeThenMergeOutput(input) {
-  const root = parse(input);
+  const root = parseForReference(input);
   referenceDedupe(root);
   mergeHook(root);
   return root.toString();

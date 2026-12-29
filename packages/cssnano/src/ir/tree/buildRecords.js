@@ -25,6 +25,7 @@ import { valueListOf, writtenValueListOf } from '../valueList.js';
 import { tokenizeMode, tokenizeModeOfKeys } from '../../values/tokenizeMode.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
 import { preludeIdOf, writtenPreludeOf } from './preludeList.js';
+import { attachStraySemicolons } from './straySemicolons.js';
 
 /** @import {SelectorIds} from '../selectorIds.js' */
 const { asciiLowerCase, isAnonymousLayer, sourceValue } = cssnanoUtils;
@@ -158,6 +159,9 @@ class RecordBuild {
   /** The nesting level of the container being filled; the stylesheet's is 0. */
   depth = 0;
 
+  /** Whether a style rule encloses the container being filled. */
+  nested = false;
+
   /** @type {ArenaIndex[]} the declarations that a comment follows */
   followedByComment = [];
 
@@ -202,6 +206,7 @@ class RecordBuild {
       );
     }
     this.depth++;
+    if (!this.nested) attachStraySemicolons(node);
     // A node a plugin emptied may have no child list, which holds no children.
     for (const child of /** @type {ChildNode[]} */ (node.nodes ?? [])) {
       if (child.type === 'rule') {
@@ -256,7 +261,10 @@ class RecordBuild {
         record
       );
     }
+    const { nested } = this;
+    this.nested = true;
     this.fillChildren(record, child);
+    this.nested = nested;
   }
 
   /**

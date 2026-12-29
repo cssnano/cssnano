@@ -19,9 +19,9 @@ import type { TokenLists } from '../tokenLists.js';
  */
 export declare function writeHead(record: RuleRecord | BlockRecord | NodeEntry, node: Rule | AtRule, tokenLists: TokenLists): void;
 /**
- * Writes the selector and the separator of a rule the root reaches, then the
- * template raw of a merged rule. A rule that no merge marked keeps its node's
- * selector, as the head is written only when it differs from the node's.
+ * Writes the selector and the separator of a rule the root reaches. A rule that
+ * no merge marked keeps its node's selector, as the head is written only when
+ * it differs from the node's.
  *
  * @param {RuleRecord} record
  * @param {NodeTable} nodes
