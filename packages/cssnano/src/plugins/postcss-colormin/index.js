@@ -18,6 +18,8 @@ const {
 
 const colorProperties = new Set(colorPropertiesData);
 const colorFunctionRegex = /^(?:rgb|hsl)a?$|^hwb$/v;
+const hueFunctionRegex = /^hsla?$|^hwb$/v;
+const mixingFunctionRegex = /^color-mix$|-gradient$/v;
 
 /**
  * The tokens that spell a minified color: a hash, an identifier, or the
@@ -53,8 +55,34 @@ function hasHackSuffix(input, index) {
 }
 
 /**
+ * Whether a function mixes its colors in `hsl` or `hwb`, as in
+ * `color-mix(in hsl, …)`. The interpolation method stands before the first
+ * comma.
+ *
+ * @param {readonly CSSToken[]} input
+ * @param {number} index the function token
+ * @param {number} closeIndex its `)`
+ * @return {boolean}
+ */
+function mixesInHslOrHwb(input, index, closeIndex) {
+  let afterIn = false;
+  for (let i = index + 1; i < closeIndex; i++) {
+    const t = input[i];
+    if (t[0] === TokenType.Comma) return false;
+    if (t[0] !== TokenType.Ident) continue;
+    const word = asciiLowerCase(decoded(t));
+    if (afterIn) return hueFunctionRegex.test(word);
+    afterIn = word === 'in';
+  }
+  return false;
+}
+
+/**
  * The edit that replaces a color function, from its name to its `)`, with
- * the minified color. Undefined when colordx keeps the function as it is.
+ * the minified color. Undefined when colordx keeps the function as it is, or
+ * when a component is `none`: a missing component takes the value of the
+ * other color in a mix, a gradient or a transition, and no shorter form can
+ * express that.
  *
  * @param {readonly CSSToken[]} input
  * @param {number} index the function token
@@ -66,7 +94,10 @@ function functionEdit(input, index, closeIndex, options) {
   const t = input[index];
   let body = '';
   for (let i = index + 1; i <= closeIndex; i++) {
-    body += input[i][1];
+    const part = input[i];
+    if (part[0] === TokenType.Ident && asciiLowerCase(decoded(part)) === 'none')
+      return;
+    body += part[1];
   }
   const out = tryMinifyColor(asciiLowerCase(decoded(t)) + '(' + body, options);
   if (out === undefined || out === t[1] + body) return;
@@ -108,6 +139,10 @@ function transform(buffer, options) {
   const input = structure.tokens;
   /** @type {import('../../values/valueBuffer.js').TokenEdit[] | undefined} */
   let edits;
+  // The end of the enclosing function that mixes in `hsl` or `hwb`. There a
+  // gray hsl() or hwb() color still gives its hue to the mix, and any other
+  // notation of it has none.
+  let hueMixEnd = -1;
   for (let i = 0; i < input.length; i++) {
     const t = input[i];
     if (t[0] === TokenType.Function) {
@@ -121,11 +156,19 @@ function transform(buffer, options) {
         continue;
       }
       if (colorFunctionRegex.test(name)) {
-        const edit = hasHackSuffix(input, closeIndex)
-          ? undefined
-          : functionEdit(input, i, closeIndex, options);
+        const keepsHue = i < hueMixEnd && hueFunctionRegex.test(name);
+        const edit =
+          keepsHue || hasHackSuffix(input, closeIndex)
+            ? undefined
+            : functionEdit(input, i, closeIndex, options);
         if (edit) (edits ??= []).push(edit);
         i = closeIndex;
+      } else if (
+        i > hueMixEnd &&
+        mixingFunctionRegex.test(name) &&
+        mixesInHslOrHwb(input, i, closeIndex)
+      ) {
+        hueMixEnd = closeIndex;
       }
     } else if (t[0] === TokenType.Ident || t[0] === TokenType.Hash) {
       const edit = identEdit(input, i, options);
