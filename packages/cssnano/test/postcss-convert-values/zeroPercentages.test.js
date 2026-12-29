@@ -299,10 +299,10 @@ describe('Zero percentages that resolve against zero', () => {
   );
 
   test(
-    'shortens 0px to 0 in properties that keep 0%',
+    'shortens 0px to 0 in properties that keep 0%, but not where a number is another type',
     processCSS(
       'a{grid-template-rows:0px 1fr;top:0px;inset:0px;-webkit-logical-width:0px;border-image-width:0px;mask-border-width:0px}',
-      'a{grid-template-rows:0 1fr;top:0;inset:0;-webkit-logical-width:0;border-image-width:0;mask-border-width:0}',
+      'a{grid-template-rows:0 1fr;top:0;inset:0;-webkit-logical-width:0;border-image-width:0px;mask-border-width:0px}',
       modern
     )
   );

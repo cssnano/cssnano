@@ -14,7 +14,8 @@ declare function familyIdentifiers(name: string): {
 }[];
 /**
  * The font-family list as tokens, minified. The list is unchanged when its
- * brackets do not balance.
+ * brackets do not balance, or a family is empty: a browser ignores such a
+ * list, so dropping the comma would make it valid.
  *
  * @param {readonly CSSToken[]} input
  * @param {Options} opts

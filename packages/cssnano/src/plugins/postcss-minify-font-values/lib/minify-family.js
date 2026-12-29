@@ -248,9 +248,15 @@ function familyOf(segment, removeQuotes) {
   };
 }
 
+/** @param {{tokens: CSSToken[]}} family */
+function isEmptyFamily(family) {
+  return family.tokens.every((token) => token[0] === TokenType.Comment);
+}
+
 /**
  * The font-family list as tokens, minified. The list is unchanged when its
- * brackets do not balance.
+ * brackets do not balance, or a family is empty: a browser ignores such a
+ * list, so dropping the comma would make it valid.
  *
  * @param {readonly CSSToken[]} input
  * @param {Options} opts
@@ -265,8 +271,8 @@ function minifyFamilyTokens(input, opts, removeQuotes = opts.removeQuotes) {
     .topLevelSegments()
     .map(({ startIndex, endIndex }) =>
       familyOf(input.slice(startIndex, endIndex), removeQuotes)
-    )
-    .filter((family) => family.tokens.length > 0);
+    );
+  if (families.some(isEmptyFamily)) return [...input];
   if (opts.removeAfterKeyword) {
     const index = families.findIndex((family) => family.completeGeneric);
     if (index !== -1) families = families.slice(0, index + 1);

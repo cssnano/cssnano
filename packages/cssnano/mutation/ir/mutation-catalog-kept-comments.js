@@ -20,15 +20,15 @@ export const mutations = [
   },
   {
     name: 'leave the comments of kept text out of the value identity',
-    target: source('ir/valueList.js'),
-    find: 'holdsStayingComment(tokenLists, written, node.prop)',
-    replace: 'false',
+    target: source('ir/keptComments.js'),
+    find: 'holdsStayingComment(tokenLists, list, prop) ||',
+    replace: 'false ||',
   },
   {
     name: 'read a value without the comment that ends its hex escape',
-    target: source('ir/valueList.js'),
-    find: 'holdsCommentAfterHexEscape(tokenLists, written))',
-    replace: 'false)',
+    target: source('ir/keptComments.js'),
+    find: 'holdsCommentAfterHexEscape(tokenLists, list)\n  );',
+    replace: 'false\n  );',
   },
   {
     name: 'leave the comments of queried text out of the prelude identity',

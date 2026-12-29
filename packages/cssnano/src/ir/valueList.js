@@ -1,7 +1,4 @@
-import {
-  holdsCommentAfterHexEscape,
-  holdsStayingComment,
-} from './keptComments.js';
+import { isKeptAsWritten } from './keptComments.js';
 
 /** @import {TokenLists, TokenListId} from './tokenLists.js' */
 /** @import {ValueIds} from './valueIds.js' */
@@ -29,9 +26,7 @@ import {
  */
 export function valueListOf(node, tables, mode, written) {
   const { tokenLists, valueIds } = tables;
-  return written !== -1 &&
-    (holdsStayingComment(tokenLists, written, node.prop) ||
-      holdsCommentAfterHexEscape(tokenLists, written))
+  return written !== -1 && isKeptAsWritten(tokenLists, written, node.prop)
     ? written
     : valueIds.idOf(tokenLists, mode, node.value);
 }

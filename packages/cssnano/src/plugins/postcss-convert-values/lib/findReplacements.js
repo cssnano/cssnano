@@ -17,7 +17,7 @@ const { TokenType, asciiLowerCase, lengthUnits } = cssnanoUtils;
 /** @typedef {{precision?: false | number, transformCustomProperties?: boolean} & ConvertOptions} Options */
 /** @typedef {import('./convert.js').Spelling} Spelling */
 /** @typedef {ReturnType<typeof cssnanoUtils.tokens>[number]} CSSToken */
-/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, clampAlpha: boolean, isAlpha: boolean, integerOnly: boolean, isFont: boolean, isCustomValue: boolean}} ReplacementFlags */
+/** @typedef {{keepZeroPercent: boolean, keepZeroLength: boolean, keepQuirksNumbers: boolean, valuePositions: import('./zeroUnitPositions.js').ZeroUnitPositions | undefined, clampAlpha: boolean, isAlpha: boolean, integerOnly: boolean, isFont: boolean, isCustomValue: boolean}} ReplacementFlags */
 
 /**
  * @param {string} unit
@@ -167,21 +167,45 @@ function lowercasedSource({ raw, unit }, lower, isCustomValue) {
 }
 
 /**
+ * Whether respelling a number at all could make an ignored declaration valid,
+ * in standards mode or in quirks mode.
+ *
+ * @param {string} unit
+ * @param {boolean} isAlpha
+ * @param {FrameStack} frames
+ * @return {boolean}
+ */
+function staysAsWritten(unit, isAlpha, frames) {
+  // An alpha value is a <number> or a <percentage>, so a dimension makes the
+  // declaration invalid. Clamping it or dropping a zero's unit would make it
+  // valid.
+  if (isAlpha) return unit !== '' && unit !== '%';
+  // Quirks mode reads `1`, but not `1.0`, as a color.
+  return frames.keepQuirksNumbers && unit === '';
+}
+
+/**
  * @param {NumericSource} source
  * @param {boolean} isLineHeight
+ * @param {boolean} isFontSize
  * @param {FrameStack} frames
  * @param {Options} opts
  * @param {ReplacementFlags} flags
  * @return {Spelling | undefined} the new spelling, or undefined to keep the source
  */
-function processNumericToken(source, isLineHeight, frames, opts, flags) {
+function processNumericToken(
+  source,
+  isLineHeight,
+  isFontSize,
+  frames,
+  opts,
+  flags
+) {
   const isAlpha = flags.isAlpha && frames.isTopLevel;
-  // An alpha value is a <number> or a <percentage>, so a dimension makes the
-  // declaration invalid. Clamping it or dropping a zero's unit would make it
-  // valid, so it stays as written.
-  if (isAlpha && source.unit !== '' && source.unit !== '%') return undefined;
+  if (staysAsWritten(source.unit, isAlpha, frames)) return undefined;
   const currentKeepZeroPercent = frames.keepZeroPercent || isLineHeight;
-  const currentKeepZeroLength = frames.keepZeroLength || isLineHeight;
+  const currentKeepZeroLength =
+    (frames.keepZeroLength && !isFontSize) || isLineHeight;
 
   const lowerCasedUnit = asciiLowerCase(source.unit);
 
@@ -237,6 +261,34 @@ function isJoiningSign(previous, number) {
 }
 
 /**
+ * Whether a zero is the size in `font`, which comes after every other number
+ * but the line height. A function may stand for a number, so it is not known.
+ *
+ * @param {NumericSource} source
+ * @param {readonly CSSToken[]} input
+ * @param {FrameStack} frames
+ * @param {ReplacementFlags} flags
+ * @return {boolean}
+ */
+function isZeroFontSize(source, input, frames, flags) {
+  if (!flags.isFont || source.number !== 0 || !frames.isTopLevel) return false;
+  for (let index = source.index + 1; index < input.length; index++) {
+    const token = input[index];
+    const type = token[0];
+    if (type === TokenType.Delim && token[1] === '/') return true;
+    if (
+      type === TokenType.Number ||
+      type === TokenType.Dimension ||
+      type === TokenType.Percentage ||
+      type === TokenType.Function
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * The edits that shorten the numbers of a value, each replacing the tokens of
  * one number, sign included, with one token. Edits come in ascending order,
  * ready for ValueBuffer.replaceRanges.
@@ -249,11 +301,7 @@ function isJoiningSign(previous, number) {
 export function findReplacements(input, flags, opts) {
   /** @type {{start: number, end: number, tokens: CSSToken[]}[]} */
   const edits = [];
-  const frames = new FrameStack(
-    flags.keepZeroPercent,
-    flags.keepZeroLength,
-    flags.integerOnly
-  );
+  const frames = new FrameStack(flags);
   let afterFontSlash = false;
 
   for (let index = 0; index < input.length; index++) {
@@ -294,6 +342,7 @@ export function findReplacements(input, flags, opts) {
     const spelling = processNumericToken(
       source,
       wasAfterFontSlash,
+      isZeroFontSize(source, input, frames, flags),
       frames,
       opts,
       flags

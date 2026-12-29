@@ -59,7 +59,7 @@ function borderBrowserKeeps(declaration) {
     return specifiesComponent(declaration.value, tokens, component);
   }
   const parts = splitComponents(declaration.value, tokens);
-  if (parts.length === 0 || parts.length > sides.length) return false;
+  if (parts.length > sides.length) return false;
   return expandFourSides(parts).every((part) =>
     namesComponent(part, component)
   );
