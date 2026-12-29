@@ -19,7 +19,6 @@ const {
 const colorProperties = new Set(colorPropertiesData);
 const colorFunctionRegex = /^(?:rgb|hsl)a?$|^hwb$/v;
 const hueFunctionRegex = /^hsla?$|^hwb$/v;
-const mixingFunctionRegex = /^color-mix$|-gradient$/v;
 
 /**
  * The tokens that spell a minified color: a hash, an identifier, or the
@@ -52,29 +51,6 @@ function hasHackSuffix(input, index) {
     tokenEnd(input[index]) === tokenStart(next) &&
     next[1].charCodeAt(0) === 0x5c
   );
-}
-
-/**
- * Whether a function mixes its colors in `hsl` or `hwb`, as in
- * `color-mix(in hsl, …)`. The interpolation method stands before the first
- * comma.
- *
- * @param {readonly CSSToken[]} input
- * @param {number} index the function token
- * @param {number} closeIndex its `)`
- * @return {boolean}
- */
-function mixesInHslOrHwb(input, index, closeIndex) {
-  let afterIn = false;
-  for (let i = index + 1; i < closeIndex; i++) {
-    const t = input[i];
-    if (t[0] === TokenType.Comma) return false;
-    if (t[0] !== TokenType.Ident) continue;
-    const word = asciiLowerCase(decoded(t));
-    if (afterIn) return hueFunctionRegex.test(word);
-    afterIn = word === 'in';
-  }
-  return false;
 }
 
 /**
@@ -139,10 +115,10 @@ function transform(buffer, options) {
   const input = structure.tokens;
   /** @type {import('../../values/valueBuffer.js').TokenEdit[] | undefined} */
   let edits;
-  // The end of the enclosing function that mixes in `hsl` or `hwb`. There a
-  // gray hsl() or hwb() color still gives its hue to the mix, and any other
-  // notation of it has none.
-  let hueMixEnd = -1;
+  // A bare `hsl` or `hwb` names the color space of a mix or gradient, and
+  // stands before its colors. There a gray hsl() or hwb() color still gives
+  // its hue to the mix, and any other notation of it has none.
+  let keepsHue = false;
   for (let i = 0; i < input.length; i++) {
     const t = input[i];
     if (t[0] === TokenType.Function) {
@@ -156,21 +132,18 @@ function transform(buffer, options) {
         continue;
       }
       if (colorFunctionRegex.test(name)) {
-        const keepsHue = i < hueMixEnd && hueFunctionRegex.test(name);
         const edit =
-          keepsHue || hasHackSuffix(input, closeIndex)
+          (keepsHue && hueFunctionRegex.test(name)) ||
+          hasHackSuffix(input, closeIndex)
             ? undefined
             : functionEdit(input, i, closeIndex, options);
         if (edit) (edits ??= []).push(edit);
         i = closeIndex;
-      } else if (
-        i > hueMixEnd &&
-        mixingFunctionRegex.test(name) &&
-        mixesInHslOrHwb(input, i, closeIndex)
-      ) {
-        hueMixEnd = closeIndex;
       }
     } else if (t[0] === TokenType.Ident || t[0] === TokenType.Hash) {
+      keepsHue ||=
+        t[0] === TokenType.Ident &&
+        hueFunctionRegex.test(asciiLowerCase(decoded(t)));
       const edit = identEdit(input, i, options);
       if (edit) (edits ??= []).push(edit);
     }

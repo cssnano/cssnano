@@ -78,11 +78,12 @@ suite('a hue that a mix in hsl or hwb uses', () => {
     )
   );
 
+  // `#fff` would be safe here. Keeping the color avoids tracking where the
+  // mix ends, for a value that is rare.
   test(
-    'should not keep hsl() colors after the mix',
-    processCSS(
-      'a{background:linear-gradient(in hsl,hsl(120 0% 50%),blue),hsl(0 0% 100%)}',
-      'a{background:linear-gradient(in hsl,hsl(120 0% 50%),blue),#fff}'
+    'should also be kept in the rest of the value, after the mix',
+    passthroughCSS(
+      'a{background:linear-gradient(in hsl,hsl(120 0% 50%),blue),hsl(0 0% 100%)}'
     )
   );
 });
