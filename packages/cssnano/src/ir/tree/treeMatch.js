@@ -15,10 +15,7 @@ import { selectorItemsOf } from '../selectorItems.js';
 import { differs } from './writeBack.js';
 import { sourceParams, sourceSelector } from '../../utils/sourceText.js';
 import { summariesHold } from '../selectorReads.js';
-import {
-  holdsCommentAfterHexEscape,
-  holdsStayingComment,
-} from '../keptComments.js';
+import { isKeptAsWritten } from '../keptComments.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -88,11 +85,9 @@ function describesNode(tokenLists, record, node) {
   const declaration = /** @type {Declaration} */ (node);
   const important = declaration.important === true;
   const list = tokenLists.get(record.valueList);
-  const spelled =
-    holdsStayingComment(tokenLists, record.valueList, record.prop) ||
-    holdsCommentAfterHexEscape(tokenLists, record.valueList)
-      ? sourceValue(declaration)
-      : declaration.value;
+  const spelled = isKeptAsWritten(tokenLists, record.valueList, record.prop)
+    ? sourceValue(declaration)
+    : declaration.value;
   return (
     record.prop === declaration.prop &&
     tokensText(list) === spelled &&

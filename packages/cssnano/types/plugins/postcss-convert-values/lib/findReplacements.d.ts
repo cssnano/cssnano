@@ -10,6 +10,8 @@ export type CSSToken = ReturnType<typeof cssnanoUtils.tokens>[number];
 export type ReplacementFlags = {
     keepZeroPercent: boolean;
     keepZeroLength: boolean;
+    keepQuirksNumbers: boolean;
+    valuePositions: import('./zeroUnitPositions.js').ZeroUnitPositions | undefined;
     clampAlpha: boolean;
     isAlpha: boolean;
     integerOnly: boolean;

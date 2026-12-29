@@ -5,6 +5,7 @@ import { findReplacements } from './lib/findReplacements.js';
 import { integerOnly } from './lib/integerProperties.js';
 import { stripVendorPrefix } from './lib/stripVendorPrefix.js';
 import { containsUnicodeRange } from './lib/unicodeRange.js';
+import { valuePositions } from './lib/zeroUnitPositions.js';
 import zeroUnits from './data/zeroUnits.json' with { type: 'json' };
 
 /** @import {Reducer, Stage, StageEntry} from '../../run/host.js' */
@@ -20,21 +21,58 @@ const alphaProperties = new Set([
   'flood-opacity',
 ]);
 
+/* Quirks mode reads a bare integer as a color in these properties only:
+ * `border-color:1.0` is ignored, but `border-color:1` is a color. So their
+ * numbers and the units of their zeros stay as written.
+ * https://quirks.spec.whatwg.org/#the-hashless-hex-color-quirk */
+const keptForQuirksMode = new Set([
+  'background-color',
+  'border-color',
+  'border-top-color',
+  'border-right-color',
+  'border-bottom-color',
+  'border-left-color',
+  'color',
+]);
+
+/* The grammars list a percentage apart from a length or a number here, but
+ * browsers take both spellings of zero, to the same effect. */
+const sameZeroPercent = new Set([
+  'gap',
+  'row-gap',
+  'column-gap',
+  'grid-gap',
+  'grid-row-gap',
+  'grid-column-gap',
+  'scale',
+  'zoom',
+  'text-decoration',
+  'text-decoration-thickness',
+]);
+
+/* A number is a length in pixels here, so it also animates like one. */
+const sameZeroLength = new Set([
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+]);
+
+/* The data follows the grammars. The names added below are those where browsers
+ * differ from the grammar, webref has none, or `0%` and `0` mean different
+ * things. */
 const keepsZeroPercent = new Set([
-  ...zeroUnits.keepsZeroPercent,
+  ...new Set(zeroUnits.keepsZeroPercent).difference(sameZeroPercent),
+  ...keptForQuirksMode,
   // The grammar allows a percentage, but Chromium rejects one.
   'column-width',
-  'columns',
   'size',
   // IE's integer-only -ms-flex-order, which webref does not define.
   'flex-order',
-  // The number-only -webkit-box-flex, which webref does not define.
+  // The number-only -webkit-box-flex, for which webref has no grammar.
   'box-flex',
   // If the containing block's size depends on its content, 0% can behave as
   // auto or none, while 0 is a definite length.
   // https://www.w3.org/TR/css-sizing-3/#cyclic-percentage-contribution
-  'line-height',
-  'flex',
   'flex-basis',
   'flex-basic',
   'flex-preferred-size',
@@ -83,46 +121,26 @@ const keepsZeroPercent = new Set([
   'offset-end',
   'descent-override',
   'ascent-override',
-  'font-stretch',
-  'font-width',
   'size-adjust',
   'line-gap-override',
-  'text-size-adjust',
   'subscript-position-override',
   'superscript-position-override',
   'subscript-size-override',
   'superscript-size-override',
-  // 0 is a <number> here, which does not interpolate with a percentage.
-  'border-image',
-  'border-image-width',
-  'border-image-slice',
-  'mask-box-image',
-  'mask-box-image-width',
-  'mask-box-image-slice',
-  'mask-border',
-  'mask-border-width',
-  'mask-border-slice',
-  'stroke-dasharray',
-  'stroke-dashoffset',
-  'stroke-width',
 ]);
 
 const keepsZeroLength = new Set([
-  ...zeroUnits.keepsZeroLength,
+  ...new Set(zeroUnits.keepsZeroLength).difference(sameZeroLength),
+  ...keptForQuirksMode,
   // The grammar allows a length, but Chromium rejects the unitless 0.
   'overflow-clip-margin',
-  'line-height',
-  'flex',
+  // For flex-basis, webref allows a length that a unitless 0 is not.
   'flex-basis',
   'flex-basic',
   'flex-preferred-size',
-  'columns',
+  // IE's -ms-flex-order and -webkit-box-flex take no length.
   'flex-order',
   'box-flex',
-  // Their grammar takes a length only after the slice, which rejects one.
-  'border-image',
-  'mask-border',
-  'mask-box-image',
 ]);
 
 /**
@@ -140,11 +158,14 @@ function flagsOf(lowerCasedProp, strippedProp, context, supportsIE) {
 
   return {
     keepZeroPercent:
-      keepsZeroPercent.has(strippedProp) ||
+      // An alpha value's percentage and number stand for each other.
+      (!isAlpha && keepsZeroPercent.has(strippedProp)) ||
       (supportsIE && strippedProp === 'min-width') ||
       // Where the syntax takes no percentage, 0% is invalid and 0 may be valid.
       isAtProperty,
     keepZeroLength: keepsZeroLength.has(strippedProp) || isAtProperty,
+    keepQuirksNumbers: keptForQuirksMode.has(strippedProp),
+    valuePositions: valuePositions.get(strippedProp),
     clampAlpha: !inKeyframes,
     isAlpha,
     // The syntax of an @property may ask for an <integer>.

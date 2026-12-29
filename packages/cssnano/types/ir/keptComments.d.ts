@@ -40,6 +40,16 @@ export declare function holdsStayingComment(tokenLists: TokenLists, list: TokenL
  */
 export declare function holdsCommentAfterHexEscape(tokenLists: TokenLists, list: TokenListId): boolean;
 /**
+ * A comment that must stay, or one that ends a hex escape, keeps a value as the
+ * author wrote it.
+ *
+ * @param {TokenLists} tokenLists
+ * @param {TokenListId} list the id of a value
+ * @param {string} prop the property as written
+ * @returns {boolean} whether the value is kept as written
+ */
+export declare function isKeptAsWritten(tokenLists: TokenLists, list: TokenListId, prop: string): boolean;
+/**
  * Whether a rewrite of a value holds the comments of the original that must
  * stay, in the same order.
  *

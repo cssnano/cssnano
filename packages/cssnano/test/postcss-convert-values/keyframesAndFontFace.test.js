@@ -141,10 +141,9 @@ describe('Animations and font-face', () => {
   );
 
   test(
-    'should strip length zero from border-image-width inside keyframes',
-    processCSS(
-      '@keyframes test {0% {border-image-width: 0px 0px 100% 0%;}}',
-      '@keyframes test {0% {border-image-width: 0 0 100% 0%;}}'
+    'should keep border-image-width units, which a number cannot interpolate with',
+    passthroughCSS(
+      '@keyframes test {0% {border-image-width: 0px 0px 100% 0%;}}'
     )
   );
 

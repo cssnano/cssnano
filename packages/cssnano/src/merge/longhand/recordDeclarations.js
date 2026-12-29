@@ -10,8 +10,9 @@ import { tokensText } from '../../values/tokensText.js';
 import { keepsRunsApart } from '../../ir/independence.js';
 import cssnanoUtils from '#utils';
 
-const { endsWithEscapingBackslash, isCSSWhitespace } = cssnanoUtils;
+const { TokenType, endsWithEscapingBackslash, isCSSWhitespace } = cssnanoUtils;
 
+/** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {ArenaIndex, BlockRecord, NodeEntry} from '../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../ir/blockRecords.js' */
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
@@ -37,6 +38,19 @@ function endsInEscapedWhitespace(value) {
 }
 
 /**
+ * Whether a value has no component. A browser ignores such a declaration, so
+ * it must not override or join another.
+ *
+ * @param {readonly CSSToken[]} tokens
+ * @return {boolean}
+ */
+function isEmptyValue(tokens) {
+  return tokens.every(
+    ([type]) => type === TokenType.Whitespace || type === TokenType.Comment
+  );
+}
+
+/**
  * The item of a declaration record: its text, which the value list spells, and
  * the fields a reducer reads or an edit writes.
  *
@@ -56,7 +70,10 @@ export function itemOf(record, context) {
     between: record.between ?? undefined,
     importantSpelling: record.importantSpelling ?? undefined,
     inheritedSupport: record.inheritedSupport,
-    kept: holdsImportantComment(tokens) || endsInEscapedWhitespace(value),
+    kept:
+      isEmptyValue(tokens) ||
+      holdsImportantComment(tokens) ||
+      endsInEscapedWhitespace(value),
     removed: false,
     rewritten: false,
     source: -1,
