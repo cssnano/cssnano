@@ -17,6 +17,7 @@ import { bodyId } from '../../../ir/structuralIds.js';
  *   documentIndex: number,
  *   family: string,
  *   containerId: number,
+ *   afterSemicolon: boolean,
  *   layerKey?: string,
  *   parsed: { isString: boolean, isReservedName: boolean, key: string, tokenText: string }
  * }} AtRuleEntry
@@ -102,10 +103,12 @@ function collapseSameNameCopies(records, keys, copies, removals) {
 /**
  * @param {AtRuleEntry} entry
  * @return {string} the at-rule family and condition container defining it,
- *   and its layer when the layer order is not known
+ *   its layer when the layer order is not known, and whether it follows a
+ *   stray semicolon, for which browsers may drop it
  */
 function placementOf(entry) {
-  return `${entry.family}@${entry.containerId}${entry.layerKey ?? ''}`;
+  const semicolon = entry.afterSemicolon ? ';' : '';
+  return `${semicolon}${entry.family}@${entry.containerId}${entry.layerKey ?? ''}`;
 }
 
 /**

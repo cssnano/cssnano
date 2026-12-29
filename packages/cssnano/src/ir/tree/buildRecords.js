@@ -25,6 +25,10 @@ import { valueListOf, writtenValueListOf } from '../valueList.js';
 import { tokenizeMode, tokenizeModeOfKeys } from '../../values/tokenizeMode.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
 import { preludeIdOf, writtenPreludeOf } from './preludeList.js';
+import {
+  attachStraySemicolons,
+  dropSemicolonBefore,
+} from './straySemicolons.js';
 
 /** @import {SelectorIds} from '../selectorIds.js' */
 const { asciiLowerCase, isAnonymousLayer, sourceValue } = cssnanoUtils;
@@ -136,6 +140,7 @@ export function buildRecords(root, context) {
     context.tokenLists
   );
   const build = new RecordBuild(records, root, context);
+  attachStraySemicolons(root);
   records.root.after = root.raws.after ?? null;
   records.root.semicolon = root.raws.semicolon ?? null;
   // The stylesheet's context is the one for no enclosing container.
@@ -157,6 +162,9 @@ export function buildRecords(root, context) {
 class RecordBuild {
   /** The nesting level of the container being filled; the stylesheet's is 0. */
   depth = 0;
+
+  /** Whether a style rule encloses the container being filled. */
+  nested = false;
 
   /** @type {ArenaIndex[]} the declarations that a comment follows */
   followedByComment = [];
@@ -256,7 +264,10 @@ class RecordBuild {
         record
       );
     }
+    const { nested } = this;
+    this.nested = true;
     this.fillChildren(record, child);
+    this.nested = nested;
   }
 
   /**
@@ -272,6 +283,7 @@ class RecordBuild {
     const nested = /** @type {BlockRecord} */ (
       this.#atRuleRecord(AT_RULE_BLOCK, child, space)
     );
+    if (!this.nested) attachStraySemicolons(child);
     holdContainerRaws(nested, child);
     nested.between = separatorOf(child.raws.between, space) ?? null;
     this.place(container.index, nested, child);
@@ -301,6 +313,7 @@ class RecordBuild {
     const preludeId = preludeIdOf(child, context, space, written);
     const anonymous =
       category === LAYER && isAnonymousLayer(tokenLists.get(preludeId));
+    if (this.nested) dropSemicolonBefore(child);
     const before = child.raws.before ?? null;
     const record =
       kind === AT_RULE_BLOCK

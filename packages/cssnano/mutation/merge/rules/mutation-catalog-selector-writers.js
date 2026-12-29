@@ -34,10 +34,10 @@ export const mutations = [
     replace: '  const template = secondIndex;',
   },
   {
-    name: 'write-back leaves the ownSemicolon of a merged rule unwritten',
-    target: irSource('tree/writeSelector.js'),
-    find: '  node.raws.ownSemicolon = template.raws.ownSemicolon;',
-    replace: '',
+    name: 'a rule keeps the stray semicolon that no rule follows',
+    target: irSource('tree/straySemicolons.js'),
+    find: '  if (owner) delete owner.raws.ownSemicolon;\n  const { after } = container.raws;',
+    replace: '  const { after } = container.raws;',
   },
   {
     name: 'write-back skips the whitespace the records hold',

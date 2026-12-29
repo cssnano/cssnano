@@ -6,6 +6,7 @@ import {
   RULE,
   STYLESHEET,
 } from '../blockRecord.js';
+import { followsSemicolon } from '../semicolonBefore.js';
 
 // The first steps of a context's path, apart from those of declarations and
 // of the structural ids that duplicate removal takes from the same interner.
@@ -34,7 +35,8 @@ export function isKeyframes(container) {
  * prelude and those of its enclosing blocks. Blocks with equal ids apply their
  * content the same way. At-rule names fold ASCII case, rules compare their
  * selector lists by the ids of their selectors, and each anonymous layer is a
- * context of its own.
+ * context of its own. An at-rule after a stray semicolon, which browsers may
+ * drop, differs from one without.
  *
  * @param {DeclarationKeys} keys the run's interner
  * @param {number} parentContext the context of the enclosing block, -1 for the stylesheet
@@ -51,6 +53,7 @@ export function containerContext(keys, parentContext, block) {
     trie = step(trie, 'root');
   } else {
     trie = step(step(trie, 'atrule'), block.name);
+    trie = step(trie, followsSemicolon(block));
     trie =
       block.atRuleKind === LAYER && block.anonymous
         ? step(step(trie, ANONYMOUS), block.index)

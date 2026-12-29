@@ -35,19 +35,6 @@ function joinedList(record, tokenLists) {
 }
 
 /**
- * Gives a merged rule the own semicolon of its template. The records hold the
- * other raws the merged rule prints, so this is the one raw left to copy from a
- * node.
- *
- * @param {Rule} node the merged rule
- * @param {Rule} template the rule whose raw it prints
- * @return {void}
- */
-function writeTemplateRaws(node, template) {
-  node.raws.ownSemicolon = template.raws.ownSemicolon;
-}
-
-/**
  * Writes the head of a marked rule or at-rule and its separator. The head is
  * the selector or the prelude as its record spells it. A backslash before a
  * space or tab that ends the marked head escapes it, so the character goes back
@@ -113,9 +100,9 @@ export function writeHead(record, node, tokenLists) {
 }
 
 /**
- * Writes the selector and the separator of a rule the root reaches, then the
- * template raw of a merged rule. A rule that no merge marked keeps its node's
- * selector, as the head is written only when it differs from the node's.
+ * Writes the selector and the separator of a rule the root reaches. A rule that
+ * no merge marked keeps its node's selector, as the head is written only when
+ * it differs from the node's.
  *
  * @param {RuleRecord} record
  * @param {NodeTable} nodes
@@ -125,10 +112,4 @@ export function writeHead(record, node, tokenLists) {
 export function writeSelector(record, nodes, tokenLists) {
   const node = /** @type {Rule} */ (nodeOf(nodes, record.index));
   writeHead(record, node, tokenLists);
-  if (record.marked && record.template !== -1) {
-    writeTemplateRaws(
-      node,
-      /** @type {Rule} */ (nodeOf(nodes, record.template))
-    );
-  }
 }

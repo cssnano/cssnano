@@ -15,7 +15,8 @@ export declare function isOutermostOverridable(records: BlockRecords, index: Are
  * The scope key of an overridable at-rule: its name and prelude, chained with
  * the name and prelude of the scope at-rules around it, so equal scopes give
  * equal keys. The names are folded and the preludes are interned, so the keys
- * compare as integers.
+ * compare as integers. An at-rule after a stray semicolon, which browsers may
+ * drop, overrides none without one.
  *
  * @param {BlockRecords} records
  * @param {DeclarationKeys} keys the run's interner

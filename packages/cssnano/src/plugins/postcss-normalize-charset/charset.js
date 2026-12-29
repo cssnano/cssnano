@@ -1,3 +1,4 @@
+import { withWhitespaceOf } from '../../ir/semicolonBefore.js';
 import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
@@ -235,7 +236,7 @@ export function decideCharset(records, context, scan, opts) {
       kept && kept.preludeId !== -1
         ? /** @type {TokenListId} */ (kept.preludeId)
         : context.valueIds.idOf(context.tokenLists, undefined, '"utf-8"'),
-    before: firstBefore,
+    before: withWhitespaceOf(null, firstBefore),
     between: kept?.between ?? null,
     afterName: kept?.afterName ?? null,
     template: /** @type {ArenaIndex} */ (template === -1 ? nonAscii : template),
@@ -244,5 +245,9 @@ export function decideCharset(records, context, scan, opts) {
   // whitespace of the entry after it, which may be none.
   const following =
     separator ?? (afterHead === -1 ? null : records.entry(afterHead).before);
-  writeBefore(records, oldHead, following);
+  writeBefore(
+    records,
+    oldHead,
+    withWhitespaceOf(records.entry(oldHead).before, following)
+  );
 }

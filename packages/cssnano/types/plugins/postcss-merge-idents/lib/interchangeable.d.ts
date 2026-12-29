@@ -12,6 +12,7 @@ export type AtRuleEntry = {
     documentIndex: number;
     family: string;
     containerId: number;
+    afterSemicolon: boolean;
     layerKey?: string;
     parsed: {
         isString: boolean;

@@ -2,7 +2,8 @@
  * A frozen copy of `discardDuplicates` as it stood before it moved onto the
  * merge records. It is the differential oracle the
  * mutation suites compare the port with. Its helpers are copied, not
- * imported from the package, into `referenceHelpers.js`.
+ * imported from the package, into `referenceHelpers.js`. One rule was added
+ * since: an at-rule after a stray semicolon has a scope of its own.
  */
 
 import {
@@ -133,6 +134,18 @@ function childScope(scope, key) {
 }
 
 /**
+ * The prelude of an at-rule, told apart when a stray semicolon stands before
+ * it, for which browsers may drop the at-rule.
+ *
+ * @param {import('postcss').AtRule} atrule
+ * @return {string}
+ */
+function conditionOf(atrule) {
+  const semicolon = atrule.raws.before?.includes(';') ? ';' : '';
+  return `${semicolon}${atrule.params}`;
+}
+
+/**
  * The key of a rule's selector items as written, so a comment that PostCSS
  * keeps in the selector tells rules apart, as the merge pass's ids do.
  *
@@ -232,7 +245,7 @@ function dedupeAtRule(atrule, seenAtRules, scope, interner) {
         atrule,
         isAnonymousLayer(atrule)
           ? {}
-          : childScope(scope, `layer\0${atrule.params}`),
+          : childScope(scope, `layer\0${conditionOf(atrule)}`),
         interner
       );
     }
@@ -243,7 +256,11 @@ function dedupeAtRule(atrule, seenAtRules, scope, interner) {
     if (conditionalAtRules.has(name)) {
       // An emptied conditional group has no effect.
       const hadContent = hasContent(atrule);
-      dedupe(atrule, childScope(scope, `${name}\0${atrule.params}`), interner);
+      dedupe(
+        atrule,
+        childScope(scope, `${name}\0${conditionOf(atrule)}`),
+        interner
+      );
       if (hadContent && !hasContent(atrule)) {
         detach(atrule);
         return;

@@ -12,6 +12,7 @@ import { onlyTransform, MERGE_TRANSFORMS } from '../onlyTransform.js';
 const treeEditors = new Set([
   'treeEdits.js',
   'buildRecords.js',
+  'straySemicolons.js',
   'writeBack.js',
   'nodeTable.js',
   'writeSelector.js',

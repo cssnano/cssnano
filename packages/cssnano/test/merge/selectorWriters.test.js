@@ -298,7 +298,7 @@ test('takePlaceOf gives the earlier record the whitespace of the later one, whic
   assert.equal(root.first.raws.before, '\n\n');
 });
 
-test('a merged rule prints the four raws of the rule it was merged from, unminified', () => {
+test('a merged rule prints the three raws of the rule it was merged from, unminified, and no stray semicolon', () => {
   const root = postcss.parse(
     'a{color:red;width:1px}\nb  /*x*/ {color:red;height:2px}  ;\n'
   );
@@ -309,7 +309,7 @@ test('a merged rule prints the four raws of the rule it was merged from, unminif
     .sync();
   assert.equal(
     root.toString(),
-    'a{width:1px}\na,b  /*x*/ {color:red}  ;\nb  /*x*/ {height:2px}  ;\n'
+    'a{width:1px}\na,b  /*x*/ {color:red}\nb  /*x*/ {height:2px}\n'
   );
 });
 
