@@ -222,8 +222,10 @@ export function validateOptions(input, place, entries) {
     // A built-in plugin written at the top level would be dropped, whichever preset runs.
     if (
       !isKnown &&
-      (defaultPluginNames.includes(key) ||
-        advancedOnlyPluginNames.includes(key))
+      (/** @type {readonly string[]} */ (defaultPluginNames).includes(key) ||
+        /** @type {readonly string[]} */ (advancedOnlyPluginNames).includes(
+          key
+        ))
     ) {
       throw new TypeError(
         `"${key}" is a plugin, not an option; use disable: ["${key}"] to turn it off or options.${key} to configure it.`
