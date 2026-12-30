@@ -51,8 +51,7 @@ export const editorialOptimisations =
     {
       plugin: 'postcss-discard-overridden',
       shortName: 'discardOverridden',
-      shortDescription:
-        'PostCSS plugin to discard overridden @keyframes or @counter-style.',
+      shortDescription: 'PostCSS plugin to discard overridden @keyframes.',
       inputExample:
         '@keyframes one {\n    0% {\n        opacity: 1;\n    }\n    to {\n        opacity: 0;\n    }\n}\n@keyframes one {\n    0% {\n        transform: rotate(0deg);\n    }\n    to {\n        transform: rotate(359deg);\n    }\n}\n.box {\n    animation-name: one;\n}\n',
       outputExample:

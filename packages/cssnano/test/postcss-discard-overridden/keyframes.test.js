@@ -4,7 +4,9 @@ import {
   processCSSFactory,
 } from '../../../../util/testHelpers.js';
 
-const { processCSS } = processCSSFactory(discardOverriddenPlugins());
+const { passthroughCSS, processCSS } = processCSSFactory(
+  discardOverriddenPlugins()
+);
 
 test(
   'overridden @keyframes should be discarded correctly',
@@ -185,65 +187,23 @@ test(
   )
 );
 
+// Browsers ignore an at-rule that a style rule cannot hold, so the one inside
+// the style rule overrides nothing.
 test(
-  'should discard earlier root keyframes when overridden inside a style rule',
-  processCSS(
-    `@keyframes pulse {
-  0% { opacity: 0; }
-}
-.card {
-  @keyframes pulse {
-    0% { opacity: 1; }
-  }
-}`,
-    `.card {
-  @keyframes pulse {
-    0% { opacity: 1; }
-  }
-}`
+  'should keep root keyframes before keyframes of the same name inside a style rule',
+  passthroughCSS('@keyframes a{0%{top:0}}.b{@keyframes a{0%{top:1px}}}')
+);
+
+test(
+  'should keep root keyframes before keyframes of the same name inside an unknown at-rule, which may not apply',
+  passthroughCSS(
+    '@keyframes a{0%{top:0}}@when media(print){@keyframes a{0%{top:1px}}}'
   )
 );
 
 test(
-  'should discard earlier style-rule keyframes when overridden at root',
-  processCSS(
-    `.card {
-  @keyframes pulse {
-    0% { opacity: 0; }
-  }
-}
-@keyframes pulse {
-  0% { opacity: 1; }
-}`,
-    `.card {
-}
-@keyframes pulse {
-  0% { opacity: 1; }
-}`
-  )
-);
-
-test(
-  'should discard earlier keyframes across distinct style rules',
-  processCSS(
-    `.card {
-  @keyframes pulse {
-    0% { opacity: 0; }
-  }
-}
-.sidebar {
-  @keyframes pulse {
-    0% { opacity: 1; }
-  }
-}`,
-    `.card {
-}
-.sidebar {
-  @keyframes pulse {
-    0% { opacity: 1; }
-  }
-}`
-  )
+  'should keep keyframes before a @keyframes statement, which is invalid',
+  passthroughCSS('@keyframes a{0%{top:0}}@keyframes a;')
 );
 
 test(
@@ -252,17 +212,13 @@ test(
     `@keyframes fade {
   0% { opacity: 0; }
 }
-.card {
-  @keyframes fade {
-    0% { opacity: 0.5; }
-  }
+@keyframes fade {
+  0% { opacity: 0.5; }
 }
 @keyframes fade {
   0% { opacity: 1; }
 }`,
-    `.card {
-}
-@keyframes fade {
+    `@keyframes fade {
   0% { opacity: 1; }
 }`
   )

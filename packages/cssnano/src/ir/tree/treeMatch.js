@@ -1,8 +1,12 @@
 import cssnanoUtils from '#utils';
 import {
+  atRuleKindOf,
+  CONDITIONAL_CHAIN,
+  mayPrecedeElse,
+} from '../atRuleKinds.js';
+import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
-  atRuleKindOf,
   COMMENT,
   DECLARATION,
   RULE,
@@ -10,7 +14,8 @@ import {
 } from '../blockRecord.js';
 import { tokensText } from '../../values/tokensText.js';
 import { nodeOf } from './nodeTable.js';
-import { isRuleOrAtRule, recordNameOf } from './buildRecords.js';
+import { isRuleOrAtRule } from './buildRecords.js';
+import { recordNameOf } from './atRuleRecord.js';
 import { selectorItemsOf } from '../selectorItems.js';
 import { differs } from './writeBack.js';
 import { sourceParams, sourceSelector } from '../../utils/sourceText.js';
@@ -117,8 +122,13 @@ function checkAtRuleFacts(nodes, tokenLists, entry) {
   // Such a prelude is its own identity, and so has no written list.
   const asWritten =
     entry.writtenList === -1 && tokenLists.holdsQueriedText(preludeId);
+  const kind = atRuleKindOf(name);
+  // The build moves an at-rule that an `@else` follows into its chain.
+  const chained =
+    entry.atRuleKind === CONDITIONAL_CHAIN &&
+    mayPrecedeElse(kind, entry.kind === AT_RULE_BLOCK);
   if (
-    entry.atRuleKind !== atRuleKindOf(name) ||
+    (entry.atRuleKind !== kind && !chained) ||
     entry.name !== name ||
     tokensText(tokenLists.get(preludeId)) !==
       ((asWritten ? sourceParams(node) : node.params) ?? '') + space ||

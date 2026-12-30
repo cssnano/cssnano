@@ -3,7 +3,8 @@ import {
   inheritWhitespace,
   nextDeclaration,
 } from './blockChildren.js';
-import { AT_RULE_STATEMENT, NodeEntry, atRuleKindOf } from './blockRecord.js';
+import { atRuleKindOf } from './atRuleKinds.js';
+import { AT_RULE_STATEMENT, NodeEntry } from './blockRecord.js';
 import { DeclarationRecord } from './declarationRecord.js';
 import { tokenizeMode } from '../values/tokenizeMode.js';
 

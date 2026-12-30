@@ -63,6 +63,10 @@ export const catalogs = [
     test: true,
   },
   {
+    url: catalogUrl('./run/mutation-catalog-misplaced-at-rules.js'),
+    test: true,
+  },
+  {
     url: new URL(
       './postcss-unique-selectors/mutation-catalog-writers.js',
       import.meta.url

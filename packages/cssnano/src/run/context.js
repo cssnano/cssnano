@@ -1,4 +1,5 @@
-import { AT_RULE_BLOCK, KEYFRAMES } from '../ir/blockRecord.js';
+import { KEYFRAMES } from '../ir/atRuleKinds.js';
+import { AT_RULE_BLOCK } from '../ir/blockRecord.js';
 
 /** @import {ArenaIndex, BlockRecord, NodeEntry} from '../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../ir/blockRecords.js' */

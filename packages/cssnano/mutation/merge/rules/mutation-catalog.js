@@ -71,8 +71,14 @@ export const mutations = [
   {
     name: 'join at-rules of one name whatever their conditions',
     target: irSource('tree/sameContainer.js'),
-    find: '        : step(trie, block.preludeId);',
+    find: '      : step(trie, block.preludeId);',
     replace: '        : trie;',
+  },
+  {
+    name: 'join two unknown at-rules with equal preludes',
+    target: irSource('atRuleKinds.js'),
+    find: 'atRuleKind === OTHER_AT_RULE ||',
+    replace: '',
   },
   {
     name: 'join an at-rule after a stray semicolon with one that has none',
@@ -83,8 +89,8 @@ export const mutations = [
   {
     name: 'join distinct anonymous layers',
     target: irSource('tree/sameContainer.js'),
-    find: '? step(step(trie, ANONYMOUS), block.index)',
-    replace: '? step(trie, ANONYMOUS)',
+    find: '? step(step(trie, UNIQUE), block.index)',
+    replace: '? step(trie, UNIQUE)',
   },
   {
     name: 'a block takes its context without the enclosing blocks',
@@ -269,15 +275,15 @@ export const mutations = [
   },
   {
     name: 'a keyframes block is a barrier, not transparent',
-    target: irSource('blockRecord.js'),
-    find: '    return kind === KEYFRAMES || TRANSPARENT_BLOCK_NAMES.has(name)',
-    replace: '    return TRANSPARENT_BLOCK_NAMES.has(name)',
+    target: irSource('atRuleKinds.js'),
+    find: 'atRuleKind === KEYFRAMES ||',
+    replace: '',
   },
   {
     name: 'a @layer statement is a barrier, not transparent',
-    target: irSource('blockRecord.js'),
-    find: '  return kind === LAYER ? ROLE_TRANSPARENT : ROLE_BARRIER;',
-    replace: '  return ROLE_BARRIER;',
+    target: irSource('atRuleKinds.js'),
+    find: '    : atRuleKind === LAYER;',
+    replace: '    : false;',
   },
   {
     name: 'a keyframes block sets a barrier in the non-adjacent pass',
@@ -302,16 +308,16 @@ export const mutations = [
   {
     name: 'a prefixed transparent at-rule orders apart from its unprefixed spelling',
     target: irSource('blockRecord.js'),
-    find: '      this.orderKey = vendorUnprefixed(name);\n      this.role = atRuleRoleOfName(name, true, atRuleKind, this.orderKey);',
+    find: '      this.orderKey = vendorUnprefixed(name);\n      this.role = atRuleRoleOf(atRuleKind, true);',
     replace:
-      '      this.orderKey = name;\n      this.role = atRuleRoleOfName(name, true, atRuleKind, vendorUnprefixed(name));',
+      '      this.orderKey = name;\n      this.role = atRuleRoleOf(atRuleKind, true);',
   },
   {
     name: 'a prefixed transparent at-rule statement orders apart from its unprefixed spelling',
     target: irSource('blockRecord.js'),
-    find: '      this.orderKey = vendorUnprefixed(name);\n      this.role = atRuleRoleOfName(name, false, atRuleKind, this.orderKey);',
+    find: '      this.orderKey = vendorUnprefixed(name);\n      this.role = atRuleRoleOf(atRuleKind, false);',
     replace:
-      '      this.orderKey = name;\n      this.role = atRuleRoleOfName(name, false, atRuleKind, vendorUnprefixed(name));',
+      '      this.orderKey = name;\n      this.role = atRuleRoleOf(atRuleKind, false);',
   },
   {
     name: 'an important override does not override a normal write',

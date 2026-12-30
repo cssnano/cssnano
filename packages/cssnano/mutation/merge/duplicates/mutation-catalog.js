@@ -71,7 +71,12 @@ export const mutations = [
   },
   {
     name: 'drop a repeated @import',
-    find: '  if (entry.atRuleKind === LAYER || entry.atRuleKind === IMPORT) {',
-    replace: '  if (entry.atRuleKind === LAYER) {',
+    find: '  if (isLayer(entry) || entry.atRuleKind === IMPORT) {',
+    replace: '  if (isLayer(entry)) {',
+  },
+  {
+    name: 'drop a repeated block of a conditional chain',
+    find: '  if (block.atRuleKind === IMPORT || block.atRuleKind === CONDITIONAL_CHAIN)',
+    replace: '  if (block.atRuleKind === IMPORT)',
   },
 ];

@@ -7,16 +7,13 @@ import defaultPreset from '#presets/default';
 const KELVIN_SIGN = 'K';
 
 describe('an at-rule name folds ASCII case only', () => {
-  // An unknown at-rule is not overridden, so its two bodies merge as any two of them do.
+  // An unknown at-rule is not overridden, and its two bodies stay apart, since each may be a definition.
   test('two @Keyframes rules with a Kelvin sign in place of k are not overridden by one another', async () => {
     const css = `@${KELVIN_SIGN}eyframes k{from{color:red}}@${KELVIN_SIGN}eyframes k{from{color:blue}}`;
     const result = await postcss(defaultPreset()).process(css, {
       from: undefined,
     });
-    assert.equal(
-      result.css,
-      `@${KELVIN_SIGN}eyframes k{from{color:red;color:blue}}`
-    );
+    assert.equal(result.css, css);
   });
 
   test('the selectors of a Kelvin-named at-rule are not read as keyframe selectors', async () => {

@@ -18,7 +18,12 @@ const removalCount = 6;
 describe('Remove', () => {
   test('should remove empty @ rules', processCSS('@font-face;', ''));
 
-  test('should remove empty @ rules (2)', processCSS('@font-face {}', ''));
+  test(
+    'should remove an empty @scope and @starting-style, which only group style rules',
+    processCSS('@scope (.a){}@starting-style{}', '')
+  );
+
+  test('should remove an empty anonymous layer', processCSS('@layer{}', ''));
 });
 
 describe('Mangle', () => {
@@ -85,6 +90,29 @@ describe('Preserve', () => {
   test(
     'should preserve an empty nested result, which overrides the one before it',
     passthroughCSS('@function --a(){result:1px;@media print{result: ;}}')
+  );
+
+  for (const css of [
+    '@keyframes a{to{top:0}}@media print{@keyframes a{}}',
+    '@-webkit-keyframes a{to{top:0}}@media print{@-webkit-keyframes a{}}',
+    '@position-try --a{top:0}@media print{@position-try --a{}}',
+    '@function --a(){result:1px}@media print{@function --a(){}}',
+    '@view-transition{navigation:auto}@media print{@view-transition{}}',
+  ]) {
+    test(
+      `should preserve an empty at-rule that overrides an earlier one: ${css}`,
+      passthroughCSS(css)
+    );
+  }
+
+  test(
+    'should preserve a @keyframes that holds only empty keyframes, since its animation still fires events',
+    processCSS('@keyframes a{from{}to{}}', '@keyframes a{}')
+  );
+
+  test(
+    'should preserve an empty unknown at-rule, which may have an effect',
+    passthroughCSS('@unknown a{}')
   );
 
   test(
@@ -198,3 +226,62 @@ describe('cross-tool regressions', () => {
     passthroughCSS('@layer reset, base, components;')
   );
 });
+
+test(
+  'should preserve @contents, a statement outside the at-rule table that has an effect',
+  passthroughCSS('@mixin --m(){@contents;}')
+);
+
+test(
+  'should preserve an unknown statement at-rule with no prelude, which may have an effect',
+  passthroughCSS('@unknown;')
+);
+
+test(
+  'should preserve an empty @media that an @else follows, which belongs to it',
+  passthroughCSS('@media print{}@else{a{color:red}}')
+);
+
+test(
+  'should preserve an empty @media that an @else follows after a comment',
+  passthroughCSS('@media print{}/*c*/@else{a{color:red}}')
+);
+
+test(
+  'should preserve a nested empty @media that an @else follows',
+  passthroughCSS('a{@media print{}@else{color:red}}')
+);
+
+test(
+  'should remove an empty @media that another @media separates from an @else',
+  processCSS(
+    '@media print{}@media screen{}@else{a{color:red}}',
+    '@media screen{}@else{a{color:red}}'
+  )
+);
+
+describe('a definition that never replaces an earlier one', () => {
+  for (const css of ['@font-face{}', '@page{}', '@page :first{}']) {
+    test(`should be removed when empty: ${css}`, processCSS(css, ''));
+  }
+
+  test(
+    'should leave nothing of a group that holds only an empty @font-face',
+    processCSS('@media print{@font-face{}}', '')
+  );
+
+  test(
+    'should keep a @page with a margin rule, which is not empty',
+    passthroughCSS('@page{@top-left{}}')
+  );
+});
+
+test(
+  'should preserve an empty @property, since other definitions may override an earlier one',
+  passthroughCSS('@property --a{}')
+);
+
+test(
+  'should preserve an empty @counter-style, since other definitions may override an earlier one',
+  passthroughCSS('@counter-style a{}')
+);

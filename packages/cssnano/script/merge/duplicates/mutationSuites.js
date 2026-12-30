@@ -6,8 +6,14 @@ import {
   attachStraySemicolons,
   dropSemicolonBefore,
 } from '../../../src/ir/tree/straySemicolons.js';
+import {
+  IGNORED,
+  ImportPlacement,
+  UNCERTAIN,
+} from '../../../src/ir/tree/importPlacement.js';
+import cssnanoUtils from '#utils';
 
-/** @import {AtRule, Container, Root} from 'postcss' */
+/** @import {AtRule, ChildNode, Container, Root} from 'postcss' */
 
 /**
  * The merge transforms `names` run over a stylesheet, as the preset runs them,
@@ -64,6 +70,32 @@ function parseForReference(input) {
 }
 
 /**
+ * Removes the top-level `@import` and `@namespace` rules that browsers ignore,
+ * as the run does before any transform.
+ *
+ * @param {Root} root
+ * @return {boolean} whether the placement of one is uncertain, so that the run
+ *   keeps every rule
+ */
+function removeIgnored(root) {
+  const placement = new ImportPlacement();
+  let uncertain = false;
+  /** @type {ChildNode[]} */
+  const ignored = [];
+  for (const node of root.nodes) {
+    let head = '';
+    if (node.type === 'rule') head = node.selector;
+    else if (node.type === 'atrule') head = node.params;
+    const block = 'nodes' in node && node.nodes !== undefined;
+    const verdict = placement.read(node, cssnanoUtils.tokens(head), block);
+    if (verdict === IGNORED) ignored.push(node);
+    uncertain ||= verdict === UNCERTAIN;
+  }
+  for (const node of ignored) node.remove();
+  return uncertain;
+}
+
+/**
  * The tree the frozen dedupe leaves. PostCSS gives the separator of a removed
  * first node to the node after it, but a stray semicolon belongs to the at-rule
  * it stands before, so the first at-rule keeps or lacks one as in the input.
@@ -73,6 +105,7 @@ function parseForReference(input) {
  */
 function dedupedByReference(input) {
   const root = parseForReference(input);
+  if (removeIgnored(root)) return root;
   const dropped = new Set(
     root.nodes.filter(({ raws }) => raws.before?.includes(';'))
   );
@@ -245,7 +278,10 @@ export const suites = [
      * @param {string} output
      * @return {string | undefined}
      */
-    check: (_input, output) => duplicateSiblingViolation(output),
+    check: (input, output) =>
+      removeIgnored(parseForReference(input))
+        ? undefined
+        : duplicateSiblingViolation(output),
     /**
      * @param {string} input
      * @param {string} output

@@ -1,16 +1,8 @@
 import { BlockRecords } from '../blockRecords.js';
 import { DeclarationRecord } from '../declarationRecord.js';
-/**
- * The name a record holds: the ASCII-folded name, except that `@CHARSET` keeps
- * its spelling. Browsers read an encoding only from the exact lowercase bytes,
- * so any other case is an ordinary unknown at-rule.
- *
- * @param {string} written
- * @return {string}
- */
-export declare function recordNameOf(written: string): string;
-import type { ChildNode, Declaration, Root } from 'postcss';
+import type { AtRule, ChildNode, Declaration, Root } from 'postcss';
 import type { NodeTable } from './nodeTable.js';
+import type { ArenaIndex } from '../blockRecord.js';
 import type { RunContext } from '../../run/runContext.js';
 /** @import {AtRule, ChildNode, Comment, Container, Declaration, Root, Rule} from 'postcss' */
 /** @import {NodeTable} from './nodeTable.js' */
@@ -42,10 +34,15 @@ export declare function recordDeclaration(node: Declaration, context: RunContext
  *
  * @param {Root} root
  * @param {RunContext} context the run's state, which gives the tokens and ids the records keep
- * @return {{records: BlockRecords, nodes: NodeTable}}
+ * @return {{records: BlockRecords, nodes: NodeTable, misplaced: Set<ArenaIndex>, uncertain: AtRule | undefined}}
+ * the records, their nodes, the entries that are invalid or ignored there,
+ * in document order, and the first `@import` or `@namespace` that a browser may
+ * apply or ignore
  */
 export declare function buildRecords(root: Root, context: RunContext): {
     records: BlockRecords;
     nodes: NodeTable;
+    misplaced: Set<ArenaIndex>;
+    uncertain: AtRule | undefined;
 };
 //# sourceMappingURL=buildRecords.d.ts.map

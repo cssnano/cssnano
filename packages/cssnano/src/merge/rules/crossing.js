@@ -1,9 +1,8 @@
+import { ROLE_BARRIER, ROLE_TRANSPARENT } from '../../ir/atRuleKinds.js';
 import {
   AT_RULE_STATEMENT,
   COMMENT,
   DECLARATION,
-  ROLE_BARRIER,
-  ROLE_TRANSPARENT,
   RULE,
 } from '../../ir/blockRecord.js';
 

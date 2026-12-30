@@ -109,14 +109,12 @@ describe('the runs that revert-rule tells apart', () => {
     merge.passthroughCSS('.a{color:red}.a{color:attr(x var(--t))}')
   );
 
-  for (const name of ['keyframes', 'counter-style']) {
-    test(
-      `are not joined by removing an overridden ${name} rule between them`,
-      discardOverridden.passthroughCSS(
-        `.a{color:red;@${name} k{}color:revert-rule}@${name} k{}`
-      )
-    );
-  }
+  test(
+    'are not joined by removing an overridden keyframes rule between them',
+    discardOverridden.passthroughCSS(
+      '.a{color:red;@keyframes k{}color:revert-rule;@keyframes k{}}'
+    )
+  );
 
   test(
     'are not joined by removing a nested charset between them',
@@ -173,8 +171,8 @@ describe('the runs that revert-rule tells apart', () => {
   test(
     'do not stop discardOverridden from removing a rule in an independent container',
     discardOverridden.processCSS(
-      '.a{color:revert-rule;@keyframes k{}top:0}@keyframes k{}',
-      '.a{color:revert-rule;top:0}@keyframes k{}'
+      '.a{color:revert-rule;@keyframes k{}top:0;@keyframes k{}}',
+      '.a{color:revert-rule;top:0;@keyframes k{}}'
     )
   );
 

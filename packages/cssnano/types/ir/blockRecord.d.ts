@@ -7,12 +7,6 @@ export declare const DECLARATION = 2;
 export declare const COMMENT = 3;
 export declare const AT_RULE_BLOCK = 4;
 export declare const AT_RULE_STATEMENT = 5;
-export declare const NO_AT_RULE = 0;
-export declare const CONDITIONAL_GROUP = 1;
-export declare const LAYER = 2;
-export declare const KEYFRAMES = 3;
-export declare const IMPORT = 4;
-export declare const OTHER_AT_RULE = 5;
 export type ArenaIndex = number & {
     readonly brand: unique symbol;
 };
@@ -33,33 +27,6 @@ export type ChainPosition = number & {
  */
 /** The id of an entry that has no prelude. */
 export declare const NO_PRELUDE = -1;
-/**
- * The category of an at-rule from its folded name. Conditional groups hold
- * rules whose declarations cascade as they do at the top level. A keyframes may
- * carry a vendor prefix.
- *
- * @param {string} name the name, folded by `asciiLowerCase`
- * @return {number} one of the at-rule categories
- */
-export declare function atRuleKindOf(name: string): number;
-export declare const NO_ROLE = 0;
-export declare const ROLE_CONDITIONAL = 1;
-export declare const ROLE_TRANSPARENT = 2;
-export declare const ROLE_BARRIER = 3;
-export declare const TRANSPARENT_BLOCK_NAMES: Set<string>;
-/**
- * The role of an at-rule from its folded name. A style rule may cross a
- * `@layer` statement, which only declares layer order, but not a `@layer`
- * block, which gives its rules their layer.
- *
- * @param {string} name the name, folded by `asciiLowerCase`
- * @param {boolean} block whether the at-rule has a block
- * @param {number} [kind] the category of `name`, when the caller has it
- * @param {string} [unprefixed] `name` without its vendor prefix, when the
- * caller has it
- * @return {number} one of the roles
- */
-export declare function atRuleRoleOfName(name: string, block: boolean, kind?: number, unprefixed?: string): number;
 /**
  * @param {number} kind
  * @return {boolean} whether an entry of the kind is a rule, an at-rule or the stylesheet, not a declaration or a comment

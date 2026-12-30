@@ -71,7 +71,7 @@ for (const [form, collect] of forms) {
       assert.deepEqual(lists.fontFaces, []);
     });
 
-    test('collects an empty @font-face block, which discardEmpty removes first', () => {
+    test('does not collect an empty @font-face block, which discardEmpty removes', () => {
       const { lists } = collect('@font-face{}');
       assert.deepEqual(lists.fontFaces, []);
     });
@@ -127,8 +127,8 @@ for (const [form, collect] of forms) {
     });
 
     test('does not collect a node that discardEmpty removed', () => {
-      const { lists } = collect('@font-face{}a{}');
-      assert.deepEqual(lists.fontFaces, []);
+      const { lists } = collect('a{z-index:}');
+      assert.deepEqual(lists.zIndexDecls, []);
     });
 
     test('leaves the stylesheet unchanged', () => {

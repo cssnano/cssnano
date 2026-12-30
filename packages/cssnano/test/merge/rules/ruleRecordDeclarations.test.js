@@ -17,12 +17,8 @@ import {
   moveDeclarations,
   removeDeclarations,
 } from '../../../src/ir/arenaEdits.js';
-import {
-  COMMENT,
-  NO_AT_RULE,
-  NO_PRELUDE,
-  NodeEntry,
-} from '../../../src/ir/blockRecord.js';
+import { NO_AT_RULE } from '../../../src/ir/atRuleKinds.js';
+import { COMMENT, NO_PRELUDE, NodeEntry } from '../../../src/ir/blockRecord.js';
 import { declarationKeys } from '../../../src/ir/declarationCache.js';
 import { recordDeclaration } from '../../../src/ir/tree/buildRecords.js';
 

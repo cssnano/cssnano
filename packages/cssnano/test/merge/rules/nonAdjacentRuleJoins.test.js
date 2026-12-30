@@ -180,3 +180,10 @@ test(
     '@media print{a\\ ,b{color:red}a\\,b{color:blue}}c{top:0}'
   )
 );
+
+test(
+  'should not join an @media that an @else follows with an earlier equal one',
+  passthroughCSS(
+    '@media print{.a{color:red}}.x{height:1px}@media print{.b{width:1px}}@else{.c{top:0}}'
+  )
+);

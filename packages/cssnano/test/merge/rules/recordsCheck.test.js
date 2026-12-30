@@ -7,10 +7,10 @@ import {
 } from '../../../src/ir/tree/recordsCheck.js';
 import { DeclarationRecord } from '../../../src/ir/declarationRecord.js';
 import { RuleRecord } from '../../../src/ir/ruleRecord.js';
+import { NO_AT_RULE } from '../../../src/ir/atRuleKinds.js';
 import {
   BlockRecord,
   COMMENT,
-  NO_AT_RULE,
   NO_PRELUDE,
   NodeEntry,
   STYLESHEET,

@@ -1,5 +1,6 @@
 import cssnanoUtils from '#utils';
-import { AT_RULE_BLOCK, CONDITIONAL_GROUP, LAYER } from './blockRecord.js';
+import { isDroppable, isLayer } from './atRuleKinds.js';
+import { AT_RULE_BLOCK } from './blockRecord.js';
 import { tokensText } from '../values/tokensText.js';
 
 /** @import {BlockRecords} from './blockRecords.js' */
@@ -156,14 +157,12 @@ export function writeStatementRaws(record, between, afterName) {
  */
 export function writePreludeList(context, record, list) {
   const anonymous =
-    record.atRuleKind === LAYER &&
+    isLayer(record) &&
     cssnanoUtils.isAnonymousLayer(context.tokenLists.get(list));
   record.preludeId = list;
   record.anonymous = anonymous;
   if (record.kind === AT_RULE_BLOCK) {
-    record.droppable =
-      record.atRuleKind === CONDITIONAL_GROUP ||
-      (record.atRuleKind === LAYER && !anonymous);
+    record.droppable = isDroppable(record.atRuleKind, anonymous);
   }
   record.writtenList = -1;
   record.marked = true;

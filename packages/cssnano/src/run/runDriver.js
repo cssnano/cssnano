@@ -14,10 +14,11 @@ import { AT_RULE_BLOCK, RULE } from '../ir/blockRecord.js';
 /** @import {RunContext} from './runContext.js' */
 
 /**
- * A run between its build and its end: the records, their nodes, and the run's
- * context.
+ * A run between its build and its end: the records, their nodes, the run's
+ * context, and what the build learned about ignored at-rules, as
+ * `buildRecords` returns it.
  *
- * @typedef {{records: BlockRecords, nodes: NodeTable, context: RunContext}} RunState
+ * @typedef {{records: BlockRecords, nodes: NodeTable, context: RunContext, misplaced?: ReadonlySet<import('../ir/blockRecord.js').ArenaIndex>, uncertain?: import('postcss').AtRule}} RunState
  */
 
 /**
@@ -28,8 +29,7 @@ import { AT_RULE_BLOCK, RULE } from '../ir/blockRecord.js';
  * @return {RunState}
  */
 function build(css, context) {
-  const { records, nodes } = buildRecords(css, context);
-  return { records, nodes, context };
+  return { ...buildRecords(css, context), context };
 }
 
 /**

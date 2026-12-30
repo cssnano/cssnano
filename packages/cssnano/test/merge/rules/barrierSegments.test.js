@@ -44,6 +44,12 @@ test('should join the rules of two @scope blocks that hold rules only', async ()
   );
 });
 
+// The later of two definitions of one name wins, and an unknown at-rule may be one.
+test('should not join the rules of two unknown at-rules with equal preludes', async () => {
+  const css = '@unknown a{.c{top:0}}@unknown a{.d{top:0}}';
+  assert.equal(await minify(css), css);
+});
+
 // The `.b` of layer x under @media print comes between the two, so moving the
 // last `.b` up would let it lose to that write in print.
 test('should not join the rules of two @layer x blocks across a write of layer x inside @media', async () => {

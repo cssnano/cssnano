@@ -24,13 +24,13 @@ export const mutations = [
   },
   {
     name: 'treat a layer at-rule as not declaring a layer',
-    find: '    declaresLayer = container.atRuleKind === LAYER;',
+    find: '    declaresLayer = isLayer(container);',
     replace: '    declaresLayer = false;',
   },
   {
     name: 'treat a layer statement as not declaring a layer',
-    find: '    entry.atRuleKind === LAYER',
-    replace: '    false',
+    find: '    isLayer(entry)\n',
+    replace: '    false\n',
   },
   {
     name: 'let an empty block equal a statement with the same prelude',

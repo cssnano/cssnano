@@ -1,11 +1,11 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { isLayer } from '../../../ir/atRuleKinds.js';
 import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
   COMMENT,
 } from '../../../ir/blockRecord.js';
-import { isLayerEntry } from './grammar.js';
 import {
   atRuleAt,
   preludeListOf,
@@ -83,7 +83,7 @@ function enclosingLayerRules(records, index) {
     curr !== -1 && curr !== root.index;
     curr = links.parentOf(curr)
   ) {
-    if (isLayerEntry(records.entry(curr))) chain.unshift(curr);
+    if (isLayer(records.entry(curr))) chain.unshift(curr);
   }
   return chain;
 }
@@ -278,7 +278,7 @@ function hasImport(records) {
     if (node.name === 'import') return true;
     if (
       node.name !== 'charset' &&
-      !(node.name === 'layer' && node.kind === AT_RULE_STATEMENT)
+      !(isLayer(node) && node.kind === AT_RULE_STATEMENT)
     ) {
       return false;
     }

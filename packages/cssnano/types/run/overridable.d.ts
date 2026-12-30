@@ -1,38 +1,19 @@
 import type { ArenaIndex } from '../ir/blockRecord.js';
 import type { BlockRecords } from '../ir/blockRecords.js';
-import type { DeclarationKeys } from '../ir/declarationKey.js';
+/** @import {ArenaIndex, BlockRecord} from '../ir/blockRecord.js' */
+/** @import {BlockRecords} from '../ir/blockRecords.js' */
 /**
- * Whether an entry is an overridable at-rule and no at-rule around it is. The
- * walk collects only these, since an overridable at-rule inside another is not
- * compared with the scope of the outer one.
+ * Removes each overridable at-rule that a later one overrides: one with the same
+ * name, in containers that apply their content under the same circumstances. The
+ * list is read backwards, so the winning rule is seen first. A removal makes no
+ * message.
+ *
+ * Only `@keyframes` is overridable. A later `@counter-style` without valid
+ * symbols defines no style, and browsers keep the earlier one.
  *
  * @param {BlockRecords} records
- * @param {ArenaIndex} index
- * @return {boolean}
- */
-export declare function isOutermostOverridable(records: BlockRecords, index: ArenaIndex): boolean;
-/**
- * The scope key of an overridable at-rule: its name and prelude, chained with
- * the name and prelude of the scope at-rules around it, so equal scopes give
- * equal keys. The names are folded and the preludes are interned, so the keys
- * compare as integers. An at-rule after a stray semicolon, which browsers may
- * drop, overrides none without one.
- *
- * @param {BlockRecords} records
- * @param {DeclarationKeys} keys the run's interner
- * @param {ArenaIndex} index an overridable at-rule
- * @return {number}
- */
-export declare function scopeKeyOf(records: BlockRecords, keys: DeclarationKeys, index: ArenaIndex): number;
-/**
- * Removes each overridable at-rule that a later one in its scope overrides. The
- * list is in document order, and it is read backwards, so the winning rule of
- * each scope is seen first. A removal makes no message.
- *
- * @param {BlockRecords} records
- * @param {DeclarationKeys} keys the run's interner
- * @param {readonly ArenaIndex[]} overridable the outermost overridable at-rules, in document order
+ * @param {readonly ArenaIndex[]} overridable the overridable at-rules, in document order
  * @return {void}
  */
-export declare function discardOverriddenAtRules(records: BlockRecords, keys: DeclarationKeys, overridable: readonly ArenaIndex[]): void;
+export declare function discardOverriddenAtRules(records: BlockRecords, overridable: readonly ArenaIndex[]): void;
 //# sourceMappingURL=overridable.d.ts.map

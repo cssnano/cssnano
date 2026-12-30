@@ -1,9 +1,9 @@
 import cssnanoUtils from '#utils';
+import { KEYFRAMES, isLayer } from '../ir/atRuleKinds.js';
 import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
   DECLARATION,
-  KEYFRAMES,
   RULE,
 } from '../ir/blockRecord.js';
 
@@ -151,7 +151,7 @@ function visitRecordAtRule(lists, index, entry) {
   }
   if (entry.atRuleKind === KEYFRAMES) lists.keyframes.push(index);
   if (name === 'namespace') lists.namespaces.push(index);
-  if (name === 'layer') lists.layers.push(index);
+  if (isLayer(entry)) lists.layers.push(index);
   if (name === 'function') lists.functions.push(index);
   if (name === 'mixin' || name === 'apply') lists.parameterRules.push(index);
   if (name === 'container' || name === 'when' || name === 'else') {
