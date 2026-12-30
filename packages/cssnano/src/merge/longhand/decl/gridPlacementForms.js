@@ -119,17 +119,17 @@ function implicitEnd(start) {
 }
 
 /**
- * `start / end`, with the end dropped when the grammar gives it back.
+ * `start/end`, with the end dropped when the grammar gives it back.
  *
  * @param {string[]} values
  * @return {string}
  */
 function emitGridLines([start, end]) {
-  return end === implicitEnd(start) ? start : `${start} / ${end}`;
+  return end === implicitEnd(start) ? start : `${start}/${end}`;
 }
 
 /**
- * `row-start / column-start / row-end / column-end`. Each omitted trailing
+ * `row-start/column-start/row-end/column-end`. Each omitted trailing
  * slot takes the value the grammar gives it: the column start and the row end
  * copy the row start, and the column end copies the column start.
  *
@@ -142,7 +142,7 @@ function emitGridArea([rowStart, columnStart, rowEnd, columnEnd]) {
   if (columnEnd === implicitEnd(columnStart)) count = 3;
   if (count === 3 && rowEnd === rowImplicit) count = 2;
   if (count === 2 && columnStart === rowImplicit) count = 1;
-  return [rowStart, columnStart, rowEnd, columnEnd].slice(0, count).join(' / ');
+  return [rowStart, columnStart, rowEnd, columnEnd].slice(0, count).join('/');
 }
 
 /** @type {PairFamily[]} */

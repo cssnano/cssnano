@@ -13,9 +13,9 @@ export const mutations = [
     name: 'drop an end that repeats a custom identifier start',
     find:
       '  return end === implicitEnd(start) ? start : `$' +
-      '{start} / $' +
+      '{start}/$' +
       '{end}`;',
-    replace: '  return end === "auto" ? start : `$' + '{start} / $' + '{end}`;',
+    replace: '  return end === "auto" ? start : `$' + '{start}/$' + '{end}`;',
   },
   {
     name: 'accept a zero line number',
