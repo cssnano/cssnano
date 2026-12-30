@@ -29,6 +29,12 @@ export const DISCARD_PLUGIN = 'postcss-discard-empty';
 const EMPTY_VALUE_DESCRIPTORS = new Set(['initial-value', 'result']);
 
 /**
+ * The at-rules, without a vendor prefix, that still define their name when
+ * empty. The last one of a name wins, so an empty one can override another.
+ */
+const DEFINED_WHEN_EMPTY = new Set(['keyframes', 'position-try', 'function']);
+
+/**
  * A per-entry transform that shares the discard walk. `enter` runs before the
  * children of a rule or an at-rule block, and `visit` on each kept entry after
  * its children, with whether it separates runs of declarations that must stay
@@ -40,7 +46,8 @@ const EMPTY_VALUE_DESCRIPTORS = new Set(['initial-value', 'result']);
 /**
  * Whether an entry is empty, as its PostCSS node is: a declaration with no value,
  * a rule with no selector, a block or rule with no children, an at-rule with no
- * prelude and no children, or a redundant named layer.
+ * prelude and no children, or a redundant named layer. An at-rule that defines
+ * its name when empty is not.
  *
  * @param {RunContext} context
  * @param {BlockRecord | NodeEntry | RuleRecord | DeclarationRecord} record
@@ -74,6 +81,13 @@ function shouldDiscard(context, record, childCount, isLayer, isRedundantLayer) {
         )
       )
     );
+    if (
+      hasChildren &&
+      !emptyPrelude &&
+      DEFINED_WHEN_EMPTY.has(/** @type {BlockRecord} */ (record).orderKey)
+    ) {
+      return false;
+    }
     return (
       (hasChildren && childCount === 0 && !isLayer) ||
       isRedundantLayer ||

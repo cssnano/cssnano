@@ -66,6 +66,15 @@ export const mutations = [
     replace: 'true',
   },
   {
+    name: 'discard empty at-rules that define their name',
+    target: new URL(
+      '../../src/plugins/postcss-discard-empty/discardRecords.js',
+      import.meta.url
+    ).href,
+    find: 'DEFINED_WHEN_EMPTY.has(/** @type {BlockRecord} */ (record).orderKey)',
+    replace: 'false',
+  },
+  {
     name: 'invert empty rule detection',
     target: new URL(
       '../../src/plugins/postcss-discard-empty/discardRecords.js',

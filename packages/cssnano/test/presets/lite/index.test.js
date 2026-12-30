@@ -85,3 +85,11 @@ test(
     '@supports (display: grid){h1{color:red}}'
   )
 );
+
+test(
+  'should keep an empty @keyframes that overrides an earlier one',
+  processCSS(
+    '@keyframes a{to{top:0}}@keyframes a{}.b{animation:a 1s}',
+    '@keyframes a{to{top:0}}@keyframes a{}.b{animation:a 1s}'
+  )
+);

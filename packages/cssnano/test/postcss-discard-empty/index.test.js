@@ -88,6 +88,38 @@ describe('Preserve', () => {
   );
 
   test(
+    'should preserve an empty @keyframes, which overrides an earlier one',
+    passthroughCSS(
+      '@keyframes a{to{top:0}}@media print{@keyframes a{}}.b{animation:a 1s}'
+    )
+  );
+
+  test(
+    'should preserve an empty @-webkit-keyframes, which overrides an earlier one',
+    passthroughCSS(
+      '@-webkit-keyframes a{to{top:0}}@media print{@-webkit-keyframes a{}}'
+    )
+  );
+
+  test(
+    'should preserve a @keyframes that holds only empty keyframes, without them',
+    processCSS(
+      '@keyframes a{to{top:0}}@media print{@keyframes a{from{}to{}}}',
+      '@keyframes a{to{top:0}}@media print{@keyframes a{}}'
+    )
+  );
+
+  test(
+    'should preserve an empty @position-try, which overrides an earlier one',
+    passthroughCSS('@position-try --a{top:0}@media print{@position-try --a{}}')
+  );
+
+  test(
+    'should preserve an empty @function, which overrides an earlier one',
+    passthroughCSS('@function --a(){result:1px}@media print{@function --a(){}}')
+  );
+
+  test(
     'should preserve empty layers',
     passthroughCSS(`@layer a {}
 @layer b {}
@@ -110,6 +142,11 @@ describe('Discard', () => {
   test(
     'should discard empty rules and at-rules',
     processCSS(removalFixture, '')
+  );
+
+  test(
+    'should discard an empty @keyframes without a name, which overrides nothing',
+    processCSS('@keyframes{}', '')
   );
 
   test(
