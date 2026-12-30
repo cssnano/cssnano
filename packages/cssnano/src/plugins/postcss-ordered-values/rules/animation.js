@@ -152,6 +152,10 @@ function normalize(args) {
         if (isInvalidAnimationName(node, value, hasIdentOrStringName)) {
           return null;
         }
+        // Behind a time, auto is a name. In front of it, auto is the duration.
+        if (value === 'auto' && isIdent(node) && state.duration.length) {
+          return null;
+        }
         if (isIdent(node) || isString(node)) {
           hasIdentOrStringName = true;
         }
