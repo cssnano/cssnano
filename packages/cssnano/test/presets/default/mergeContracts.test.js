@@ -57,11 +57,13 @@ for (const [property, longhands, shorthand, compact] of [
   ['grid-row', 'grid-row-start:1;grid-row-end:3', '1 / 3', '1/3'],
   ['grid-column', 'grid-column-start:2;grid-column-end:4', '2 / 4', '2/4'],
 ]) {
-  test(`merges ${property} longhands to the same compact output as the shorthand`, async () => {
-    const expected = `a{${property}:${compact}}`;
-    await processCSS(`a{${property}:${shorthand}}`, expected)();
-    await processCSS(`a{${longhands}}`, expected)();
-  });
+  test(
+    `joins a rule with merged ${property} longhands and a rule with the same ${property} shorthand`,
+    processCSS(
+      `a{${longhands}}b{${property}:${shorthand}}`,
+      `a,b{${property}:${compact}}`
+    )
+  );
 }
 
 // Each case is a saving or trade-off that a framework fixture relies on. Each
