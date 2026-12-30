@@ -335,3 +335,25 @@ describe('Keyframes name that is also a longhand keyword', () => {
     processCSS('a{animation:none 1s none}', 'a{animation:none 1s none}')
   );
 });
+
+describe('`auto` duration', () => {
+  test(
+    'reads the time after an `auto` duration as the delay',
+    processCSS('a{animation:linear auto 1s}', 'a{animation:auto linear 1s}')
+  );
+
+  test(
+    'does not let `auto` take the place of the keyframes name',
+    processCSS('a{animation:auto 1s fade}', 'a{animation:fade auto 1s}')
+  );
+
+  test(
+    'keeps `auto 1s 2s linear`, where `auto` and two times are one too many',
+    passthroughCSS('a{animation:auto 1s 2s linear}')
+  );
+
+  test(
+    'never reads a string as the duration',
+    processCSS('a{animation:1s "auto"}', 'a{animation:"auto" 1s}')
+  );
+});

@@ -11,7 +11,7 @@ import {
 import { isEasingFunction } from '../lib/easingSets.js';
 import classifyTime from '../lib/isTime.js';
 
-// animation: [ none | <keyframes-name> ] || <time> || <single-timing-function> || <time> || <single-animation-iteration-count> || <single-animation-direction> || <single-animation-fill-mode> || <single-animation-play-state>
+// animation: [ none | <keyframes-name> ] || [ auto | <time> ] || <easing-function> || <time> || <single-animation-iteration-count> || <single-animation-direction> || <single-animation-fill-mode> || <single-animation-play-state>
 
 const directions = new Set([
   'normal',
@@ -139,6 +139,12 @@ function normalize(args) {
         continue;
       }
 
+      // Animations 2: a duration may be `auto`, and takes it before a name can.
+      if (isIdent(node) && value === 'auto' && !state.duration.length) {
+        state.duration.push(node);
+        continue;
+      }
+
       const hasMatch = stateConditions.some(({ property, delegate }) => {
         if (delegate(value, node) && !state[property].length) {
           state[property].push(node);
@@ -153,7 +159,7 @@ function normalize(args) {
           return null;
         }
         // Behind a time, auto is a name. In front of it, auto is the duration.
-        if (value === 'auto' && isIdent(node) && state.duration.length) {
+        if (value === 'auto' && isIdent(node)) {
           return null;
         }
         if (isIdent(node) || isString(node)) {
