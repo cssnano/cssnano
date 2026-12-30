@@ -11,14 +11,13 @@ export const test = new URL(
 export const mutations = [
   {
     name: 'write none for an all-initial value, which sets the type to none',
-    find: "  return components.length ? componentsText(components) : 'disc';",
-    replace:
-      "  return components.length ? componentsText(components) : 'none';",
+    find: "  return nonInitialText(values, listStyleInitials, 'disc');",
+    replace: '  return nonInitialText(values, listStyleInitials);',
   },
   {
-    name: 'write a none type beside an inside position',
-    find: "    return asciiLowerCase(position) === 'outside' ? 'none' : null;",
-    replace: "    return 'none';",
+    name: 'omit a none type, which leaves the type at disc',
+    find: "const listStyleInitials = ['disc', 'outside', 'none'];",
+    replace: "const listStyleInitials = ['none', 'outside', 'none'];",
   },
   {
     name: 'accept inside as a counter-style name',

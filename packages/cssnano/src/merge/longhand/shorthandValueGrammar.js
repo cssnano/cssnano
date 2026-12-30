@@ -7,6 +7,18 @@ import { closingTokens } from './valueComponents.js';
 const { TokenType, asciiLowerCase, closeForOpening, decoded, numeric } =
   cssnanoUtils;
 
+/** The keywords of one `overflow` axis. */
+export const overflowKeywords = new Set([
+  'visible',
+  'hidden',
+  'clip',
+  'scroll',
+  'auto',
+]);
+
+/** The keywords of one `overscroll-behavior` axis. */
+export const overscrollKeywords = new Set(['auto', 'contain', 'none']);
+
 /**
  * name is null for a bare parenthesized group. Math is typed by mathType, so a
  * frame needs no calculation state.

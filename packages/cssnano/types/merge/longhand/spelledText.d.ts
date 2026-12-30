@@ -23,6 +23,13 @@ export type Spelled = {
  */
 export declare function spellComponent(component: Component): Spelled;
 /**
+ * The components as written, one space apart.
+ *
+ * @param {Component[]} components
+ * @return {Spelled}
+ */
+export declare function spellComponents(components: Component[]): Spelled;
+/**
  * A part's text as written, and its range from its first component to its
  * last, so the whitespace between them stays.
  *

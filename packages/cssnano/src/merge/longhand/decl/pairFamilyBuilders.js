@@ -93,19 +93,21 @@ export function ruleComponent(is) {
 }
 
 /**
- * The values that differ from their initial value, or `none` when all are
+ * The values that differ from their initial value, or `fallback` when all are
  * initial, since a shorthand needs one component.
  *
  * @param {readonly string[]} values
- * @param {readonly string[]} initials - lowercase, one per value
+ * @param {readonly (string | undefined)[]} initials - lowercase, one per value;
+ *   undefined keeps the value
+ * @param {string} [fallback]
  * @return {string}
  */
-export function nonInitialText(values, initials) {
+export function nonInitialText(values, initials, fallback = 'none') {
   const components = [];
   for (let slot = 0; slot < values.length; slot++) {
     if (asciiLowerCase(values[slot]) !== initials[slot]) {
       components.push(values[slot]);
     }
   }
-  return components.length ? componentsText(components) : 'none';
+  return components.length ? componentsText(components) : fallback;
 }

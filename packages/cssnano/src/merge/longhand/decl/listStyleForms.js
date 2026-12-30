@@ -2,10 +2,10 @@ import cssnanoUtils from '#utils';
 import { isCssWideKeyword } from '../isCssWideKeyword.js';
 import {
   family,
+  nonInitialText,
   ruleComponent,
   singleComponent,
 } from './pairFamilyBuilders.js';
-import { componentsText } from '../writeComponents.js';
 
 /** @import {PairFamily, Parser} from './pairForms.js'; */
 /** @import {CSSToken} from '@csstools/css-tokenizer'; */
@@ -73,25 +73,18 @@ const listStylePosition = ruleComponent((text) =>
   ['inside', 'outside'].includes(asciiLowerCase(text))
 );
 
+const listStyleInitials = ['disc', 'outside', 'none'];
+
 /**
- * Position, then image, then type, each omitted at its initial value. A
- * `none` type with a `none` image is a lone `none`, so the position must be
- * outside, or else the lone `none` would set the image too.
+ * Type, then position, then image, each omitted at its initial value. A `none`
+ * type stays, and without an image beside it sets the image to `none` too,
+ * which is the image's initial value.
  *
  * @param {string[]} values - type, position, image
- * @return {string | null}
+ * @return {string}
  */
-function emitListStyle([type, position, image]) {
-  const typeKeyword = asciiLowerCase(type);
-  const imageNone = asciiLowerCase(image) === 'none';
-  if (typeKeyword === 'none' && imageNone) {
-    return asciiLowerCase(position) === 'outside' ? 'none' : null;
-  }
-  const components = [];
-  if (asciiLowerCase(position) !== 'outside') components.push(position);
-  if (!imageNone) components.push(image);
-  if (typeKeyword !== 'disc') components.push(type);
-  return components.length ? componentsText(components) : 'disc';
+function emitListStyle(values) {
+  return nonInitialText(values, listStyleInitials, 'disc');
 }
 
 /** @type {PairFamily} */

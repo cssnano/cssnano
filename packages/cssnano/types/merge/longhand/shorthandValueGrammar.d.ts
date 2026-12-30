@@ -1,3 +1,7 @@
+/** The keywords of one `overflow` axis. */
+export declare const overflowKeywords: Set<string>;
+/** The keywords of one `overscroll-behavior` axis. */
+export declare const overscrollKeywords: Set<string>;
 export type FunctionFrame = {
     name: string | null;
     expected: import('@csstools/css-tokenizer').TokenType;

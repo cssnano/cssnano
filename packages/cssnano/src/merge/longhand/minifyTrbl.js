@@ -1,4 +1,4 @@
-import parseTrbl, { fourSideCount } from './parseTrbl.js';
+import { expandFourSides, fourSideCount } from './parseTrbl.js';
 import { componentsText } from './writeComponents.js';
 
 /**
@@ -6,6 +6,6 @@ import { componentsText } from './writeComponents.js';
  * @return {string}
  */
 export default (v) => {
-  const value = parseTrbl(v);
+  const value = expandFourSides(v);
   return componentsText(value.slice(0, fourSideCount(value)));
 };

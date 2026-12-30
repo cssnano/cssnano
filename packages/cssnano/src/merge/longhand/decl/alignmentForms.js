@@ -94,6 +94,14 @@ function needsTokenSplit(text) {
 }
 
 /**
+ * @param {import('../valueComponents.js').Component[]} components
+ * @return {string} the components as written, one space apart
+ */
+function rawText(components) {
+  return components.map((c) => c.raw).join(' ');
+}
+
+/**
  * Parses a 1- or 2-value alignment shorthand value into its component slots.
  * Returns null if the value is invalid or malformed per CSS Box Alignment 3.
  *
@@ -116,19 +124,17 @@ function parseAlignmentShorthand(family, decl) {
   if (components.length < 1 || components.length > 4) return null;
 
   if (components.length <= 2) {
-    const fullNorm = components.map((c) => asciiLowerCase(c.raw)).join(' ');
+    const fullRaw = rawText(components);
+    const fullNorm = asciiLowerCase(fullRaw);
     if (cssWideKeywords.has(fullNorm) || family.symmetricForms.has(fullNorm)) {
-      const fullRaw = components.map((c) => c.raw).join(' ');
       return [fullRaw, fullRaw];
     }
   }
 
   // With first|last baseline as the only order, at most one split is valid.
   for (let split = 1; split < components.length; split++) {
-    const first = components.slice(0, split);
-    const second = components.slice(split);
-    const firstStr = first.map((c) => c.raw).join(' ');
-    const secondStr = second.map((c) => c.raw).join(' ');
+    const firstStr = rawText(components.slice(0, split));
+    const secondStr = rawText(components.slice(split));
     if (
       family.alignForms.has(asciiLowerCase(firstStr)) &&
       family.justifyForms.has(asciiLowerCase(secondStr))
@@ -166,7 +172,7 @@ export function parseAlignmentDeclaration(family, decl) {
       if (!parsed || parsed.length !== 1) return null;
       const components = parsed[0].components;
       if (components.length > 2) return null;
-      normalized = components.map((c) => c.raw).join(' ');
+      normalized = rawText(components);
     }
     const forms = slot === 0 ? family.alignForms : family.justifyForms;
     if (!forms.has(asciiLowerCase(normalized))) return null;

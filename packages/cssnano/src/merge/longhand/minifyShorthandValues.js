@@ -11,11 +11,14 @@ import {
   hasCssWideKeyword,
   hasTimingFunctionArguments,
   isLengthComponent,
+  overflowKeywords,
+  overscrollKeywords,
   tokenName,
 } from './shorthandValueGrammar.js';
 import {
   joinSpelled,
   spellComponent,
+  spellComponents,
   spellPart,
   spelledList,
 } from './spelledText.js';
@@ -27,14 +30,6 @@ import { reduceAspectRatio } from './aspectRatioValue.js';
 
 const { TokenType, asciiLowerCase } = cssnanoUtils;
 
-const overflowKeywords = new Set([
-  'visible',
-  'hidden',
-  'clip',
-  'scroll',
-  'auto',
-]);
-const overscrollKeywords = new Set(['auto', 'contain', 'none']);
 const axisKeywords = new Map([
   ['overflow', overflowKeywords],
   ['overscroll-behavior', overscrollKeywords],
@@ -45,23 +40,21 @@ const timingFunctions = new Set(shorthandData.easing.functions);
 const transitionTimeUnits = new Set(['ms', 's']);
 
 /**
- * @param {readonly CSSToken[]} list the tokens of the value
  * @param {Component[]} components
  * @return {Spelled | null}
  */
-function reduceTwoAxis(list, components) {
+function reduceTwoAxis(components) {
   if (components.length !== 2) return null;
   if (componentKey(components[0]) !== componentKey(components[1])) return null;
   return spellComponent(components[0]);
 }
 
 /**
- * @param {readonly CSSToken[]} list the tokens of the value
  * @param {string} property
  * @param {Component[]} components
  * @return {Spelled | null}
  */
-function reduceTwoAxisProperty(list, property, components) {
+function reduceTwoAxisProperty(property, components) {
   if (property === 'gap') {
     if (
       !components.every(
@@ -102,16 +95,15 @@ function reduceTwoAxisProperty(list, property, components) {
   } else {
     return null;
   }
-  return reduceTwoAxis(list, components);
+  return reduceTwoAxis(components);
 }
 
 /**
- * @param {readonly CSSToken[]} list the tokens of the value
  * @param {string} property
  * @param {Component[]} components
  * @return {Spelled | null}
  */
-function reduceFourSide(list, property, components) {
+function reduceFourSide(property, components) {
   if (components.length < 1 || components.length > 4) return null;
   const grammar = fourSideGrammar(property);
   if (!components.every((component) => isLengthComponent(component, grammar))) {
@@ -120,12 +112,7 @@ function reduceFourSide(list, property, components) {
 
   const values = expandFourSides(components);
   const count = fourSideCount(values.map(componentKey));
-  return count === 4
-    ? null
-    : joinSpelled(
-        values.slice(0, count).map((component) => spellComponent(component)),
-        ' '
-      );
+  return count === 4 ? null : spellComponents(values.slice(0, count));
 }
 
 /** @param {string} property @return {{percentage: boolean, auto: boolean, nonNegative?: boolean}} */
@@ -136,33 +123,31 @@ function fourSideGrammar(property) {
 }
 
 /**
- * @param {readonly CSSToken[]} list the tokens of the value
+ * Two equal halves fold to one. Each component is one identifier, so equal
+ * keys mean equal names.
+ *
  * @param {string} property
  * @param {Component[]} components
  * @return {Spelled | null}
  */
-function reduceAlignment(list, property, components) {
+function reduceAlignment(property, components) {
   const forms = shorthandForms.get(property);
   if (!forms || components.some((component) => !isSingleIdent(component))) {
     return null;
   }
-  for (let split = 1; split < components.length; split++) {
-    const first = components.slice(0, split);
-    const second = components.slice(split);
-    const firstName = first.map(componentName).join(' ');
-    const secondName = second.map(componentName).join(' ');
+  if (components.length % 2 !== 0) return null;
+  const half = components.length / 2;
+  for (let index = 0; index < half; index++) {
     if (
-      firstName === secondName &&
-      forms.has(firstName) &&
-      first.map(componentKey).join('|') === second.map(componentKey).join('|')
+      componentKey(components[index]) !== componentKey(components[half + index])
     ) {
-      return joinSpelled(
-        first.map((component) => spellComponent(component)),
-        ' '
-      );
+      return null;
     }
   }
-  return null;
+  const first = components.slice(0, half);
+  return forms.has(first.map(componentName).join(' '))
+    ? spellComponents(first)
+    : null;
 }
 
 /** @param {Component} component @return {boolean} */
@@ -214,11 +199,10 @@ function isTransitionProperty(component) {
 /** @typedef {{property: Component | null, duration: Component | null, timingFunction: Component | null, delay: Component | null}} TransitionSlots */
 
 /**
- * @param {readonly CSSToken[]} list the tokens of the value
  * @param {{components: Component[], raw: string}} part
  * @return {Spelled | false | null}
  */
-function reduceTransitionPart(list, part) {
+function reduceTransitionPart(part) {
   /** @type {TransitionSlots} */
   let slots = {
     property: null,
@@ -246,11 +230,8 @@ function reduceTransitionPart(list, part) {
     removeTiming ? slots.timingFunction : null,
     removeDelay ? slots.delay : null,
   ]);
-  return joinSpelled(
-    part.components
-      .filter((component) => !removed.has(component))
-      .map((component) => spellComponent(component)),
-    ' '
+  return spellComponents(
+    part.components.filter((component) => !removed.has(component))
   );
 }
 
@@ -287,7 +268,7 @@ function consumeTransitionComponent(component, state) {
 function reduceTransition(value, list) {
   const parsed = splitValue(value, ',', list);
   if (!parsed) return null;
-  const reduced = parsed.map((part) => reduceTransitionPart(list, part));
+  const reduced = parsed.map((part) => reduceTransitionPart(part));
   if (reduced.includes(null)) return null;
   if (reduced.every((part) => part === false)) return null;
   return joinSpelled(
@@ -319,21 +300,21 @@ function reduceValue(property, value, list) {
     property === 'overflow' ||
     property === 'overscroll-behavior'
   ) {
-    return reduceTwoAxisProperty(list, property, components);
+    return reduceTwoAxisProperty(property, components);
   }
   if (
     property === 'inset' ||
     property === 'scroll-margin' ||
     property === 'scroll-padding'
   ) {
-    return reduceFourSide(list, property, components);
+    return reduceFourSide(property, components);
   }
   if (
     property === 'place-items' ||
     property === 'place-self' ||
     property === 'place-content'
   ) {
-    return reduceAlignment(list, property, components);
+    return reduceAlignment(property, components);
   }
   return null;
 }

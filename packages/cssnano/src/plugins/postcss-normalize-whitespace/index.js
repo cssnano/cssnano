@@ -213,8 +213,8 @@ const trimValue = valueReducer(false);
 const trimGridValue = valueReducer(true);
 
 /**
- * The stage of the value part. It runs last in each plan, so the whitespace it
- * leaves is final.
+ * The stage of the value part. It runs last among the stages of each plan. The
+ * merge runs later and writes its own values in final form.
  * @type {Stage}
  */
 const valueStage = {
