@@ -102,7 +102,7 @@ describe('the default preset keeps two components that a comment after a hex esc
     'in the grid lines that a longhand merge writes',
     minify(
       'a{grid-row-start:\\66/**/ 2;grid-row-end:3}',
-      'a{grid-row:2 \\66  / 3}'
+      'a{grid-row:2 \\66 /3}'
     )
   );
 

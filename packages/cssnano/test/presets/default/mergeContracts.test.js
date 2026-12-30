@@ -47,6 +47,25 @@ const withoutLonghand = processCSSFactory(
   presetWithMergeTransforms(['discardDuplicates', 'mergeRules'])
 );
 
+for (const [property, longhands, shorthand, compact] of [
+  [
+    'grid-area',
+    'grid-row-start:1;grid-column-start:1;grid-row-end:2;grid-column-end:3',
+    '1 / 1 / 2 / 3',
+    '1/1/2/3',
+  ],
+  ['grid-row', 'grid-row-start:1;grid-row-end:3', '1 / 3', '1/3'],
+  ['grid-column', 'grid-column-start:2;grid-column-end:4', '2 / 4', '2/4'],
+]) {
+  test(
+    `joins a rule with merged ${property} longhands and a rule with the same ${property} shorthand`,
+    processCSS(
+      `a{${longhands}}b{${property}:${shorthand}}`,
+      `a,b{${property}:${compact}}`
+    )
+  );
+}
+
 // Each case is a saving or trade-off that a framework fixture relies on. Each
 // input depends on the phase order it pins, so the companion case with the
 // other phase disabled must lose the saving.

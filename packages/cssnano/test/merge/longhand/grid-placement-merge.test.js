@@ -24,15 +24,12 @@ describe('grid placement longhand merging', () => {
 
     test(
       'keeps an auto end after a custom identifier start, because omitting it would make the end repeat the identifier',
-      processCSS(
-        'a{grid-row-start:a;grid-row-end:auto}',
-        'a{grid-row:a / auto}'
-      )
+      processCSS('a{grid-row-start:a;grid-row-end:auto}', 'a{grid-row:a/auto}')
     );
 
     test(
       'keeps two distinct lines separated by a slash',
-      processCSS('a{grid-row-start:1;grid-row-end:2}', 'a{grid-row:1 / 2}')
+      processCSS('a{grid-row-start:1;grid-row-end:2}', 'a{grid-row:1/2}')
     );
 
     test(
@@ -45,15 +42,12 @@ describe('grid placement longhand merging', () => {
 
     test(
       'keeps an auto start with an identifier end, because an omitted end would not be the identifier',
-      processCSS(
-        'a{grid-row-start:auto;grid-row-end:a}',
-        'a{grid-row:auto / a}'
-      )
+      processCSS('a{grid-row-start:auto;grid-row-end:a}', 'a{grid-row:auto/a}')
     );
 
     test(
       'keeps identifiers case-sensitive, so A and a are different lines',
-      processCSS('a{grid-row-start:A;grid-row-end:a}', 'a{grid-row:A / a}')
+      processCSS('a{grid-row-start:A;grid-row-end:a}', 'a{grid-row:A/a}')
     );
 
     test(
@@ -116,7 +110,7 @@ describe('grid placement longhand merging', () => {
       'merges the normal and the important longhands separately',
       processCSS(
         'a{grid-row-start:1!important;grid-row-end:auto!important;grid-row-start:2;grid-row-end:3}',
-        'a{grid-row:1!important;grid-row:2 / 3}'
+        'a{grid-row:1!important;grid-row:2/3}'
       )
     );
 
@@ -131,7 +125,7 @@ describe('grid placement longhand merging', () => {
       'merges the important grid-row pair beside a grid-area that took the normal longhands, and gives grid-area precedence over grid-row for them',
       processCSS(
         'a{grid-row-start:1;grid-row-end:2;grid-column-start:3;grid-column-end:4;grid-row-start:5!important;grid-row-end:6!important}',
-        'a{grid-area:1 / 3 / 2 / 4;grid-row:5 / 6!important}'
+        'a{grid-area:1/3/2/4;grid-row:5/6!important}'
       )
     );
 
@@ -147,7 +141,7 @@ describe('grid placement longhand merging', () => {
       'omits the trailing slots that the grammar fills from the earlier ones',
       processCSS(
         'a{grid-row-start:a;grid-column-start:b;grid-row-end:a;grid-column-end:b}',
-        'a{grid-area:a / b}'
+        'a{grid-area:a/b}'
       )
     );
 
@@ -155,7 +149,7 @@ describe('grid placement longhand merging', () => {
       'keeps a column end that differs from the column start it would copy',
       processCSS(
         'a{grid-row-start:a;grid-column-start:b;grid-row-end:a;grid-column-end:auto}',
-        'a{grid-area:a / b / a / auto}'
+        'a{grid-area:a/b/a/auto}'
       )
     );
 
@@ -163,7 +157,7 @@ describe('grid placement longhand merging', () => {
       'keeps an auto column start, which the row identifier would otherwise fill in',
       processCSS(
         'a{grid-row-start:a;grid-column-start:auto;grid-row-end:a;grid-column-end:auto}',
-        'a{grid-area:a / auto}'
+        'a{grid-area:a/auto}'
       )
     );
 
@@ -171,7 +165,7 @@ describe('grid placement longhand merging', () => {
       'keeps four line numbers because none of the slots is filled from another',
       processCSS(
         'a{grid-row-start:1;grid-column-start:2;grid-row-end:3;grid-column-end:4}',
-        'a{grid-area:1 / 2 / 3 / 4}'
+        'a{grid-area:1/2/3/4}'
       )
     );
 
@@ -187,7 +181,7 @@ describe('grid placement longhand merging', () => {
       'keeps the row longhands and the grid-area longhands when a grid-row shorthand is present, but still merges the column pair that grid-row does not reset',
       processCSS(
         'a{grid-row-start:1;grid-column-start:2;grid-row-end:3;grid-column-end:4;grid-row:1 / 3}',
-        'a{grid-row-start:1;grid-row-end:3;grid-column:2 / 4;grid-row:1 / 3}'
+        'a{grid-row-start:1;grid-row-end:3;grid-column:2/4;grid-row:1 / 3}'
       )
     );
 
@@ -195,7 +189,7 @@ describe('grid placement longhand merging', () => {
       'keeps the row longhands, merging only the column pair, when an escaped identifier unescapes to auto, which is not a custom identifier',
       processCSS(
         'a{grid-row-start:\\61uto 2;grid-column-start:1;grid-row-end:2;grid-column-end:3}',
-        'a{grid-row-start:\\61uto 2;grid-row-end:2;grid-column:1 / 3}'
+        'a{grid-row-start:\\61uto 2;grid-row-end:2;grid-column:1/3}'
       )
     );
 
@@ -203,7 +197,7 @@ describe('grid placement longhand merging', () => {
       'keeps the row longhands, merging only the column pair, when an escaped identifier unescapes to span',
       processCSS(
         'a{grid-row-start:\\73pan;grid-column-start:1;grid-row-end:2;grid-column-end:3}',
-        'a{grid-row-start:\\73pan;grid-row-end:2;grid-column:1 / 3}'
+        'a{grid-row-start:\\73pan;grid-row-end:2;grid-column:1/3}'
       )
     );
 
@@ -211,7 +205,7 @@ describe('grid placement longhand merging', () => {
       'keeps the row longhands, merging only the column pair, when an escaped identifier unescapes to a CSS-wide keyword',
       processCSS(
         'a{grid-row-start:\\69nherit;grid-column-start:1;grid-row-end:2;grid-column-end:3}',
-        'a{grid-row-start:\\69nherit;grid-row-end:2;grid-column:1 / 3}'
+        'a{grid-row-start:\\69nherit;grid-row-end:2;grid-column:1/3}'
       )
     );
 
