@@ -8,6 +8,7 @@ import {
 import { normalizeGridColumnRow } from './rules/grid.js';
 import keywordGroups from './rules/keywordGroups.json' with { type: 'json' };
 import animation from './rules/animation.js';
+import { normalizeFontVariant } from './rules/fontVariant.js';
 import { normalizeTextDecoration } from './rules/textDecoration.js';
 import { normalizeBorder, normalizeOutline } from './rules/border.js';
 import boxShadow from './rules/boxShadow.js';
@@ -103,6 +104,7 @@ const rules = new Map([
       ['nowrap', 'wrap', 'wrap-reverse'],
     ]),
   ],
+  ['font-variant', byTerms(normalizeFontVariant)],
   ['grid-column', gridLineRule],
   ['grid-row', gridLineRule],
   ['grid-row-start', gridLonghandRule],

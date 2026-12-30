@@ -10,9 +10,10 @@ easier de-duplication.
 - `clip-path`, `shape-outside`
 - `column-rule`
 - `columns`
+- `contain`
 - `flex-flow`
 - `font-synthesis`
-- `font-variant-alternates`
+- `font-variant`, `font-variant-alternates`
 - `font-variant-east-asian`, `font-variant-ligatures`, `font-variant-numeric`
 - `grid-auto-flow`, `grid-row`, `grid-column` and their `-start`/`-end` longhands
 - `list-style`
@@ -20,5 +21,6 @@ easier de-duplication.
 - `text-decoration`, `text-decoration-line`
 - `text-emphasis`, `text-emphasis-style`, `-webkit-text-emphasis`, `-webkit-text-emphasis-style`
 - `text-underline-position`
+- `text-wrap`
 - `touch-action`
 - `transition`, `-webkit-transition`

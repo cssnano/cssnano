@@ -16,6 +16,7 @@ import {
  */
 const generatedProperties = [
   'clip-path',
+  'contain',
   'font-synthesis',
   'font-variant-alternates',
   'font-variant-east-asian',
@@ -26,6 +27,7 @@ const generatedProperties = [
   'text-decoration-line',
   'text-emphasis-style',
   'text-underline-position',
+  'text-wrap',
   'touch-action',
 ];
 

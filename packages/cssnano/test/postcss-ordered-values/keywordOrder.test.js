@@ -277,3 +277,70 @@ describe('font-variant-alternates order', () => {
     passthroughCSS('p{font-variant-alternates:swash(a) swash(b)}')
   );
 });
+
+describe('contain order', () => {
+  test(
+    'orders size, layout, style, and paint in grammar order',
+    processCSS(
+      'a{contain:paint style layout inline-size}',
+      'a{contain:inline-size layout style paint}'
+    )
+  );
+
+  test(
+    'matches uppercase and escaped keywords and keeps their spelling',
+    processCSS('a{CONTAIN:PAINT \\73ize}', 'a{CONTAIN:\\73ize PAINT}')
+  );
+
+  test(
+    'keeps none after a keyword because none must stand alone',
+    passthroughCSS('a{contain:layout none}')
+  );
+
+  test(
+    'keeps strict after a keyword because strict must stand alone',
+    passthroughCSS('a{contain:paint strict}')
+  );
+
+  test(
+    'keeps content after a keyword because content must stand alone',
+    passthroughCSS('a{contain:size content}')
+  );
+
+  test(
+    'keeps both size keywords because they exclude each other',
+    passthroughCSS('a{contain:paint size inline-size}')
+  );
+
+  test(
+    'keeps a repeated keyword because it makes the value invalid',
+    passthroughCSS('a{contain:paint layout paint}')
+  );
+
+  test(
+    'keeps a keyword before a variable because its value is unknown',
+    passthroughCSS('a{contain:paint var(--contain)}')
+  );
+});
+
+describe('text-wrap order', () => {
+  test(
+    'places the wrap mode before the wrap style',
+    processCSS('p{text-wrap:balance wrap}', 'p{text-wrap:wrap balance}')
+  );
+
+  test(
+    'keeps two wrap modes because they exclude each other',
+    passthroughCSS('p{text-wrap:balance nowrap wrap}')
+  );
+
+  test(
+    'keeps two wrap styles because they exclude each other',
+    passthroughCSS('p{text-wrap:pretty balance wrap}')
+  );
+
+  test(
+    'keeps a wrap style before a variable because its value is unknown',
+    passthroughCSS('p{text-wrap:balance var(--mode)}')
+  );
+});
