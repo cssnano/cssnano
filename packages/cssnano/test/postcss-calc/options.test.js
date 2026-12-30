@@ -89,10 +89,10 @@ test(
 );
 
 test(
-  'selectors keeps a reduced calc() apart from a `+` it touches in :nth-child(), where An+B allows the space',
+  'selectors keeps the calc() of a result that touches a `+`, as the selector is invalid and `2n+ 3` is not',
   processCSSFactory([plugin({ selectors: true })]).processCSS(
     'a:nth-child(2n+calc(1 + 2)){color:red}',
-    'a:nth-child(2n+ 3){color:red}'
+    'a:nth-child(2n+calc(3)){color:red}'
   )
 );
 

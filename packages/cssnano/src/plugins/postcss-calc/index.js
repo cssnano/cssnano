@@ -12,9 +12,9 @@ const { asciiLowerCase } = cssnanoUtils;
 /** @import {Reducer, StageEntry, Stage} from '../../run/host.js' */
 
 /**
- * The reducer options for a stage. A selector cannot keep a calc() that does
- * not resolve to a plain value, so it always unwraps. Warnings go to the
- * buffer that is reduced.
+ * The reducer options for a stage. A selector cannot contain calc(), so its
+ * results are unwrapped, except next to a sign, where the space needed could
+ * make an invalid selector valid. Warnings go to the buffer that is reduced.
  *
  * @param {PostCssCalcOptions} options
  * @param {boolean} selector

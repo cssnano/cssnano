@@ -172,7 +172,7 @@
     "@csstools/css-tokenizer": "catalog:",
     "browserslist": "catalog:",
     "caniuse-lite": "catalog:",
-    "postcss-calc": "^11.3.2"
+    "postcss-calc": "^11.3.4"
   },
   "homepage": "https://github.com/cssnano/cssnano",
   "author": {
