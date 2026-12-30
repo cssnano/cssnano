@@ -1,4 +1,5 @@
 import vendorUnprefixed from '../utils/vendorUnprefixed.js';
+import { NO_ROLE, atRuleRoleOf, isDroppable } from './atRuleKinds.js';
 
 /** @import {DeclarationRecord} from './declarationRecord.js' */
 /** @import {TokenListId} from './tokenLists.js' */
@@ -13,17 +14,6 @@ export const DECLARATION = 2;
 export const COMMENT = 3;
 export const AT_RULE_BLOCK = 4;
 export const AT_RULE_STATEMENT = 5;
-
-/*
- * The category of an at-rule, held by the two at-rule kinds and by the
- * neutral value of the others.
- */
-export const NO_AT_RULE = 0;
-export const CONDITIONAL_GROUP = 1;
-export const LAYER = 2;
-export const KEYFRAMES = 3;
-export const IMPORT = 4;
-export const OTHER_AT_RULE = 5;
 
 /**
  * The place of an entry in the arena of a run's records. It stays the same
@@ -41,79 +31,6 @@ export const OTHER_AT_RULE = 5;
 
 /** The id of an entry that has no prelude. */
 export const NO_PRELUDE = -1;
-
-const CONDITIONAL_GROUP_NAMES = new Set(['media', 'supports', 'container']);
-
-/**
- * The category of an at-rule from its folded name. Conditional groups hold
- * rules whose declarations cascade as they do at the top level. A keyframes may
- * carry a vendor prefix.
- *
- * @param {string} name the name, folded by `asciiLowerCase`
- * @return {number} one of the at-rule categories
- */
-export function atRuleKindOf(name) {
-  if (CONDITIONAL_GROUP_NAMES.has(name)) return CONDITIONAL_GROUP;
-  if (name === 'layer') return LAYER;
-  if (vendorUnprefixed(name) === 'keyframes') return KEYFRAMES;
-  if (name === 'import') return IMPORT;
-  return OTHER_AT_RULE;
-}
-
-/*
- * Whether an at-rule's place matters to the cascade of the style rules around
- * it: a conditional group's content cascades as the top level does, a
- * transparent at-rule changes neither the cascade nor name resolution, and a
- * barrier may depend on its position.
- */
-export const NO_ROLE = 0;
-export const ROLE_CONDITIONAL = 1;
-export const ROLE_TRANSPARENT = 2;
-export const ROLE_BARRIER = 3;
-
-// Blocks that hold no style rule: what they define applies the same way to a
-// style rule on either side of them, though their order among themselves
-// matters.
-export const TRANSPARENT_BLOCK_NAMES = new Set([
-  'color-profile',
-  'counter-style',
-  'font-face',
-  'font-feature-values',
-  'font-palette-values',
-  'page',
-  'position-try',
-  'property',
-  'view-transition',
-]);
-
-/**
- * The role of an at-rule from its folded name. A style rule may cross a
- * `@layer` statement, which only declares layer order, but not a `@layer`
- * block, which gives its rules their layer.
- *
- * @param {string} name the name, folded by `asciiLowerCase`
- * @param {boolean} block whether the at-rule has a block
- * @param {number} [kind] the category of `name`, when the caller has it
- * @param {string} [unprefixed] `name` without its vendor prefix, when the
- * caller has it
- * @return {number} one of the roles
- */
-export function atRuleRoleOfName(
-  name,
-  block,
-  kind = atRuleKindOf(name),
-  unprefixed = vendorUnprefixed(name)
-) {
-  if (kind === CONDITIONAL_GROUP) return ROLE_CONDITIONAL;
-  if (block) {
-    // The legacy `@-ms-viewport`, no longer in any spec.
-    if (unprefixed === 'viewport') return ROLE_TRANSPARENT;
-    return kind === KEYFRAMES || TRANSPARENT_BLOCK_NAMES.has(name)
-      ? ROLE_TRANSPARENT
-      : ROLE_BARRIER;
-  }
-  return kind === LAYER ? ROLE_TRANSPARENT : ROLE_BARRIER;
-}
 
 /**
  * @param {number} kind
@@ -253,16 +170,14 @@ export class BlockRecord {
     this.name = name;
     if (kind === AT_RULE_BLOCK) {
       this.orderKey = vendorUnprefixed(name);
-      this.role = atRuleRoleOfName(name, true, atRuleKind, this.orderKey);
+      this.role = atRuleRoleOf(atRuleKind, true);
     } else {
       this.orderKey = '';
       this.role = NO_ROLE;
     }
     this.anonymous = anonymous;
     this.preludeId = preludeId;
-    // A conditional group is dropped when empty, and so is a named layer.
-    this.droppable =
-      atRuleKind === CONDITIONAL_GROUP || (atRuleKind === LAYER && !anonymous);
+    this.droppable = isDroppable(atRuleKind, anonymous);
   }
 }
 
@@ -372,7 +287,7 @@ export class NodeEntry {
     this.name = name;
     if (kind === AT_RULE_STATEMENT) {
       this.orderKey = vendorUnprefixed(name);
-      this.role = atRuleRoleOfName(name, false, atRuleKind, this.orderKey);
+      this.role = atRuleRoleOf(atRuleKind, false);
     } else {
       this.orderKey = '';
       this.role = NO_ROLE;

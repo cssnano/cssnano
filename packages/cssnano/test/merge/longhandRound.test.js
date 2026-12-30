@@ -131,10 +131,10 @@ test('a merge that removes a nested rule between two longhand runs joins them wi
 
 test('a merge that removes a keyframes at-rule between two longhand runs joins them in the default preset', async () => {
   const css =
-    'a{margin-top:0;margin-right:0;@keyframes k{from{color:red}}margin-bottom:0;margin-left:0}@keyframes k{from{color:blue}}';
+    'a{margin-top:0;margin-right:0;@keyframes k{from{color:red}}margin-bottom:0;margin-left:0;@keyframes k{from{color:blue}}}';
   assert.equal(
     await defaultPresetOutput(css),
-    'a{margin:0}@keyframes k{0%{color:blue}}'
+    'a{margin:0;@keyframes k{0%{color:blue}}}'
   );
 });
 

@@ -6,15 +6,13 @@ import { sourceParams, sourceSelector } from '../../utils/sourceText.js';
 import { BlockRecords } from '../blockRecords.js';
 import { RuleRecord } from '../ruleRecord.js';
 import { DeclarationRecord } from '../declarationRecord.js';
+import { NO_AT_RULE } from '../atRuleKinds.js';
 import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
-  atRuleKindOf,
   BlockRecord,
   COMMENT,
   DECLARATION,
-  LAYER,
-  NO_AT_RULE,
   NO_PRELUDE,
   NodeEntry,
   STYLESHEET,
@@ -24,30 +22,19 @@ import { containerContext } from './sameContainer.js';
 import { valueListOf, writtenValueListOf } from '../valueList.js';
 import { tokenizeMode, tokenizeModeOfKeys } from '../../values/tokenizeMode.js';
 import { escapedSpaceOf, separatorOf } from './escapedSpace.js';
-import { preludeIdOf, writtenPreludeOf } from './preludeList.js';
 import {
   attachStraySemicolons,
   dropSemicolonBefore,
 } from './straySemicolons.js';
+import { isFollowedByElse } from './conditionalChain.js';
+import { atRuleRecord } from './atRuleRecord.js';
+import { IgnoredAtRules } from './ignoredAtRules.js';
 
 /** @import {SelectorIds} from '../selectorIds.js' */
-const { asciiLowerCase, isAnonymousLayer, sourceValue } = cssnanoUtils;
+const { sourceValue } = cssnanoUtils;
 
 /** The walks recurse once per level; the limit keeps them within the call stack. */
 const MAX_NESTING_DEPTH = 512;
-
-/**
- * The name a record holds: the ASCII-folded name, except that `@CHARSET` keeps
- * its spelling. Browsers read an encoding only from the exact lowercase bytes,
- * so any other case is an ordinary unknown at-rule.
- *
- * @param {string} written
- * @return {string}
- */
-export function recordNameOf(written) {
-  const folded = asciiLowerCase(written);
-  return folded === 'charset' ? written : folded;
-}
 
 /** @import {AtRule, ChildNode, Comment, Container, Declaration, Root, Rule} from 'postcss' */
 /** @import {NodeTable} from './nodeTable.js' */
@@ -131,7 +118,10 @@ export function recordDeclaration(node, context) {
  *
  * @param {Root} root
  * @param {RunContext} context the run's state, which gives the tokens and ids the records keep
- * @return {{records: BlockRecords, nodes: NodeTable}}
+ * @return {{records: BlockRecords, nodes: NodeTable, misplaced: Set<ArenaIndex>, uncertain: AtRule | undefined}}
+ * the records, their nodes, the entries that are invalid or ignored there,
+ * in document order, and the first `@import` or `@namespace` that a browser may
+ * apply or ignore
  */
 export function buildRecords(root, context) {
   const records = new BlockRecords(
@@ -155,7 +145,9 @@ export function buildRecords(root, context) {
   for (const index of build.followedByComment) {
     takeCommentsAfter(records, context, index);
   }
-  return { records, nodes: build.nodes };
+  const { nodes } = build;
+  const { misplaced, uncertain } = build.ignored;
+  return { records, nodes, misplaced, uncertain };
 }
 
 /** The records and the node table that one build fills in document order. */
@@ -168,6 +160,8 @@ class RecordBuild {
 
   /** @type {ArenaIndex[]} the declarations that a comment follows */
   followedByComment = [];
+
+  ignored = new IgnoredAtRules();
 
   /**
    * @param {BlockRecords} records
@@ -211,11 +205,14 @@ class RecordBuild {
     }
     this.depth++;
     // A node a plugin emptied may have no child list, which holds no children.
-    for (const child of /** @type {ChildNode[]} */ (node.nodes ?? [])) {
+    const children = /** @type {ChildNode[]} */ (node.nodes ?? []);
+    for (let position = 0; position < children.length; position++) {
+      const child = children[position];
+      const index = /** @type {ArenaIndex} */ (this.nodes.length);
       if (child.type === 'rule') {
         this.#fillRule(container, child);
       } else if (child.type === 'atrule' && child.nodes) {
-        this.#fillBlock(container, child);
+        this.#fillBlock(container, child, children, position);
       } else if (child.type === 'decl') {
         this.place(
           container.index,
@@ -226,6 +223,14 @@ class RecordBuild {
         this.#fillStatement(container, child);
       } else {
         this.#fillComment(container, /** @type {Comment} */ (child));
+      }
+      if (container.kind === STYLESHEET) {
+        this.ignored.judgeTopLevel(
+          this.records,
+          this.context.tokenLists,
+          child,
+          index
+        );
       }
     }
     this.depth--;
@@ -275,17 +280,27 @@ class RecordBuild {
    *
    * @param {BlockRecord | RuleRecord} container
    * @param {AtRule} child
+   * @param {readonly ChildNode[]} siblings the container's children
+   * @param {number} position the at-rule's place among them
    * @return {void}
    */
-  #fillBlock(container, child) {
+  #fillBlock(container, child, siblings, position) {
     const { context } = this;
     const space = escapedSpaceOf(sourceParams(child) ?? '', child.raws.between);
+    if (this.nested) dropSemicolonBefore(child);
     const nested = /** @type {BlockRecord} */ (
-      this.#atRuleRecord(AT_RULE_BLOCK, child, space)
+      atRuleRecord(
+        context,
+        AT_RULE_BLOCK,
+        child,
+        space,
+        isFollowedByElse(siblings, position)
+      )
     );
     if (!this.nested) attachStraySemicolons(child);
     holdContainerRaws(nested, child);
     nested.between = separatorOf(child.raws.between, space) ?? null;
+    this.ignored.judgeElse(this.records, container.index, nested);
     this.place(container.index, nested, child);
     nested.context = containerContext(
       context.declarations,
@@ -293,35 +308,6 @@ class RecordBuild {
       nested
     );
     this.fillChildren(nested, child);
-  }
-
-  /**
-   * Builds the record of an at-rule with a block or a statement. Both take the
-   * same name, category, prelude, written prelude and afterName.
-   *
-   * @param {typeof AT_RULE_BLOCK | typeof AT_RULE_STATEMENT} kind
-   * @param {AtRule} child
-   * @param {string} space the escaped space of the prelude, from escapedSpaceOf
-   * @return {BlockRecord | NodeEntry}
-   */
-  #atRuleRecord(kind, child, space) {
-    const { context } = this;
-    const { tokenLists } = context;
-    const name = recordNameOf(child.name);
-    const category = atRuleKindOf(name);
-    const written = writtenPreludeOf(child, context, space);
-    const preludeId = preludeIdOf(child, context, space, written);
-    const anonymous =
-      category === LAYER && isAnonymousLayer(tokenLists.get(preludeId));
-    if (this.nested) dropSemicolonBefore(child);
-    const before = child.raws.before ?? null;
-    const record =
-      kind === AT_RULE_BLOCK
-        ? new BlockRecord(kind, before, category, name, anonymous, preludeId)
-        : new NodeEntry(kind, before, category, name, anonymous, preludeId);
-    record.writtenList = preludeId === written ? -1 : written;
-    record.afterName = child.raws.afterName ?? null;
-    return record;
   }
 
   /**
@@ -333,10 +319,12 @@ class RecordBuild {
    */
   #fillStatement(container, child) {
     const space = escapedSpaceOf(sourceParams(child) ?? '', child.raws.between);
+    if (this.nested) dropSemicolonBefore(child);
     const entry = /** @type {NodeEntry} */ (
-      this.#atRuleRecord(AT_RULE_STATEMENT, child, space)
+      atRuleRecord(this.context, AT_RULE_STATEMENT, child, space, false)
     );
     entry.between = separatorOf(child.raws.between, space) ?? null;
+    this.ignored.judgeElse(this.records, container.index, entry);
     this.place(container.index, entry, child);
   }
 

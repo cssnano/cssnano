@@ -86,3 +86,17 @@ test(
   'should keep a declaration that differs from a later one only by a * hack after a stray semicolon',
   passthroughCSS('a{;*zoom:1;zoom:1}')
 );
+
+test(
+  'should keep the equal @else blocks of two chains, each of which belongs to its own @when',
+  passthroughCSS(
+    '@when media(print){a{top:0}}@else{a{color:red}}@when media(screen){a{top:0}}@else{a{color:red}}'
+  )
+);
+
+test(
+  'should keep the equal @media blocks that each start a chain',
+  passthroughCSS(
+    '@media print{a{top:0}}@else{a{color:red}}@media print{a{top:0}}@else{a{color:blue}}'
+  )
+);

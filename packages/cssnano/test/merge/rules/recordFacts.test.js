@@ -6,13 +6,15 @@ import { createRunContext } from '../../../src/run/runContext.js';
 import { DeclarationKeys } from '../../../src/ir/declarationKey.js';
 import { containerId } from '../../../src/ir/structuralIds.js';
 import {
-  COMMENT,
   CONDITIONAL_GROUP,
   IMPORT,
   KEYFRAMES,
   LAYER,
-  NO_PRELUDE,
   OTHER_AT_RULE,
+} from '../../../src/ir/atRuleKinds.js';
+import {
+  COMMENT,
+  NO_PRELUDE,
   RULE,
   STYLESHEET,
 } from '../../../src/ir/blockRecord.js';
@@ -177,5 +179,12 @@ test('every record of a node without raws.before holds null, so write-back leave
       entryOf(records, comment).before,
     ],
     [null, null, null, null, null]
+  );
+});
+
+test('the records of a conditional group that starts a chain match the tree', () => {
+  const { records } = recordsOf('@media print{}@else{}');
+  assert.doesNotThrow(() =>
+    assertRecordsMatchTree(records, nodesOf(records), tokenListsOf(records))
   );
 });

@@ -239,3 +239,13 @@ test('the default preset joins @media blocks that differ only in unit case', asy
     '@media(min-width:100px){a{color:red}b{top:0}}'
   );
 });
+
+test('the default preset keeps the empty @media that an @else belongs to', async () => {
+  assert.strictEqual(
+    await minify(
+      defaultPreset({ browserslist: { query: testTargets } }),
+      '@media print{}@else{a{color:red}}'
+    ),
+    '@media print{}@else{a{color:red}}'
+  );
+});

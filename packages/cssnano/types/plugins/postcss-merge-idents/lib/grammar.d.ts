@@ -26,16 +26,6 @@ declare function classifyDeclaration(prop: string, inCounterStyle: boolean): {
     kind: 'animation-shorthand' | 'animation-name' | 'counter-style' | 'counter-style-func';
 } | null;
 /**
- * Whether a record is a `@layer` at-rule, with a block or as a statement.
- *
- * @param {{kind: number, name?: string}} entry
- * @return {boolean}
- */
-declare function isLayerEntry(entry: {
-    kind: number;
-    name?: string;
-}): boolean;
-/**
  * The nearest ancestor that decides whether a definition applies at all.
  * Cascade layers only order definitions, so they are looked through.
  *
@@ -44,5 +34,5 @@ declare function isLayerEntry(entry: {
  * @return {ArenaIndex} the rule, block or stylesheet that holds the definition
  */
 declare function getConditionContainer(records: BlockRecords, index: ArenaIndex): ArenaIndex;
-export { VENDOR_PREFIX, KEYFRAMES_SHORTHAND_KEYWORDS, COUNTER_STYLE_RESERVED, COUNTER_STYLE_FUNCTIONS, parseAtRuleName, classifyDeclaration, getConditionContainer, isLayerEntry, };
+export { VENDOR_PREFIX, KEYFRAMES_SHORTHAND_KEYWORDS, COUNTER_STYLE_RESERVED, COUNTER_STYLE_FUNCTIONS, parseAtRuleName, classifyDeclaration, getConditionContainer, };
 //# sourceMappingURL=grammar.d.ts.map

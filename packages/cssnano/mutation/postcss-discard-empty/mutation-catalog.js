@@ -81,8 +81,8 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '      (childCount === 0 && !isLayer) ||',
-    replace: '      (childCount !== 0 && !isLayer) ||',
+    find: '      childCount === 0\n    );',
+    replace: '      childCount !== 0\n    );',
   },
   {
     name: 'invert empty at-rule detection',
@@ -90,17 +90,18 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: 'emptyPrelude && (!hasChildren || childCount === 0)',
-    replace: '!emptyPrelude && (!hasChildren || childCount === 0)',
+    find: 'isBlankTokens(tokenLists.get(/** @type {TokenListId} */ (preludeId)))',
+    replace:
+      '!isBlankTokens(tokenLists.get(/** @type {TokenListId} */ (preludeId)))',
   },
   {
-    name: 'discard parameterized at-rules',
+    name: 'discard every empty at-rule',
     target: new URL(
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: 'emptyPrelude && (!hasChildren || childCount === 0)',
-    replace: '(!hasChildren || childCount === 0)',
+    find: 'onlyGroupsStyleRules(atRuleKind) ||',
+    replace: 'true ||',
   },
   {
     name: 'invert empty at-rule container detection',
@@ -108,8 +109,8 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '(hasChildren && childCount === 0 && !isLayer)',
-    replace: '(hasChildren && childCount !== 0 && !isLayer)',
+    find: '(childCount === 0 &&\n',
+    replace: '(childCount !== 0 &&\n',
   },
   {
     name: 'invert repeated empty layer detection',
@@ -192,7 +193,32 @@ export const mutations = [
       '../../src/plugins/postcss-discard-empty/discardRecords.js',
       import.meta.url
     ).href,
-    find: '    const isLayer = isLayerRecord(record);\n    const next =',
-    replace: '    const isLayer = false;\n    const next =',
+    find: '          anonymous))',
+    replace: '          atRuleKind === LAYER))',
+  },
+  {
+    name: 'discard an unknown statement at-rule with no prelude',
+    target: new URL(
+      '../../src/plugins/postcss-discard-empty/discardRecords.js',
+      import.meta.url
+    ).href,
+    find: 'atRuleKind !== OTHER_AT_RULE &&',
+    replace: '',
+  },
+  {
+    name: 'look past an @else that follows a comment after its conditional group',
+    target: new URL('../../src/ir/tree/conditionalChain.js', import.meta.url)
+      .href,
+    find: "  while (siblings[next]?.type === 'comment') next++;\n",
+    replace: '',
+  },
+  {
+    name: 'keep an empty @font-face and @page',
+    target: new URL(
+      '../../src/plugins/postcss-discard-empty/discardRecords.js',
+      import.meta.url
+    ).href,
+    find: 'atRuleKind === ADDITIVE_DEFINITION ||',
+    replace: '',
   },
 ];

@@ -1,11 +1,14 @@
 import {
+  CONDITIONAL_CHAIN,
+  CONDITIONAL_GROUP,
+  IMPORT,
+  isLayer,
+} from '../../ir/atRuleKinds.js';
+import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
   COMMENT,
-  CONDITIONAL_GROUP,
   DECLARATION,
-  IMPORT,
-  LAYER,
   RULE,
   STYLESHEET,
 } from '../../ir/blockRecord.js';
@@ -217,7 +220,7 @@ function dedupeRule(run, rule, scope, wantIds, separates) {
  * @return {number}
  */
 function dedupeBlock(run, block, scope, seenAtRules, wantIds, separates) {
-  if (block.atRuleKind === LAYER) {
+  if (isLayer(block)) {
     const ids = dedupeEntries(
       run,
       block,
@@ -247,8 +250,9 @@ function dedupeBlock(run, block, scope, seenAtRules, wantIds, separates) {
 
   const ids = dedupeEntries(run, block, {}, true);
   // An imported style sheet may declare layers, so even an identical earlier
-  // @import can fix a layer's place in the layer order.
-  if (block.atRuleKind === IMPORT)
+  // @import can fix a layer's place in the layer order. A block of a
+  // conditional chain applies according to its place in the chain.
+  if (block.atRuleKind === IMPORT || block.atRuleKind === CONDITIONAL_CHAIN)
     return wantIds && ids ? containerId(run.keys, run.layered, block, ids) : 0;
   return keepAtRule(run, block, ids, seenAtRules, separates);
 }
@@ -286,7 +290,7 @@ function keepAtRule(run, block, ids, seenAtRules, separates) {
  */
 function dedupeStatement(run, entry, seenAtRules, wantIds, separates) {
   // A statement layer is never removed, and an @import is kept too.
-  if (entry.atRuleKind === LAYER || entry.atRuleKind === IMPORT) {
+  if (isLayer(entry) || entry.atRuleKind === IMPORT) {
     return wantIds ? statementId(run.keys, run.layered, entry) : 0;
   }
   const id = statementId(run.keys, run.layered, entry);

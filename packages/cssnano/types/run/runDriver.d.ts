@@ -6,16 +6,19 @@ export type RunState = {
     records: BlockRecords;
     nodes: NodeTable;
     context: RunContext;
+    misplaced?: ReadonlySet<import('../ir/blockRecord.js').ArenaIndex>;
+    uncertain?: import('postcss').AtRule;
 };
 /** @import {Result, Root} from 'postcss' */
 /** @import {BlockRecords} from '../ir/blockRecords.js' */
 /** @import {NodeTable} from '../ir/tree/nodeTable.js' */
 /** @import {RunContext} from './runContext.js' */
 /**
- * A run between its build and its end: the records, their nodes, and the run's
- * context.
+ * A run between its build and its end: the records, their nodes, the run's
+ * context, and what the build learned about ignored at-rules, as
+ * `buildRecords` returns it.
  *
- * @typedef {{records: BlockRecords, nodes: NodeTable, context: RunContext}} RunState
+ * @typedef {{records: BlockRecords, nodes: NodeTable, context: RunContext, misplaced?: ReadonlySet<import('../ir/blockRecord.js').ArenaIndex>, uncertain?: import('postcss').AtRule}} RunState
  */
 /**
  * Builds the records of a stylesheet from its tree.

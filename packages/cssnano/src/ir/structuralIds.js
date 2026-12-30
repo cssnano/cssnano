@@ -1,10 +1,10 @@
 import cssnanoUtils from '#utils';
 import { step } from './declarationKey.js';
+import { isLayer } from './atRuleKinds.js';
 import {
   AT_RULE_STATEMENT,
   COMMENT,
   DECLARATION,
-  LAYER,
   RULE,
 } from './blockRecord.js';
 
@@ -30,11 +30,11 @@ const BLOCK = Symbol('block');
  *
  * @param {Set<number>} layered
  * @param {number} id
- * @param {boolean} isLayer
+ * @param {boolean} declaresLayer
  * @return {number}
  */
-function markLayered(layered, id, isLayer) {
-  if (isLayer) layered.add(id);
+function markLayered(layered, id, declaresLayer) {
+  if (declaresLayer) layered.add(id);
   return id;
 }
 
@@ -90,7 +90,7 @@ export function statementId(keys, layered, entry) {
   return markLayered(
     layered,
     keys.leafOf(preludePathOf(keys, entry)),
-    entry.atRuleKind === LAYER
+    isLayer(entry)
   );
 }
 
@@ -114,7 +114,7 @@ export function containerId(keys, layered, container, childIds) {
       path = step(path, id);
   } else {
     path = preludePathOf(keys, container);
-    declaresLayer = container.atRuleKind === LAYER;
+    declaresLayer = isLayer(container);
   }
   path = step(path, BLOCK);
   for (const id of childIds) {

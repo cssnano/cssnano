@@ -60,8 +60,8 @@ describe('the discard over the records', () => {
 
 describe('removing an entry on the records', () => {
   test('a removal stops at the first ancestor that keeps a child', () => {
-    const built = buildOf('@media print{@supports (top:0){@keyframes a{}}b{}}');
-    const keyframes = /** @type {import('postcss').AtRule} */ (
+    const built = buildOf('@media print{@supports (top:0){a{}}b{}}');
+    const rule = /** @type {import('postcss').Rule} */ (
       /** @type {import('postcss').AtRule} */ (
         /** @type {import('postcss').AtRule} */ (built.root.first).first
       ).first
@@ -69,7 +69,7 @@ describe('removing an entry on the records', () => {
     removeAndDiscardEmptiedRecords(
       built.state.records,
       built.context,
-      built.state.nodes.indexOf(keyframes)
+      built.state.nodes.indexOf(rule)
     );
     assert.equal(endOf(built).css, '@media print{b{}}');
   });

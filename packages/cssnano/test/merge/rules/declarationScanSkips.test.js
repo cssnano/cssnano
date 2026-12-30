@@ -1,10 +1,6 @@
 import {} from '../../../src/ir/blockChildren.js';
-import {
-  COMMENT,
-  NO_AT_RULE,
-  NO_PRELUDE,
-  NodeEntry,
-} from '../../../src/ir/blockRecord.js';
+import { NO_AT_RULE } from '../../../src/ir/atRuleKinds.js';
+import { COMMENT, NO_PRELUDE, NodeEntry } from '../../../src/ir/blockRecord.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 /** @import MergeState from '../../../src/merge/rules/mergeState.js' */

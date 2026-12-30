@@ -3,7 +3,7 @@ import cssnanoUtils from '#utils';
 import specData from '../data/mergeIdents.json' with { type: 'json' };
 import { cssWideKeywords } from '../../../values/cssWideKeywords.js';
 import { predefinedCounterStyles } from '../../../values/predefinedCounterStyles.js';
-import { AT_RULE_BLOCK, AT_RULE_STATEMENT } from '../../../ir/blockRecord.js';
+import { isLayer } from '../../../ir/atRuleKinds.js';
 
 /** @import {ArenaIndex} from '../../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../../ir/blockRecords.js' */
@@ -149,19 +149,6 @@ function classifyDeclaration(prop, inCounterStyle) {
 }
 
 /**
- * Whether a record is a `@layer` at-rule, with a block or as a statement.
- *
- * @param {{kind: number, name?: string}} entry
- * @return {boolean}
- */
-function isLayerEntry(entry) {
-  return (
-    (entry.kind === AT_RULE_BLOCK || entry.kind === AT_RULE_STATEMENT) &&
-    entry.name === 'layer'
-  );
-}
-
-/**
  * The nearest ancestor that decides whether a definition applies at all.
  * Cascade layers only order definitions, so they are looked through.
  *
@@ -172,7 +159,7 @@ function isLayerEntry(entry) {
 function getConditionContainer(records, index) {
   const { links } = records;
   let curr = links.parentOf(index);
-  while (curr !== -1 && isLayerEntry(records.entry(curr))) {
+  while (curr !== -1 && isLayer(records.entry(curr))) {
     curr = links.parentOf(curr);
   }
   return /** @type {ArenaIndex} */ (curr);
@@ -186,5 +173,4 @@ export {
   parseAtRuleName,
   classifyDeclaration,
   getConditionContainer,
-  isLayerEntry,
 };

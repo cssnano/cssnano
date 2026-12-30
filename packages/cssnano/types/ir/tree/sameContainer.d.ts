@@ -16,9 +16,10 @@ export declare function isKeyframes(container: BlockRecord | RuleRecord | undefi
  * The id of the circumstances under which a block applies its content: its own
  * prelude and those of its enclosing blocks. Blocks with equal ids apply their
  * content the same way. At-rule names fold ASCII case, rules compare their
- * selector lists by the ids of their selectors, and each anonymous layer is a
- * context of its own. An at-rule after a stray semicolon, which browsers may
- * drop, differs from one without.
+ * selector lists by the ids of their selectors. Each anonymous layer is a
+ * context of its own, and so is each unknown at-rule, which may be a
+ * definition, and each block of a conditional chain. An at-rule after a stray
+ * semicolon, which browsers may drop, differs from one without.
  *
  * @param {DeclarationKeys} keys the run's interner
  * @param {number} parentContext the context of the enclosing block, -1 for the stylesheet

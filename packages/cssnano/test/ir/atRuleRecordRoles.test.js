@@ -1,17 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COMMENT,
   NO_ROLE,
   ROLE_BARRIER,
   ROLE_CONDITIONAL,
   ROLE_TRANSPARENT,
+  atRuleKindOf,
+  NO_AT_RULE,
+} from '../../src/ir/atRuleKinds.js';
+import {
+  COMMENT,
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
-  atRuleKindOf,
   BlockRecord,
   NodeEntry,
-  NO_AT_RULE,
   NO_PRELUDE,
 } from '../../src/ir/blockRecord.js';
 

@@ -67,6 +67,21 @@ describe('CSS processing', () => {
   );
 
   test(
+    'should keep an empty @keyframes in a media query, because it turns off the animation there',
+    withDefaults.passthroughCSS(
+      '@keyframes a{to{top:0}}@media print{@keyframes a{}}.b{animation:a 1s}'
+    )
+  );
+
+  test(
+    'should keep a @keyframes that holds only comments, because scripts listen for its animationstart event',
+    withDefaults.processCSS(
+      '@keyframes a{from{/**/}to{/**/}}.b{animation-name:a}',
+      '@keyframes a{}.b{animation-name:a}'
+    )
+  );
+
+  test(
     'should keep the first @layer block emptied by duplicate removal, because it fixes the layer order',
     withDefaults.processCSS(
       '@layer x{.a{color:red}}@layer y{.b{color:blue}}@layer x{.a{color:red}}',

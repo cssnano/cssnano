@@ -1,4 +1,10 @@
 import {
+  ADDITIVE_DEFINITION,
+  OTHER_AT_RULE,
+  isLayer,
+  onlyGroupsStyleRules,
+} from '../../ir/atRuleKinds.js';
+import {
   AT_RULE_BLOCK,
   AT_RULE_STATEMENT,
   DECLARATION,
@@ -39,17 +45,19 @@ const EMPTY_VALUE_DESCRIPTORS = new Set(['initial-value', 'result']);
 
 /**
  * Whether an entry is empty, as its PostCSS node is: a declaration with no value,
- * a rule with no selector, a block or rule with no children, an at-rule with no
- * prelude and no children, or a redundant named layer.
+ * a rule with no selector or no children, a group of style rules with no children,
+ * an empty `@font-face` or `@page`,
+ * a known at-rule statement with no prelude, or a redundant or anonymous layer.
+ * Any other at-rule may count even when empty: `@keyframes a{}` overrides an
+ * earlier one, and `@contents;` has an effect.
  *
  * @param {RunContext} context
  * @param {BlockRecord | NodeEntry | RuleRecord | DeclarationRecord} record
  * @param {number} childCount the live children of a rule or block; 0 otherwise
- * @param {boolean} isLayer whether the entry is a layer at-rule
  * @param {boolean} isRedundantLayer whether the entry is a named layer that declares nothing new
  * @return {boolean}
  */
-function shouldDiscard(context, record, childCount, isLayer, isRedundantLayer) {
+function shouldDiscard(context, record, childCount, isRedundantLayer) {
   const { tokenLists } = context;
   if (record.kind === DECLARATION) {
     return (
@@ -61,39 +69,27 @@ function shouldDiscard(context, record, childCount, isLayer, isRedundantLayer) {
   if (record.kind === RULE) {
     return (
       record.selectorIds.every((id) => isBlankTokens(tokenLists.get(id))) ||
-      (childCount === 0 && !isLayer) ||
-      isRedundantLayer
+      childCount === 0
     );
   }
-  if (record.kind === AT_RULE_BLOCK || record.kind === AT_RULE_STATEMENT) {
-    const hasChildren = record.kind === AT_RULE_BLOCK;
-    const emptyPrelude = isBlankTokens(
-      tokenLists.get(
-        /** @type {TokenListId} */ (
-          /** @type {BlockRecord | NodeEntry} */ (record).preludeId
-        )
-      )
-    );
+  if (record.kind === AT_RULE_BLOCK) {
+    const { atRuleKind, anonymous } = /** @type {BlockRecord} */ (record);
     return (
-      (hasChildren && childCount === 0 && !isLayer) ||
       isRedundantLayer ||
-      (emptyPrelude && (!hasChildren || childCount === 0))
+      (childCount === 0 &&
+        (onlyGroupsStyleRules(atRuleKind) ||
+          atRuleKind === ADDITIVE_DEFINITION ||
+          anonymous))
+    );
+  }
+  if (record.kind === AT_RULE_STATEMENT) {
+    const { atRuleKind, preludeId } = /** @type {NodeEntry} */ (record);
+    return (
+      atRuleKind !== OTHER_AT_RULE &&
+      isBlankTokens(tokenLists.get(/** @type {TokenListId} */ (preludeId)))
     );
   }
   return false;
-}
-
-/**
- * Whether an entry is a layer at-rule.
- *
- * @param {{kind: number, name?: string}} record
- * @return {boolean}
- */
-function isLayerRecord(record) {
-  return (
-    (record.kind === AT_RULE_BLOCK || record.kind === AT_RULE_STATEMENT) &&
-    record.name === 'layer'
-  );
 }
 
 /**
@@ -197,12 +193,12 @@ class DiscardWalk {
    * a child is visited, since a discard unlinks the child.
    *
    * @param {ArenaIndex} container
-   * @param {boolean} isLayer layers are transparent to conditions
+   * @param {boolean} inLayer layers are transparent to conditions
    * @param {number} layerId
    * @return {void}
    */
-  walkChildren(container, isLayer, layerId) {
-    if (!isLayer) this.scopes.push(undefined);
+  walkChildren(container, inLayer, layerId) {
+    if (!inLayer) this.scopes.push(undefined);
     const { links } = this.records;
     const apart = keepsRunsApart(this.records, container);
     for (let entry = links.firstChild(container); entry !== -1;) {
@@ -214,20 +210,20 @@ class DiscardWalk {
       );
       entry = next;
     }
-    if (!isLayer) this.scopes.pop();
+    if (!inLayer) this.scopes.pop();
   }
 
   /**
    * Enters a rule or an at-rule block, then visits its children.
    *
    * @param {ArenaIndex} index
-   * @param {boolean} isLayer
+   * @param {boolean} inLayer
    * @param {number} layerId
    * @return {void}
    */
-  walkBlock(index, isLayer, layerId) {
+  walkBlock(index, inLayer, layerId) {
     if (this.visitor) this.visitor.enter(index);
-    this.walkChildren(index, isLayer, layerId);
+    this.walkChildren(index, inLayer, layerId);
   }
 
   /**
@@ -241,10 +237,10 @@ class DiscardWalk {
     const { records, context } = this;
     const record = records.entry(index);
     const hasChildren = record.kind === RULE || record.kind === AT_RULE_BLOCK;
-    const isLayer = isLayerRecord(record);
+    const inLayer = isLayer(record);
     // A block takes one name; an unnamed or invalid block gets an id of its
     // own.
-    const names = isLayer
+    const names = inLayer
       ? parseLayerNames(
           context.tokenLists.get(
             /** @type {TokenListId} */ (
@@ -256,14 +252,14 @@ class DiscardWalk {
     const name = hasChildren && names?.length === 1 ? names[0] : undefined;
     let layerId = parentId;
 
-    if (isLayer && hasChildren) {
+    if (inLayer && hasChildren) {
       layerId = name ? this.layerId(parentId, name) : this.addLayer();
     } else if (names) {
       // `@layer a, b.c;` fixes the order of each listed layer.
       for (const listed of names) this.declare(parentId, listed);
     }
 
-    if (hasChildren) this.walkBlock(index, isLayer, layerId);
+    if (hasChildren) this.walkBlock(index, inLayer, layerId);
 
     const childCount = hasChildren ? records.links.childCount(index) : 0;
     const isRedundantLayer =
@@ -271,7 +267,7 @@ class DiscardWalk {
 
     if (
       !separates &&
-      shouldDiscard(context, record, childCount, isLayer, isRedundantLayer)
+      shouldDiscard(context, record, childCount, isRedundantLayer)
     ) {
       removeUnchecked(records, index);
       context.messages.push({ index, type: 'removal', plugin: DISCARD_PLUGIN });
@@ -317,16 +313,9 @@ export function removeAndDiscardEmptiedRecords(records, context, index) {
   while (parent !== -1) {
     const record = records.entry(parent);
     if (record.kind !== RULE && record.kind !== AT_RULE_BLOCK) break;
-    const isLayer = isLayerRecord(record);
     const next = links.parentOf(parent);
     if (
-      !shouldDiscard(
-        context,
-        record,
-        links.childCount(parent),
-        isLayer,
-        false
-      ) ||
+      !shouldDiscard(context, record, links.childCount(parent), false) ||
       !remove(records, /** @type {ArenaIndex} */ (parent))
     ) {
       break;

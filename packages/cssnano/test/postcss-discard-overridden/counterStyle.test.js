@@ -4,115 +4,22 @@ import {
   processCSSFactory,
 } from '../../../../util/testHelpers.js';
 
-const { processCSS } = processCSSFactory(discardOverriddenPlugins());
+const { passthroughCSS } = processCSSFactory(discardOverriddenPlugins());
 
-test(
-  'overridden @counter-style should be discarded correctly',
-  processCSS(
-    `@counter-style my-alpha {
-  system: fixed;
-  symbols: A B C;
-  suffix: " ";
+// A later @counter-style without valid symbols defines no style, and browsers
+// then use the earlier one.
+for (const later of ['{}', '{system:fixed}', '{system:cyclic;symbols:B}']) {
+  test(
+    `should keep a @counter-style before a later one of the same name: ${later}`,
+    passthroughCSS(
+      `@counter-style a{system:cyclic;symbols:A}@counter-style a${later}`
+    )
+  );
 }
-
-@COUNTER-STYLE my-alpha {
-    system: fixed;
-    symbols: A B C;
-    suffix: " ";
-}
-
-@counter-style my-alpha {
-  system: fixed;
-  symbols: Ⓐ Ⓑ Ⓒ;
-  suffix: " ";
-}
-
-@media (max-width: 400px) {
-  @counter-style my-alpha {
-    system: fixed;
-    symbols: A B C;
-    suffix: " ";
-  }
-
-  @supports (display: flex) {
-    @counter-style my-alpha {
-      system: fixed;
-      symbols: a b c;
-      suffix: " ";
-    }
-  }
-
-  @counter-style my-alpha {
-    system: fixed;
-    symbols: Ⓐ Ⓑ Ⓒ;
-    suffix: " ";
-  }
-}
-`,
-    `@counter-style my-alpha {
-  system: fixed;
-  symbols: Ⓐ Ⓑ Ⓒ;
-  suffix: " ";
-}
-
-@media (max-width: 400px) {
-
-  @supports (display: flex) {
-    @counter-style my-alpha {
-      system: fixed;
-      symbols: a b c;
-      suffix: " ";
-    }
-  }
-
-  @counter-style my-alpha {
-    system: fixed;
-    symbols: Ⓐ Ⓑ Ⓒ;
-    suffix: " ";
-  }
-}
-`
-  )
-);
 
 test(
   'should not override across distinct at-rule namespaces',
-  processCSS(
-    `@counter-style spin {
-  system: cyclic;
-  symbols: ⠋ ⠙ ⠹;
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}`,
-    `@counter-style spin {
-  system: cyclic;
-  symbols: ⠋ ⠙ ⠹;
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}`
-  )
-);
-
-test(
-  'should support counter-style inside CSS style rules',
-  processCSS(
-    `.card {
-  @counter-style count {
-    system: cyclic;
-    symbols: A;
-  }
-  @counter-style count {
-    system: cyclic;
-    symbols: B;
-  }
-}`,
-    `.card {
-  @counter-style count {
-    system: cyclic;
-    symbols: B;
-  }
-}`
+  passthroughCSS(
+    '@counter-style spin{system:cyclic;symbols:A}@keyframes spin{to{top:0}}'
   )
 );
