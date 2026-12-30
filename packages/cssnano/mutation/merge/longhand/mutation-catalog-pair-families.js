@@ -11,9 +11,8 @@ export const test = new URL(
 export const mutations = [
   {
     name: 'drop an outline color equal to currentcolor',
-    find: '  components.push(color);',
-    replace:
-      "  if (asciiLowerCase(color) !== 'currentcolor') components.push(color);",
+    find: "const outlineInitials = ['medium', 'none', undefined];",
+    replace: "const outlineInitials = ['medium', 'none', 'currentcolor'];",
   },
   {
     name: 'accept hidden as an outline style',

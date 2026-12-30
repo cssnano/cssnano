@@ -7,7 +7,7 @@ import { componentTexts, declarationTokens } from '../componentRanges.js';
 import { mergeBlockingSupport, needsUnmetSupport } from '../isFallback.js';
 import minifyTrbl from '../minifyTrbl.js';
 import { minifyPair, parsePair } from '../pairs.js';
-import parseTrbl from '../parseTrbl.js';
+import { expandFourSides } from '../parseTrbl.js';
 import { boxProperties, shorthandSlot } from './boxGroups.js';
 import { isAll } from './importanceLanes.js';
 import { SlotLane, commitShorthand, flushableSlots } from './slotVector.js';
@@ -32,7 +32,7 @@ export function isExplodable(declaration) {
   );
 }
 
-const trblForms = { parse: parseTrbl, minify: minifyTrbl };
+const trblForms = { parse: expandFourSides, minify: minifyTrbl };
 const pairForms = { parse: parsePair, minify: minifyPair };
 
 /**

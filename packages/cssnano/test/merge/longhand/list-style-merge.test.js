@@ -12,10 +12,10 @@ const { passthroughCSS, processCSS } = processCSSFactory([
 
 describe('list-style longhand merging', () => {
   test(
-    'merges type, position and image into one value, with the position first',
+    'merges type, position and image into one value, in that order',
     processCSS(
       'a{list-style-type:square;list-style-position:inside;list-style-image:url(a.png)}',
-      'a{list-style:inside url(a.png) square}'
+      'a{list-style:square inside url(a.png)}'
     )
   );
 
@@ -44,17 +44,18 @@ describe('list-style longhand merging', () => {
   );
 
   test(
-    'keeps a none type with an inside position as written, because a lone none would set the image too',
-    passthroughCSS(
-      'a{list-style-type:none;list-style-position:inside;list-style-image:none}'
+    'merges a none type, an inside position and a none image, since a lone none sets both the type and the image',
+    processCSS(
+      'a{list-style-type:none;list-style-position:inside;list-style-image:none}',
+      'a{list-style:none inside}'
     )
   );
 
   test(
-    'keeps a none type with an image as written, placing none after the url so the browser reads it as the type',
+    'merges a none type with a url image, which leaves the none to be read as the type',
     processCSS(
       'a{list-style-type:none;list-style-position:outside;list-style-image:url(a.png)}',
-      'a{list-style:url(a.png) none}'
+      'a{list-style:none url(a.png)}'
     )
   );
 
@@ -140,7 +141,7 @@ describe('list-style longhand merging', () => {
     'merges the normal and the important longhands separately',
     processCSS(
       'a{list-style-type:square!important;list-style-position:inside!important;list-style-image:none!important;list-style-type:circle;list-style-position:outside;list-style-image:none}',
-      'a{list-style:inside square!important;list-style:circle}'
+      'a{list-style:square inside!important;list-style:circle}'
     )
   );
 

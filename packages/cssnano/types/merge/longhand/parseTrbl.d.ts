@@ -14,7 +14,4 @@ export declare function expandFourSides<T>(s: T[]): [T, T, T, T];
  * @return {number} how many leading sides a shorthand needs to say them all
  */
 export declare function fourSideCount(sides: unknown[]): number;
-export default _default;
-/** @param {string[]} v */
-declare function _default(v: string[]): [string, string, string, string];
 //# sourceMappingURL=parseTrbl.d.ts.map

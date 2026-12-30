@@ -41,12 +41,14 @@ export declare function family(shorthand: string, longhands: string[], rest: Omi
  */
 export declare function ruleComponent(is: (text: string, tokens: import('@csstools/css-tokenizer').CSSToken[] | undefined, start: number, end: number) => boolean): Parser;
 /**
- * The values that differ from their initial value, or `none` when all are
+ * The values that differ from their initial value, or `fallback` when all are
  * initial, since a shorthand needs one component.
  *
  * @param {readonly string[]} values
- * @param {readonly string[]} initials - lowercase, one per value
+ * @param {readonly (string | undefined)[]} initials - lowercase, one per value;
+ *   undefined keeps the value
+ * @param {string} [fallback]
  * @return {string}
  */
-export declare function nonInitialText(values: readonly string[], initials: readonly string[]): string;
+export declare function nonInitialText(values: readonly string[], initials: readonly (string | undefined)[], fallback?: string): string;
 //# sourceMappingURL=pairFamilyBuilders.d.ts.map

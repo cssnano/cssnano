@@ -28,6 +28,19 @@ export function spellComponent(component) {
 }
 
 /**
+ * The components as written, one space apart.
+ *
+ * @param {Component[]} components
+ * @return {Spelled}
+ */
+export function spellComponents(components) {
+  return joinSpelled(
+    components.map((component) => spellComponent(component)),
+    ' '
+  );
+}
+
+/**
  * A part's text as written, and its range from its first component to its
  * last, so the whitespace between them stays.
  *

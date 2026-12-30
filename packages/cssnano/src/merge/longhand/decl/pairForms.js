@@ -5,6 +5,10 @@ import { withoutVendorPrefix } from '../../../ir/vendorPrefix.js';
 import { isBorderStyle, isBorderWidth, isColor } from '../validateWsc.js';
 import { isLengthValue, parseDimension } from '../lengthGrammar.js';
 import { allPhysicalBorderProperties } from './borderData.js';
+import {
+  overflowKeywords,
+  overscrollKeywords,
+} from '../shorthandValueGrammar.js';
 import { gridPlacementFamilies } from './gridPlacementForms.js';
 import { listStyleFamily } from './listStyleForms.js';
 import { textDecorationFamily, textEmphasisFamily } from './textForms.js';
@@ -15,7 +19,7 @@ import {
   ruleComponent,
   singleComponent,
 } from './pairFamilyBuilders.js';
-import { componentPairText, componentsText } from '../writeComponents.js';
+import { componentPairText } from '../writeComponents.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -79,11 +83,8 @@ function emitAxes([first, second]) {
  * @param {string[]} values
  * @return {string}
  */
-function emitFlexFlow([direction, wrap]) {
-  const components = [];
-  if (asciiLowerCase(direction) !== 'row') components.push(direction);
-  if (asciiLowerCase(wrap) !== 'nowrap') components.push(wrap);
-  return components.length ? componentsText(components) : direction;
+function emitFlexFlow(values) {
+  return nonInitialText(values, flexFlowInitials, values[0]);
 }
 
 /**
@@ -98,19 +99,13 @@ function emitRule(values) {
 }
 
 /**
- * Like `emitRule`, but the color stays: the initial `outline-color` is
- * `invert`, `currentcolor` or `auto` by specification and engine, so
- * omitting it could change the outline.
+ * Like `emitRule`, but with the initials that keep the color.
  *
  * @param {string[]} values
  * @return {string}
  */
-function emitOutline([width, style, color]) {
-  const components = [];
-  if (asciiLowerCase(width) !== 'medium') components.push(width);
-  if (asciiLowerCase(style) !== 'none') components.push(style);
-  components.push(color);
-  return componentsText(components);
+function emitOutline(values) {
+  return nonInitialText(values, outlineInitials);
 }
 
 /**
@@ -124,7 +119,13 @@ function emitEqualOnly([first, second]) {
   return asciiLowerCase(first) === asciiLowerCase(second) ? first : null;
 }
 
+const flexFlowInitials = ['row', 'nowrap'];
+
 const ruleInitials = ['medium', 'none', 'currentcolor'];
+
+// The color stays: the initial `outline-color` is `invert`, `currentcolor` or
+// `auto` by specification and engine, so omitting it could change the outline.
+const outlineInitials = ['medium', 'none', undefined];
 
 // outline-style takes `auto` and no `hidden`.
 const outlineStyle = ruleComponent(
@@ -144,10 +145,8 @@ function outlineFeatures([, style]) {
   return asciiLowerCase(style) === 'auto' ? ['keyword:outline-style-auto'] : [];
 }
 
-const overscrollKeywords = keywordParser(new Set(['auto', 'contain', 'none']));
-const overflowKeywords = keywordParser(
-  new Set(['visible', 'hidden', 'clip', 'scroll', 'auto'])
-);
+const overscrollAxis = keywordParser(overscrollKeywords);
+const overflowAxis = keywordParser(overflowKeywords);
 const flexDirection = keywordParser(
   new Set(['row', 'row-reverse', 'column', 'column-reverse'])
 );
@@ -299,7 +298,7 @@ export const pairFamilies = [
     {
       // Logical longhands map onto the physical axes by writing mode.
       aliases: ['overscroll-behavior-block', 'overscroll-behavior-inline'],
-      parseValue: [overscrollKeywords, overscrollKeywords],
+      parseValue: [overscrollAxis, overscrollAxis],
       emit: emitAxes,
     }
   ),
@@ -324,7 +323,7 @@ export const pairFamilies = [
   ...logicalBorderSides,
   family('overflow', ['overflow-x', 'overflow-y'], {
     aliases: ['overflow-block', 'overflow-inline'],
-    parseValue: [overflowKeywords, overflowKeywords],
+    parseValue: [overflowAxis, overflowAxis],
     emit: emitEqualOnly,
     supportKey: null,
   }),

@@ -26,6 +26,3 @@ export function fourSideCount(sides) {
   if (sides[2] !== sides[0]) return 3;
   return sides[0] === sides[1] ? 1 : 2;
 }
-
-/** @param {string[]} v */
-export default (v) => expandFourSides(v);

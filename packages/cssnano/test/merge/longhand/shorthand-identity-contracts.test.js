@@ -104,6 +104,10 @@ describe('shorthand identity fail-closed contracts', () => {
     passthroughCSS('a{gap:1px,1px}')
   );
   test('rejects stylehacks', passthroughCSS('a{gap:1px\\9 1px\\9}'));
+  test(
+    'keeps an escaped identifier containing a space apart from the two keywords it spells',
+    passthroughCSS('a{place-items:first\\20 baseline first baseline}')
+  );
   test('rejects malformed ratios', passthroughCSS('a{aspect-ratio:2/}'));
   test(
     'rejects transitions without an explicit property',
