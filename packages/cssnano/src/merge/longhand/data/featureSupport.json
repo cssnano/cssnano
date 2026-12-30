@@ -128,6 +128,48 @@
     "safari": "15.4",
     "samsung": "25.0"
   },
+  "keyword:accentcolor": {
+    "and_ff": "103",
+    "chrome": "149",
+    "edge": "149",
+    "firefox": "103",
+    "ios_saf": "16.5",
+    "opera": "133",
+    "safari": "16.5"
+  },
+  "keyword:accentcolortext": {
+    "and_ff": "103",
+    "chrome": "149",
+    "edge": "149",
+    "firefox": "103",
+    "ios_saf": "16.5",
+    "opera": "133",
+    "safari": "16.5"
+  },
+  "keyword:buttonborder": {
+    "and_chr": "101",
+    "and_ff": "109",
+    "android": "101",
+    "chrome": "101",
+    "edge": "101",
+    "firefox": "109",
+    "op_mob": "70",
+    "opera": "87",
+    "samsung": "19.0"
+  },
+  "keyword:counter-style-name": {
+    "and_chr": "91",
+    "and_ff": "33",
+    "android": "91",
+    "chrome": "91",
+    "edge": "91",
+    "firefox": "33",
+    "ios_saf": "17",
+    "op_mob": "64",
+    "opera": "77",
+    "safari": "17",
+    "samsung": "16.0"
+  },
   "keyword:e": {
     "and_chr": "110",
     "and_ff": "108",
@@ -140,6 +182,58 @@
     "opera": "96",
     "safari": "15.4",
     "samsung": "21.0"
+  },
+  "keyword:flex-content": {
+    "and_chr": "94",
+    "and_ff": "61",
+    "android": "94",
+    "chrome": "94",
+    "edge": "94",
+    "firefox": "61",
+    "ios_saf": "15.4",
+    "op_mob": "66",
+    "opera": "80",
+    "safari": "15.4",
+    "samsung": "17.0"
+  },
+  "keyword:flex-fit-content": {
+    "and_chr": "94",
+    "and_ff": "94",
+    "android": "94",
+    "chrome": "94",
+    "edge": "94",
+    "firefox": "94",
+    "ios_saf": "16",
+    "op_mob": "66",
+    "opera": "80",
+    "safari": "16",
+    "samsung": "17.0"
+  },
+  "keyword:flex-max-content": {
+    "and_chr": "94",
+    "and_ff": "66",
+    "android": "94",
+    "chrome": "94",
+    "edge": "94",
+    "firefox": "66",
+    "ios_saf": "16",
+    "op_mob": "66",
+    "opera": "80",
+    "safari": "16",
+    "samsung": "17.0"
+  },
+  "keyword:flex-min-content": {
+    "and_chr": "94",
+    "and_ff": "66",
+    "android": "94",
+    "chrome": "94",
+    "edge": "94",
+    "firefox": "66",
+    "ios_saf": "16",
+    "op_mob": "66",
+    "opera": "80",
+    "safari": "16",
+    "samsung": "17.0"
   },
   "keyword:infinity": {
     "and_chr": "99",
@@ -166,6 +260,41 @@
     "opera": "15",
     "safari": "3.2",
     "samsung": "1.0"
+  },
+  "keyword:list-style-type-string": {
+    "and_chr": "79",
+    "and_ff": "39",
+    "android": "79",
+    "chrome": "79",
+    "edge": "79",
+    "firefox": "39",
+    "ios_saf": "14.5",
+    "op_mob": "57",
+    "opera": "66",
+    "safari": "14.1",
+    "samsung": "12.0"
+  },
+  "keyword:mark": {
+    "and_chr": "102",
+    "and_ff": "109",
+    "android": "102",
+    "chrome": "102",
+    "edge": "102",
+    "firefox": "109",
+    "op_mob": "70",
+    "opera": "88",
+    "samsung": "19.0"
+  },
+  "keyword:marktext": {
+    "and_chr": "102",
+    "and_ff": "109",
+    "android": "102",
+    "chrome": "102",
+    "edge": "102",
+    "firefox": "109",
+    "op_mob": "70",
+    "opera": "88",
+    "samsung": "19.0"
   },
   "keyword:nan": {
     "and_chr": "99",

@@ -1,6 +1,6 @@
 import cssnanoUtils from '#utils';
 import minifyTrbl from '../minifyTrbl.js';
-import { mergeBlockingSupport, needsUnmetSupport } from '../isFallback.js';
+import { hasConsistentSupport, needsUnmetSupport } from '../isFallback.js';
 import {
   allBorderShorthands,
   cellProperties,
@@ -145,24 +145,6 @@ function isSynthesizableSide(list, cellHistory, fallbacks, s) {
   }
   return true;
 }
-/**
- * @param {Set<number>} decls
- * @param {BlockDeclarations} list
- * @param {ReadonlySet<string>} features the features every target supports
- * @return {boolean}
- */
-function hasConsistentSupport(decls, list, features) {
-  let s0;
-  for (const d of decls) {
-    const support = mergeBlockingSupport(list.at(d), features);
-    s0 ??= support;
-    if (support !== s0 && s0.symmetricDifference(support).size !== 0) {
-      return false;
-    }
-  }
-  return true;
-}
-
 /**
  * @param {Set<number>[]} cellHistory
  * @param {Set<number>} touched

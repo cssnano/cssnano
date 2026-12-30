@@ -118,6 +118,23 @@ function emitFlex([grow = '1', shrink = '1', basis]) {
   return Number(grow) === 1 ? length : componentPairText(grow, length);
 }
 
+/**
+ * An older browser drops only `flex-basis` for a keyword such as `content`,
+ * but would drop the whole shorthand, so every target must parse it there. An
+ * escaped keyword names no known feature, so it does not merge.
+ *
+ * @param {string[]} values
+ * @return {string[]}
+ */
+function flexFeatures([, , basis]) {
+  const name = asciiLowerCase(basis);
+  return name === 'auto' ||
+    isCssWideKeyword(basis) ||
+    parseDimension(name) !== undefined
+    ? []
+    : [`keyword:flex-${name}`];
+}
+
 /** @type {PairFamily} */
 export const flexFamily = family(
   'flex',
@@ -129,6 +146,7 @@ export const flexFamily = family(
     initials: ['0', '1', 'auto'],
     read: readFlex,
     emit: emitFlex,
+    requires: flexFeatures,
     supportKey: null,
   }
 );

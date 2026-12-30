@@ -87,6 +87,42 @@ function emitListStyle(values) {
   return nonInitialText(values, listStyleInitials, 'disc');
 }
 
+/** The types of CSS 2.1, which every browser parses. */
+const longstandingTypes = new Set([
+  'none',
+  'disc',
+  'circle',
+  'square',
+  'decimal',
+  'decimal-leading-zero',
+  'lower-roman',
+  'upper-roman',
+  'lower-greek',
+  'lower-latin',
+  'upper-latin',
+  'lower-alpha',
+  'upper-alpha',
+  'armenian',
+  'georgian',
+]);
+
+/**
+ * An engine that does not know the type drops the whole shorthand that carries
+ * it, so the merge needs every target to parse it. An engine with
+ * `@counter-style` takes any name, since a rule may define it.
+ *
+ * @param {string[]} values
+ * @return {string[]}
+ */
+function listStyleFeatures([type]) {
+  if (type.startsWith('"') || type.startsWith("'")) {
+    return ['keyword:list-style-type-string'];
+  }
+  return longstandingTypes.has(asciiLowerCase(type)) || isCssWideKeyword(type)
+    ? []
+    : ['keyword:counter-style-name'];
+}
+
 /** @type {PairFamily} */
 export const listStyleFamily = unorderedFamily(
   'list-style',
@@ -95,5 +131,6 @@ export const listStyleFamily = unorderedFamily(
     parseValue: [listStyleType, listStylePosition, listStyleImage],
     initials: listStyleInitials,
     emit: emitListStyle,
+    requires: listStyleFeatures,
   }
 );

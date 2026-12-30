@@ -1,4 +1,4 @@
-import type { DeclarationItem } from './blockDeclarations.js';
+import type { BlockDeclarations, DeclarationItem } from './blockDeclarations.js';
 /**
  * @param {DeclarationItem} declaration
  * @return {Set<string>} every feature a browser had to support for the
@@ -20,6 +20,14 @@ declare function needsUnmetSupport(declaration: DeclarationItem, features: Reado
  * merge
  */
 declare function mergeBlockingSupport(declaration: DeclarationItem, features: ReadonlySet<string>): Set<string>;
+/**
+ * @param {Iterable<number>} decls positions in `list`
+ * @param {BlockDeclarations} list
+ * @param {ReadonlySet<string>} features the features every target supports
+ * @return {boolean} whether the same support stops every declaration from
+ * merging, so that each target applies all of them or none
+ */
+declare function hasConsistentSupport(decls: Iterable<number>, list: BlockDeclarations, features: ReadonlySet<string>): boolean;
 /**
  * A later declaration requiring new support is assumed to enhance an earlier
  * one. Dropping the earlier changes rendering.
@@ -47,5 +55,5 @@ declare function isFallback(earlier: DeclarationItem, later: DeclarationItem, fe
  * @return {boolean}
  */
 declare function strandsFallback(earlier: DeclarationItem, later: DeclarationItem, features: ReadonlySet<string>): boolean;
-export { requiredSupport, mergeBlockingSupport, needsUnmetSupport, needsNewSupport, isFallback, strandsFallback, };
+export { requiredSupport, mergeBlockingSupport, hasConsistentSupport, needsUnmetSupport, needsNewSupport, isFallback, strandsFallback, };
 //# sourceMappingURL=isFallback.d.ts.map

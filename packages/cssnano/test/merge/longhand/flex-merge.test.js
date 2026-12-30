@@ -95,6 +95,49 @@ describe('flex longhand merging', () => {
     );
   }
 
+  // A browser without the keyword would drop the factors with the basis.
+  for (const [basis, supported, unsupported] of [
+    ['content', 'chrome 94, safari 15.4', 'chrome 93'],
+    ['min-content', 'chrome 94, safari 16', 'safari 15.4'],
+    ['max-content', 'chrome 94, safari 16', 'safari 15.4'],
+    ['fit-content', 'chrome 94, firefox 94', 'firefox 93'],
+    ['MAX-CONTENT', 'chrome 94, safari 16', 'safari 15.4'],
+  ]) {
+    test(
+      `merges a basis of ${basis} when every target parses it in flex`,
+      processCSSFactory([plugin(withTargets(supported))]).processCSS(
+        longhands('2', '1', basis),
+        `a{flex:2 ${basis}}`
+      )
+    );
+
+    test(
+      `keeps a basis of ${basis} apart for ${unsupported}, which would drop the whole shorthand`,
+      processCSSFactory([plugin(withTargets(unsupported))]).passthroughCSS(
+        longhands('2', '1', basis)
+      )
+    );
+  }
+
+  test(
+    'merges a basis of auto for targets without the newer keywords',
+    processCSSFactory([
+      plugin(withTargets('chrome 60, safari 12, ie 11')),
+    ]).processCSS(longhands('1', '1', 'auto'), 'a{flex:auto}')
+  );
+
+  test(
+    'merges equal CSS-wide keywords for targets without the newer keywords',
+    processCSSFactory([
+      plugin(withTargets('chrome 60, safari 12, ie 11')),
+    ]).processCSS(longhands('inherit', 'inherit', 'inherit'), 'a{flex:inherit}')
+  );
+
+  test(
+    'keeps an escaped basis keyword, whose support is not looked up',
+    passthroughCSS(longhands('2', '1', 'c\\6fntent'))
+  );
+
   // IE's names share the cascade with the standard ones.
   test(
     'keeps longhands beside -ms-flex-positive',

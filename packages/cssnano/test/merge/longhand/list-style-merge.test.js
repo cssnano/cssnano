@@ -75,6 +75,72 @@ describe('list-style longhand merging', () => {
     )
   );
 
+  for (const type of ['"-"', "'-'"]) {
+    test(
+      `keeps the string type ${type} apart for Safari 14, which would drop the whole shorthand`,
+      processCSSFactory([plugin(withTargets('safari 14'))]).passthroughCSS(
+        `a{list-style-type:${type};list-style-position:inside;list-style-image:none}`
+      )
+    );
+  }
+
+  for (const name of ['disclosure-open', 'my-counter']) {
+    test(
+      `merges the type ${name} when every target takes any counter-style name`,
+      processCSSFactory([
+        plugin(withTargets('chrome 91, firefox 33, safari 17')),
+      ]).processCSS(
+        `a{list-style-type:${name};list-style-position:inside;list-style-image:none}`,
+        `a{list-style:${name} inside}`
+      )
+    );
+
+    test(
+      `keeps the type ${name} apart for Safari 14, which would drop the whole shorthand`,
+      processCSSFactory([plugin(withTargets('safari 14'))]).passthroughCSS(
+        `a{list-style-type:${name};list-style-position:inside;list-style-image:none}`
+      )
+    );
+  }
+
+  for (const name of [
+    'none',
+    'circle',
+    'square',
+    'decimal',
+    'decimal-leading-zero',
+    'lower-roman',
+    'upper-roman',
+    'lower-greek',
+    'lower-latin',
+    'upper-latin',
+    'lower-alpha',
+    'upper-alpha',
+    'armenian',
+    'georgian',
+    'SQUARE',
+  ]) {
+    test(
+      `merges the CSS 2.1 type ${name} for targets without @counter-style`,
+      processCSSFactory([
+        plugin(withTargets('chrome 60, safari 12, ie 11')),
+      ]).processCSS(
+        `a{list-style-type:${name};list-style-position:inside;list-style-image:none}`,
+        `a{list-style:${name} inside}`
+      )
+    );
+  }
+
+  test(
+    'merges equal CSS-wide keywords for targets without @counter-style',
+    processCSSFactory([
+      plugin(withTargets('chrome 60, safari 12, ie 11')),
+    ]).processCSS(
+      'a{list-style-type:inherit;list-style-position:inherit;list-style-image:inherit}',
+      'a{list-style:inherit}'
+    )
+  );
+
   test(
     'keeps a type named inside as written, because the shorthand would read it as a position',
     passthroughCSS(

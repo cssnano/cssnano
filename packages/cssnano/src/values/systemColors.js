@@ -44,3 +44,36 @@ export const systemColors = new Set([
   'windowframe',
   'windowtext',
 ]);
+
+/* The system colors of CSS 2, which every browser parses. A color left out
+ * here counts as newer syntax. */
+export const css2SystemColors = new Set([
+  'activeborder',
+  'activecaption',
+  'appworkspace',
+  'background',
+  'buttonface',
+  'buttonhighlight',
+  'buttonshadow',
+  'buttontext',
+  'captiontext',
+  'graytext',
+  'highlight',
+  'highlighttext',
+  'inactiveborder',
+  'inactivecaption',
+  'inactivecaptiontext',
+  'infobackground',
+  'infotext',
+  'menu',
+  'menutext',
+  'scrollbar',
+  'threeddarkshadow',
+  'threedface',
+  'threedhighlight',
+  'threedlightshadow',
+  'threedshadow',
+  'window',
+  'windowframe',
+  'windowtext',
+]);

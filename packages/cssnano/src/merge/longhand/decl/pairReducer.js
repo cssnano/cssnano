@@ -5,7 +5,7 @@ import {
   isInitialKeyword,
   sharesShorthandKeyword,
 } from '../isCssWideKeyword.js';
-import { mergeBlockingSupport } from '../isFallback.js';
+import { hasConsistentSupport } from '../isFallback.js';
 import { commitShorthand } from './slotVector.js';
 import { hasNonAll } from './importanceLanes.js';
 
@@ -39,10 +39,7 @@ function mergeSegment(list, family, segment, important, parsed, features) {
   let values = /** @type {string[]} */ (slots);
 
   // A newer-syntax component is dropped, with the others, where unsupported.
-  const [first, ...rest] = segment.map((position) =>
-    mergeBlockingSupport(list.at(position), features)
-  );
-  if (rest.some((support) => support.symmetricDifference(first).size)) return;
+  if (!hasConsistentSupport(segment, list, features)) return;
 
   if (!sharesShorthandKeyword(values)) {
     // Where a target lacks `initial`, the support check above has returned.

@@ -93,6 +93,33 @@ export const mutations = [
       '../../../src/merge/longhand/decl/flexForms.js',
       import.meta.url
     ).href,
+    name: 'merge a newer basis keyword without checking the targets',
+    find: '    requires: flexFeatures,\n',
+    replace: '',
+  },
+  {
+    target: new URL(
+      '../../../src/merge/longhand/decl/listStyleForms.js',
+      import.meta.url
+    ).href,
+    name: 'merge a string list-style-type without checking the targets',
+    find: "return ['keyword:list-style-type-string'];",
+    replace: 'return [];',
+  },
+  {
+    target: new URL(
+      '../../../src/merge/longhand/decl/listStyleForms.js',
+      import.meta.url
+    ).href,
+    name: 'merge a counter-style name without checking the targets',
+    find: ": ['keyword:counter-style-name'];",
+    replace: ': [];',
+  },
+  {
+    target: new URL(
+      '../../../src/merge/longhand/decl/flexForms.js',
+      import.meta.url
+    ).href,
     name: 'accept a negative basis',
     find: 'isLengthValue(dimension.number, dimension.unit, true, true)',
     replace: 'isLengthValue(dimension.number, dimension.unit, false, true)',
