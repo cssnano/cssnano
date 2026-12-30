@@ -73,6 +73,10 @@ function isInvalidAnimationName(node, value, hasIdentOrStringName) {
   if (isUrl(node)) {
     return true;
   }
+  // A second easing function: ahead of a keyword, it would make that the name.
+  if (isFunction(node) && isTimingFunction(value, node)) {
+    return true;
+  }
   if ((isIdent(node) || isString(node)) && hasIdentOrStringName) {
     return true;
   }

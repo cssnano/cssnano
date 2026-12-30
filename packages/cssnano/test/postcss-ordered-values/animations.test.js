@@ -331,6 +331,11 @@ describe('Keyframes name that is also a longhand keyword', () => {
   );
 
   test(
+    'keeps the invalid `linear steps(2)`, where moving steps(2) first would make linear the name',
+    passthroughCSS('a{animation:linear steps(2)}')
+  );
+
+  test(
     'still orders a second `none`, which equals the fill mode it competes with',
     processCSS('a{animation:none 1s none}', 'a{animation:none 1s none}')
   );
