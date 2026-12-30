@@ -120,9 +120,30 @@ export const featureBcdPaths = new Map([
         `css.types.${name}`,
       ])
   ),
+  // The newer system colors that BCD records; the others never count as
+  // supported.
+  ...['accentcolor', 'accentcolortext', 'buttonborder', 'mark', 'marktext'].map(
+    (name) =>
+      /** @type {[string, string]} */ ([
+        `keyword:${name}`,
+        `css.types.color.system-color.${name}`,
+      ])
+  ),
   // A pair family reads this one: an engine without `outline-style: auto`
   // drops the whole outline shorthand that carries it.
   ['keyword:outline-style-auto', 'css.properties.outline-style.auto'],
+  // Likewise for a string type in the list-style shorthand.
+  ['keyword:list-style-type-string', 'css.properties.list-style-type.string'],
+  // An engine with `@counter-style` takes any name as a list-style type.
+  ['keyword:counter-style-name', 'css.at-rules.counter-style'],
+  // Likewise for the newer basis keywords in the flex shorthand.
+  ...['content', 'min-content', 'max-content', 'fit-content'].map(
+    (name) =>
+      /** @type {[string, string]} */ ([
+        `keyword:flex-${name}`,
+        `css.properties.flex-basis.${name}`,
+      ])
+  ),
   // A pair family reads these two: an engine without the component drops the
   // whole text-decoration shorthand that carries it.
   [
@@ -319,11 +340,21 @@ export function buildFeatureSupport(bcd) {
   return features;
 }
 
+/* System colors that Safari does not support yet. */
+const lackedBySafari = new Set([
+  'keyword:buttonborder',
+  'keyword:mark',
+  'keyword:marktext',
+]);
+
 /** @param {Map<string, Map<string, string>>} data @return {void} */
 export function validateFeatureSupport(data) {
   for (const [feature, minimums] of data) {
     for (const engine of ['chrome', 'firefox', 'safari']) {
-      if (!minimums.has(engine)) {
+      if (
+        !minimums.has(engine) &&
+        !(engine === 'safari' && lackedBySafari.has(feature))
+      ) {
         throw new Error(`BCD lists no ${feature} support for ${engine}`);
       }
     }

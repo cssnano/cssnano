@@ -7,6 +7,7 @@ import { withoutVendorPrefix } from '../ir/vendorPrefix.js';
 import cssnanoUtils from '#utils';
 import { colorFunctions } from '../ir/spec.js';
 import { cssWideKeywords } from '../values/cssWideKeywords.js';
+import { css2SystemColors, systemColors } from '../values/systemColors.js';
 import {
   substitutionFunctions,
   trustedSupportFunctions,
@@ -135,8 +136,17 @@ const mathConstants = new Map([
   ['nan', 'keyword:nan'],
 ]);
 
-/** CSS-wide keywords that older browsers reject. */
-const newerKeywords = cssWideKeywords.difference(new Set(['inherit']));
+const newerSystemColors = systemColors.difference(css2SystemColors);
+
+/** CSS-wide keywords and system colors that older browsers reject. */
+const newerKeywords = cssWideKeywords
+  .difference(new Set(['inherit']))
+  .union(newerSystemColors);
+
+/* By the code of their first letter, to rule out most words at once. */
+const newerColorsByInitial = Map.groupBy(newerSystemColors, (name) =>
+  name.charCodeAt(0)
+);
 
 /**
  * Every feature but a ubiquitous function such as `rgba()`,
@@ -201,9 +211,27 @@ function mayBeNewerKeyword(value) {
 }
 
 /**
+ * A color may be any component of a value, so each word is checked.
+ *
+ * @param {string} value
+ * @param {number} index
+ * @return {boolean} whether a newer system color may begin there
+ */
+function mayBeNewerColor(value, index) {
+  const code = value.charCodeAt(index);
+  const names =
+    newerColorsByInitial.get(code) ?? newerColorsByInitial.get(code + 32);
+  if (names === undefined) return false;
+  if (index > 0 && mayStartUnit(value.charCodeAt(index - 1))) return false;
+  for (const name of names) {
+    if (startsWithWord(value, index, name)) return true;
+  }
+  return false;
+}
+
+/**
  * A cheap test that spares most values from tokenization: newer syntax needs
- * a function, a hash, a unit after a digit, an escape, or a newer CSS-wide
- * keyword.
+ * a function, a hash, a unit after a digit, an escape, or a newer keyword.
  *
  * @param {string} value
  * @return {boolean}
@@ -220,6 +248,7 @@ function mayNeedSupport(value) {
     ) {
       return true;
     }
+    if (mayBeNewerColor(value, index)) return true;
   }
   return false;
 }

@@ -79,6 +79,18 @@ export const mutations = [
     replace: '',
   },
   {
+    name: 'need no support for newer system colors',
+    target: syntaxFeatures,
+    find: '.union(newerSystemColors)',
+    replace: '',
+  },
+  {
+    name: 'skip tokenizing a value with a system color after its start',
+    target: syntaxFeatures,
+    find: 'if (mayBeNewerColor(value, index)) return true;',
+    replace: '',
+  },
+  {
     name: 'drop the math nesting limit',
     target: mathType,
     find: 'if (this.#depth === MAX_NESTING_DEPTH) return undefined;',

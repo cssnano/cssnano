@@ -3,7 +3,7 @@ import {
   supportDependenciesOf,
 } from '../../run/syntaxFeatures.js';
 
-/** @import {DeclarationItem} from './blockDeclarations.js' */
+/** @import {BlockDeclarations, DeclarationItem} from './blockDeclarations.js' */
 
 const EMPTY_SET = new Set();
 
@@ -66,6 +66,25 @@ function mergeBlockingSupport(declaration, features) {
 }
 
 /**
+ * @param {Iterable<number>} decls positions in `list`
+ * @param {BlockDeclarations} list
+ * @param {ReadonlySet<string>} features the features every target supports
+ * @return {boolean} whether the same support stops every declaration from
+ * merging, so that each target applies all of them or none
+ */
+function hasConsistentSupport(decls, list, features) {
+  let s0;
+  for (const d of decls) {
+    const support = mergeBlockingSupport(list.at(d), features);
+    s0 ??= support;
+    if (support !== s0 && s0.symmetricDifference(support).size !== 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * A later declaration requiring new support is assumed to enhance an earlier
  * one. Dropping the earlier changes rendering.
  *
@@ -118,6 +137,7 @@ function strandsFallback(earlier, later, features) {
 export {
   requiredSupport,
   mergeBlockingSupport,
+  hasConsistentSupport,
   needsUnmetSupport,
   needsNewSupport,
   isFallback,
