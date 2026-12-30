@@ -288,7 +288,7 @@ function reduceTransition(value, list) {
   const parsed = splitValue(value, ',', list);
   if (!parsed) return null;
   const reduced = parsed.map((part) => reduceTransitionPart(list, part));
-  if (reduced.some((part) => part === null)) return null;
+  if (reduced.includes(null)) return null;
   if (reduced.every((part) => part === false)) return null;
   return joinSpelled(
     reduced.map((part, index) => part || spellPart(list, parsed[index])),

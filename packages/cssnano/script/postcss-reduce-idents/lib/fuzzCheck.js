@@ -50,7 +50,7 @@ export function check(testCase) {
   const before = walkPositions(value);
   const after = walkPositions(output);
 
-  const renamed = before.positions.some((position) => position === 'argument');
+  const renamed = before.positions.includes('argument');
   if (!renamed && output !== value) {
     return {
       type: 'spurious-edit',
@@ -108,7 +108,7 @@ export function check(testCase) {
 
   // Expect a second pass to find nothing new: renaming preserves token kinds
   // and argument positions.
-  if (after.positions.some((position) => position === 'argument')) {
+  if (after.positions.includes('argument')) {
     const secondPass = rewrite(
       output,
       (token, position) =>
