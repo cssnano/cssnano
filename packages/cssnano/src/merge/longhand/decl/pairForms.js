@@ -4,13 +4,14 @@ import { decodedPropertyName } from './importanceLanes.js';
 import { withoutVendorPrefix } from '../../../ir/vendorPrefix.js';
 import { isBorderStyle, isBorderWidth, isColor } from '../validateWsc.js';
 import { isLengthValue, parseDimension } from '../lengthGrammar.js';
-import { allPhysicalBorderProperties } from './borderData.js';
+import { allPhysicalBorderProperties, lineInitials } from './borderData.js';
 import {
   overflowKeywords,
   overscrollKeywords,
 } from '../shorthandValueGrammar.js';
 import { gridPlacementFamilies } from './gridPlacementForms.js';
 import { listStyleFamily } from './listStyleForms.js';
+import { flexFamily } from './flexForms.js';
 import { textDecorationFamily, textEmphasisFamily } from './textForms.js';
 import {
   family,
@@ -18,6 +19,7 @@ import {
   nonInitialText,
   ruleComponent,
   singleComponent,
+  unorderedFamily,
 } from './pairFamilyBuilders.js';
 import { componentPairText } from '../writeComponents.js';
 
@@ -30,11 +32,19 @@ const { asciiLowerCase } = cssnanoUtils;
  */
 
 /**
+ * `initials` holds the initial value of each longhand, undefined where it
+ * differs by engine. `read` splits a written shorthand into one value per
+ * longhand, for the families that are shortened as written.
+ *
  * @typedef {{
  *   shorthand: string,
  *   longhands: string[],
  *   aliases: ReadonlySet<string>,
  *   parseValue: Parser[],
+ *   initials: (string | undefined)[],
+ *   read?: (
+ *     decl: import('../blockDeclarations.js').DeclarationItem,
+ *   ) => (string | undefined)[] | null,
  *   emit: (values: string[]) => string | null,
  *   requires?: (values: string[]) => readonly string[],
  *   supportKey: string | null,
@@ -95,7 +105,7 @@ function emitFlexFlow(values) {
  * @return {string}
  */
 function emitRule(values) {
-  return nonInitialText(values, ruleInitials);
+  return nonInitialText(values, lineInitials);
 }
 
 /**
@@ -121,8 +131,6 @@ function emitEqualOnly([first, second]) {
 
 const flexFlowInitials = ['row', 'nowrap'];
 
-const ruleInitials = ['medium', 'none', 'currentcolor'];
-
 // The color stays: the initial `outline-color` is `invert`, `currentcolor` or
 // `auto` by specification and engine, so omitting it could change the outline.
 const outlineInitials = ['medium', 'none', undefined];
@@ -145,6 +153,11 @@ function outlineFeatures([, style]) {
   return asciiLowerCase(style) === 'auto' ? ['keyword:outline-style-auto'] : [];
 }
 
+const lineParsers = [
+  ruleComponent(isBorderWidth),
+  ruleComponent(isBorderStyle),
+  ruleComponent(isColor),
+];
 const overscrollAxis = keywordParser(overscrollKeywords);
 const overflowAxis = keywordParser(overflowKeywords);
 const flexDirection = keywordParser(
@@ -193,16 +206,13 @@ function legacySpellings(sides) {
  * @return {PairFamily}
  */
 function ruleFamily(shorthand) {
-  return family(
+  return unorderedFamily(
     shorthand,
     ['width', 'style', 'color'].map((part) => `${shorthand}-${part}`),
     {
+      initials: lineInitials,
       aliases: ['rule', 'rule-width', 'rule-style', 'rule-color'],
-      parseValue: [
-        ruleComponent(isBorderWidth),
-        ruleComponent(isBorderStyle),
-        ruleComponent(isColor),
-      ],
+      parseValue: lineParsers,
       emit: emitRule,
       supportKey: null,
     }
@@ -213,21 +223,18 @@ function ruleFamily(shorthand) {
 const logicalBorderSides = Object.entries(legacySideNames).map(([side]) => {
   const shorthand = `border-${side}`;
   const axis = `border-${side.split('-')[0]}`;
-  return family(
+  return unorderedFamily(
     shorthand,
     ['width', 'style', 'color'].map((part) => `${shorthand}-${part}`),
     {
+      initials: lineInitials,
       aliases: [
         axis,
         ...componentNames.map((part) => `${axis}-${part}`),
         ...legacySpellings([side]),
         ...allPhysicalBorderProperties,
       ],
-      parseValue: [
-        ruleComponent(isBorderWidth),
-        ruleComponent(isBorderStyle),
-        ruleComponent(isColor),
-      ],
+      parseValue: lineParsers,
       emit: emitRule,
     }
   );
@@ -242,24 +249,20 @@ const logicalBorderSides = Object.entries(legacySideNames).map(([side]) => {
  */
 function axisFamily(axis) {
   const sides = [`${axis}-start`, `${axis}-end`];
-  const sideParsers = [
-    ruleComponent(isBorderWidth),
-    ruleComponent(isBorderStyle),
-    ruleComponent(isColor),
-  ];
   return family(
     `border-${axis}`,
     sides.flatMap((side) =>
       componentNames.map((part) => `border-${side}-${part}`)
     ),
     {
+      initials: [...lineInitials, ...lineInitials],
       aliases: [
         ...sides.map((side) => `border-${side}`),
         ...componentNames.map((part) => `border-${axis}-${part}`),
         ...legacySpellings(sides),
         ...allPhysicalBorderProperties,
       ],
-      parseValue: [...sideParsers, ...sideParsers],
+      parseValue: [...lineParsers, ...lineParsers],
       emit: emitSides,
     }
   );
@@ -286,10 +289,12 @@ export const pairFamilies = [
   listStyleFamily,
   textEmphasisFamily,
   textDecorationFamily,
+  flexFamily,
   // grid-gap and its siblings are aliases that share the cascade.
   family('gap', ['row-gap', 'column-gap'], {
     aliases: ['grid-gap', 'grid-row-gap', 'grid-column-gap'],
     parseValue: [parseGap, parseGap],
+    initials: ['normal', 'normal'],
     emit: emitAxes,
   }),
   family(
@@ -299,24 +304,31 @@ export const pairFamilies = [
       // Logical longhands map onto the physical axes by writing mode.
       aliases: ['overscroll-behavior-block', 'overscroll-behavior-inline'],
       parseValue: [overscrollAxis, overscrollAxis],
+      initials: ['auto', 'auto'],
       emit: emitAxes,
     }
   ),
-  family('flex-flow', ['flex-direction', 'flex-wrap'], {
+  unorderedFamily('flex-flow', ['flex-direction', 'flex-wrap'], {
     parseValue: [flexDirection, flexWrap],
+    initials: flexFlowInitials,
     emit: emitFlexFlow,
   }),
   ...['column-rule', 'row-rule'].map(ruleFamily),
-  family('outline', ['outline-width', 'outline-style', 'outline-color'], {
-    parseValue: [
-      ruleComponent(isBorderWidth),
-      outlineStyle,
-      ruleComponent(isColor),
-    ],
-    emit: emitOutline,
-    requires: outlineFeatures,
-    supportKey: null,
-  }),
+  unorderedFamily(
+    'outline',
+    ['outline-width', 'outline-style', 'outline-color'],
+    {
+      parseValue: [
+        ruleComponent(isBorderWidth),
+        outlineStyle,
+        ruleComponent(isColor),
+      ],
+      initials: outlineInitials,
+      emit: emitOutline,
+      requires: outlineFeatures,
+      supportKey: null,
+    }
+  ),
   // Before the sides, so that the axis family is first in the reducer's
   // insertion-ordered families and sees both sides before either is merged.
   ...['block', 'inline'].map(axisFamily),
@@ -324,6 +336,7 @@ export const pairFamilies = [
   family('overflow', ['overflow-x', 'overflow-y'], {
     aliases: ['overflow-block', 'overflow-inline'],
     parseValue: [overflowAxis, overflowAxis],
+    initials: ['visible', 'visible'],
     emit: emitEqualOnly,
     supportKey: null,
   }),

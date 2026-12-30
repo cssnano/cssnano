@@ -23,6 +23,7 @@ import {
 import { logicalBorderRow } from './pairFamilyBorderRow.js';
 import { gridPlacementRow } from './pairFamilyGridRow.js';
 import { listStyleRow } from './pairFamilyListRow.js';
+import { flexRow } from './pairFamilyFlexRow.js';
 import { textDecorationRow, textEmphasisRow } from './pairFamilyTextRows.js';
 
 /**
@@ -60,6 +61,7 @@ const pairRows = [
   listStyleRow(),
   textEmphasisRow(),
   textDecorationRow(),
+  flexRow(),
   // CSS Box Alignment 3. `grid-gap` and its legacy longhand names are aliases
   // of `gap`, `row-gap` and `column-gap` and share their cascade.
   {
@@ -108,7 +110,11 @@ const pairRows = [
         copyFirst
       ),
       'align-items': sameValue(['align-items'], alignItems),
-      'justify-items': sameValue(['justify-items'], justifyItems),
+      // `legacy`, the initial value, computes to `normal` when no ancestor
+      // sets a legacy alignment, which the generated grammar never does.
+      'justify-items': sameValue(['justify-items'], (token) =>
+        token.toLowerCase() === 'legacy' ? 'normal' : justifyItems(token)
+      ),
     },
   },
   // CSS Box Alignment 3. `auto` is valid on both axes and is the initial value.

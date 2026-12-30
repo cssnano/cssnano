@@ -8,6 +8,7 @@ import {
   keywordParser,
   nonInitialText,
   ruleComponent,
+  unorderedFamily,
 } from './pairFamilyBuilders.js';
 
 /** @import {PairFamily, Parser} from './pairForms.js'; */
@@ -63,11 +64,12 @@ function emitTextEmphasis(values) {
 }
 
 /** @type {PairFamily} */
-export const textEmphasisFamily = family(
+export const textEmphasisFamily = unorderedFamily(
   'text-emphasis',
   ['text-emphasis-style', 'text-emphasis-color'],
   {
     parseValue: [emphasisStyle, ruleComponent(isColor)],
+    initials: emphasisInitials,
     emit: emitTextEmphasis,
   }
 );
@@ -159,6 +161,7 @@ export const textDecorationFamily = family(
       ruleComponent(isColor),
       ruleComponent((text) => isThickness(text)),
     ],
+    initials: decorationInitials,
     emit: emitDecoration,
     requires: decorationFeatures,
   }

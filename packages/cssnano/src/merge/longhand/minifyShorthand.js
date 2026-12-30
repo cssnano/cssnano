@@ -1,9 +1,11 @@
 import cssnanoUtils from '#utils';
 import { hasHack } from '#stylehacks';
 import { normalizeValue } from './minifyShorthandValues.js';
+import { pairFamilies } from './decl/pairForms.js';
 import { RUN_END } from './blockDeclarations.js';
 
 /** @import {BlockDeclarations} from './blockDeclarations.js' */
+/** @import {PairFamily} from './decl/pairForms.js' */
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -27,6 +29,31 @@ export const foldableShorthands = new Set([
   '-webkit-transition',
 ]);
 
+const readableFamilies = new Map(
+  pairFamilies
+    .filter((family) => family.read)
+    .map((family) => [family.shorthand, family])
+);
+
+/**
+ * Writes a shorthand as the merge of its longhands would, when that is
+ * shorter. A value the family's reader does not fully understand stays.
+ *
+ * @param {BlockDeclarations} list
+ * @param {number} position
+ * @param {PairFamily} family
+ * @return {void}
+ */
+function shortenShorthand(list, position, family) {
+  const decl = list.at(position);
+  const values = family.read?.(decl);
+  if (!values) return;
+  const text = family.emit(/** @type {string[]} */ (values));
+  if (text !== null && text.length < decl.value.trim().length) {
+    list.rewrite(position, decl.prop, text);
+  }
+}
+
 /**
  * In-place peephole rewrite: folds identity components of a shorthand
  * declaration. Each declaration is folded on its own; the fold is cheap enough
@@ -42,12 +69,17 @@ export function foldShorthandDeclaration(
   position,
   property = asciiLowerCase(list.at(position).prop)
 ) {
+  const family = readableFamilies.get(property);
   const decl = list.at(position);
   if (
-    !foldableShorthands.has(property) ||
+    (!family && !foldableShorthands.has(property)) ||
     hasHack(decl.before, decl.prop, decl.value)
   )
     return;
+  if (family) {
+    shortenShorthand(list, position, family);
+    return;
+  }
   const folded = normalizeValue(property, decl.value, decl.tokens);
   if (!folded || folded.text === decl.value) return;
   list.rewrite(position, decl.prop, folded.text, folded.tokens);

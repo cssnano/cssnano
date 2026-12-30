@@ -52,6 +52,7 @@ const rows = [
     'overscroll-behavior-x:contain;overscroll-behavior-y:none',
   ],
   ['flex-flow', 'flex-direction:column;flex-wrap:wrap'],
+  ['flex', 'flex-grow:2;flex-shrink:3;flex-basis:10px'],
   ['column-rule', borderSides(['column-rule'], line)],
   ['row-rule', borderSides(['row-rule'], line)],
   ['outline', borderSides(['outline'], line)],

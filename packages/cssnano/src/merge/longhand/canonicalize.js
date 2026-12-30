@@ -67,10 +67,10 @@ function classifyDeclaration(list, child, prop, laneIndex, state, context) {
       state.borderRadiusLanes[laneIndex].push(child);
     } else if (allPhysicalBorderProperties.has(prop)) {
       state.borderDeclarations.push(child);
-    } else if (foldableShorthands.has(prop)) {
-      foldShorthandDeclaration(list, child, prop);
     } else {
-      state.hasForeignBorder = true;
+      // A logical side may be shortened, and still is foreign to the sides.
+      if (!foldableShorthands.has(prop)) state.hasForeignBorder = true;
+      foldShorthandDeclaration(list, child, prop);
     }
     return;
   }
@@ -78,6 +78,8 @@ function classifyDeclaration(list, child, prop, laneIndex, state, context) {
     if (allColumnProps.has(prop)) {
       state.columnDecls.push(child);
       state.columnLanes[laneIndex].push(child);
+    } else {
+      foldShorthandDeclaration(list, child, prop);
     }
     return;
   }

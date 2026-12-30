@@ -25,8 +25,8 @@ export const mutations = [
   },
   {
     name: 'reduce segments containing style hacks',
-    find: '    if (hasHack(d.before, d.prop, d.value) || !canExplode(d)) {',
-    replace: '    if (!canExplode(d)) {',
+    find: '      hasHack(d.before, d.prop, d.value) ||\n      !(canExplode(d) || isInitialKeyword(d.value))',
+    replace: '      !(canExplode(d) || isInitialKeyword(d.value))',
   },
   {
     name: 'drop declarations a later one needs as a fallback',

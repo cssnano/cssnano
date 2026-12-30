@@ -1,19 +1,14 @@
-import cssnanoUtils from '#utils';
 import parseWidthStyleColor from './parseWsc.js';
 import minifyTopBottomRightLeft from './minifyTrbl.js';
 import { splitComponents } from './componentRanges.js';
 import { isValidWidthStyleColor } from './validateWsc.js';
-import { componentsText } from './writeComponents.js';
-
-const { asciiLowerCase } = cssnanoUtils;
-
-const defaultBorderValue = ['medium', 'none', 'currentcolor'];
+import { lineInitials } from './decl/borderData.js';
+import { nonInitialText } from './decl/pairFamilyBuilders.js';
 
 /**
  * Joins the width, style and color that name the border's components, dropping
- * each one that spells its initial value unless the component before it spells
- * the same text. The three components never share text, so a top-right-bottom-
- * left shorthand could not shorten them further.
+ * each one that spells its initial value. The three components never share
+ * text, so a top-right-bottom-left shorthand could not shorten them further.
  *
  * @param {string | undefined} width the width as written, or undefined when unnamed
  * @param {string | undefined} style the style as written, or undefined when unnamed
@@ -21,25 +16,7 @@ const defaultBorderValue = ['medium', 'none', 'currentcolor'];
  * @return {string}
  */
 export function minifyComponents(width, style, color) {
-  const valuesWithSentinel = [width, style, color, ''];
-  /** @type {string[]} */
-  const kept = [];
-  for (let i = valuesWithSentinel.length - 1; i >= 0; i--) {
-    const cur = valuesWithSentinel[i];
-    if (
-      cur === undefined ||
-      (asciiLowerCase(cur) === defaultBorderValue[i] &&
-        (!i ||
-          asciiLowerCase(valuesWithSentinel[i - 1] || '') !==
-            asciiLowerCase(cur)))
-    ) {
-      continue;
-    }
-
-    if (cur !== '') kept.unshift(cur);
-  }
-
-  return kept.length > 0 ? componentsText(kept) : 'none';
+  return nonInitialText([width, style, color], lineInitials);
 }
 
 /**

@@ -4,6 +4,8 @@ export type PairFamily = {
     longhands: string[];
     aliases: ReadonlySet<string>;
     parseValue: Parser[];
+    initials: (string | undefined)[];
+    read?: (decl: import('../blockDeclarations.js').DeclarationItem) => (string | undefined)[] | null;
     emit: (values: string[]) => string | null;
     requires?: (values: string[]) => readonly string[];
     supportKey: string | null;

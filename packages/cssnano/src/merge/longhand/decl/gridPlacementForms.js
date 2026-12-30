@@ -155,17 +155,20 @@ export const gridPlacementFamilies = [
     {
       aliases: ['grid-row', 'grid-column'],
       parseValue: [gridLine, gridLine, gridLine, gridLine],
+      initials: ['auto', 'auto', 'auto', 'auto'],
       emit: emitGridArea,
     }
   ),
   family('grid-row', ['grid-row-start', 'grid-row-end'], {
     aliases: ['grid-area'],
     parseValue: [gridLine, gridLine],
+    initials: ['auto', 'auto'],
     emit: emitGridLines,
   }),
   family('grid-column', ['grid-column-start', 'grid-column-end'], {
     aliases: ['grid-area'],
     parseValue: [gridLine, gridLine],
+    initials: ['auto', 'auto'],
     emit: emitGridLines,
   }),
 ];
