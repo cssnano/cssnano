@@ -80,7 +80,7 @@ export const editorialOptimisations =
       plugin: 'cssnano-merge',
       shortName: 'mergeLonghand',
       shortDescription:
-        'Merge longhand properties into shorthand with PostCSS.',
+        'Merge longhand properties into shorthand and shorten shorthands with PostCSS.',
       inputExample:
         '.box {\n    margin-top: 10px;\n    margin-right: 20px;\n    margin-bottom: 10px;\n    margin-left: 20px;\n}\n',
       outputExample: '.box {\n    margin: 10px 20px;\n}\n',

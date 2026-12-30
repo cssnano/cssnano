@@ -1,1 +1,1 @@
-{"version":3,"file":"textForms.d.ts","sources":["../../../../src/merge/longhand/decl/textForms.js"],"names":[],"mappings":"AAYI,OAAQ,KAAA,EAAC,UAAU,EAAS,MAAM,gBAAgB,CAAE;AAoDxD,yBAAyB;AACzB,eAAO,MAAM,kBAAkB,EADpB,UAQV,CAAC;AAyEF,yBAAyB;AACzB,eAAO,MAAM,oBAAoB,EADtB,UAmBV,CAAC"}
+{"version":3,"file":"textForms.d.ts","sources":["../../../../src/merge/longhand/decl/textForms.js"],"names":[],"mappings":"AAaI,OAAQ,KAAA,EAAC,UAAU,EAAS,MAAM,gBAAgB,CAAE;AAoDxD,yBAAyB;AACzB,eAAO,MAAM,kBAAkB,EADpB,UASV,CAAC;AAyEF,yBAAyB;AACzB,eAAO,MAAM,oBAAoB,EADtB,UAoBV,CAAC"}

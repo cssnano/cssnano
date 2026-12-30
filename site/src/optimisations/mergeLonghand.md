@@ -1,8 +1,18 @@
 Collapses longhand properties into the shorthand representation, and where
 possible will also collapse top/right/bottom/left values. Supports `margin`,
 `padding`, `inset`, `scroll-margin`, `scroll-padding`, `border`, `columns`,
-`column-rule`, `gap`, `flex-flow`, `overflow`, `overscroll-behavior` and the box
-alignment `place-*` shorthands.
+`column-rule`, `gap`, `flex`, `flex-flow`, `overflow`, `overscroll-behavior` and
+the box alignment `place-*` shorthands.
+
+## Shorthands you wrote
+
+A shorthand in your stylesheet is shortened by the same rule as one merged from longhands: `flex-flow`, `list-style`, `outline`, `column-rule`, `row-rule`, `text-emphasis` and the logical border sides such as `border-block-start` drop components that repeat the initial value, so `flex-flow:row wrap` becomes `flex-flow:wrap`. A value with anything the plugin does not recognise, such as `var()`, is left as written.
+
+`flex` is shortened too: `0 0 auto` becomes `none`, `1 1 auto` becomes `auto` and `2 1 10px` becomes `2 10px`. A basis is never added or removed, because an omitted one is `0` or `0%`, depending on the specification version and browser. A unitless `0` basis in a `flex` you wrote is kept, and a merged one is written `0px`, because IE 11 ignores the unitless form.
+
+## `initial`
+
+Beside other values, a longhand set to `initial` merges as its initial value, so `column-rule-color:initial` does not stop a `column-rule` merge. This needs every target to support `initial`, and `outline-color:initial` stays apart because its initial value differs between browsers.
 
 ## Browser support
 

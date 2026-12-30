@@ -2,6 +2,7 @@ import cssnanoUtils from '#utils';
 import { hasHack } from '#stylehacks';
 import {
   isCssWideKeyword,
+  isInitialKeyword,
   sharesShorthandKeyword,
 } from '../isCssWideKeyword.js';
 import { mergeBlockingSupport } from '../isFallback.js';
@@ -35,7 +36,7 @@ function mergeSegment(list, family, segment, important, parsed, features) {
       parsed.get(position) ?? null;
   }
   if (slots.includes(null)) return;
-  const values = /** @type {string[]} */ (slots);
+  let values = /** @type {string[]} */ (slots);
 
   // A newer-syntax component is dropped, with the others, where unsupported.
   const [first, ...rest] = segment.map((position) =>
@@ -43,7 +44,13 @@ function mergeSegment(list, family, segment, important, parsed, features) {
   );
   if (rest.some((support) => support.symmetricDifference(first).size)) return;
 
-  if (!sharesShorthandKeyword(values)) return;
+  if (!sharesShorthandKeyword(values)) {
+    // Where a target lacks `initial`, the support check above has returned.
+    values = values.map((value, slot) =>
+      isInitialKeyword(value) ? (family.initials[slot] ?? value) : value
+    );
+    if (!sharesShorthandKeyword(values)) return;
+  }
   if (family.requires?.(values).some((feature) => !features.has(feature))) {
     return;
   }

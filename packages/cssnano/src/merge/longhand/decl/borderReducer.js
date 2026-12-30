@@ -1,5 +1,5 @@
 import cssnanoUtils from '#utils';
-import { isCssWideKeyword } from '../isCssWideKeyword.js';
+import { isCssWideKeyword, isInitialKeyword } from '../isCssWideKeyword.js';
 import {
   candidateLimit,
   discardOverriddenInList,
@@ -29,8 +29,10 @@ import {
   borderAndSideShorthands,
   allBorderShorthands,
   sides,
+  lineInitials,
   widthStyleColor as components,
 } from './borderData.js';
+import { canReadKeywords, withInitialValues } from './borderInitial.js';
 import {
   applyBestCandidate,
   generateCandidates,
@@ -161,10 +163,10 @@ function updateCell(list, idx, d, value, part, isBarrier, state, features) {
  * @param {ReadonlySet<string>} features the features every target supports
  */
 function applySegmentDeclaration(list, position, state, features) {
-  const d = list.at(position);
+  const d = withInitialValues(list.at(position));
   const prop = asciiLowerCase(d.prop);
   const tokens = declarationTokens(d);
-  // Segment members passed the family guard: no global keyword, explodable.
+  // Segment members passed the family guard: explodable, or `initial`.
   const isBarrier = hasSubstitution(d.value, tokens);
 
   if (borderAndSideShorthands.has(prop)) {
@@ -175,7 +177,11 @@ function applySegmentDeclaration(list, position, state, features) {
     // value flowing into cell state, so never name components from it.
     if (!parsed) return;
     const { width: w, style: st, color: clr, parts } = parsed;
-    const triple = [w || 'medium', st || 'none', clr || 'currentcolor'];
+    const triple = [
+      w || lineInitials[0],
+      st || lineInitials[1],
+      clr || lineInitials[2],
+    ];
     const componentParts = [parts.width, parts.style, parts.color];
     for (const s of sList) {
       for (let c = 0; c < 3; c++) {
@@ -302,7 +308,10 @@ function processLane(list, laneDecls, lane, keepBorder, features) {
 
   for (const position of laneDecls) {
     const d = list.at(position);
-    if (hasHack(d.before, d.prop, d.value) || !canExplode(d)) {
+    if (
+      hasHack(d.before, d.prop, d.value) ||
+      !(canExplode(d) || isInitialKeyword(d.value))
+    ) {
       if (segment.length) {
         reduceSegment(list, segment, lane, keepBorder, features);
         segment = [];
@@ -336,6 +345,7 @@ export function reduceBorder(
 
   if (
     decls.length === 0 ||
+    !canReadKeywords(list, decls, features) ||
     decls.some((position) => {
       const d = list.at(position);
       const p = asciiLowerCase(d.prop);
@@ -343,7 +353,6 @@ export function reduceBorder(
         allBorderShorthands.has(p) &&
         hasSubstitution(d.value, declarationTokens(d));
       return (
-        isCssWideKeyword(d.value) ||
         isCustomShorthand ||
         (!hasHack(d.before, d.prop, d.value) && !borderBrowserKeeps(d))
       );

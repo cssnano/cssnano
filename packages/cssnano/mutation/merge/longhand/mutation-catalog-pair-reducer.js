@@ -21,7 +21,12 @@ export const mutations = [
   },
   {
     name: 'merge longhands that carry different CSS-wide keywords',
-    find: '  if (!sharesShorthandKeyword(values)) return;\n',
+    find: '    if (!sharesShorthandKeyword(values)) return;\n',
     replace: '',
+  },
+  {
+    name: 'leave initial unread beside other values',
+    find: '(family.initials[slot] ?? value)',
+    replace: 'value',
   },
 ];

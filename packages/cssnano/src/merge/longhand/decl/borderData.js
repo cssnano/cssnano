@@ -5,6 +5,9 @@ const { asciiLowerCase } = cssnanoUtils;
 
 export const widthStyleColor = spec.borderComponents;
 export const sides = spec.sides;
+/* The initial `<line-width>`, `<line-style>` and `<color>`, in the order of
+ * `widthStyleColor`. */
+export const lineInitials = ['medium', 'none', 'currentcolor'];
 /** @param {string[]} parts */
 const borderProperty = (...parts) => `border-${parts.join('-')}`;
 const physicalBorderShorthands = spec.sides.map((side) => borderProperty(side));

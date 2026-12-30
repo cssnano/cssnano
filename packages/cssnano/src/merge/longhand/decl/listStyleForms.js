@@ -1,10 +1,10 @@
 import cssnanoUtils from '#utils';
 import { isCssWideKeyword } from '../isCssWideKeyword.js';
 import {
-  family,
   nonInitialText,
   ruleComponent,
   singleComponent,
+  unorderedFamily,
 } from './pairFamilyBuilders.js';
 
 /** @import {PairFamily, Parser} from './pairForms.js'; */
@@ -88,11 +88,12 @@ function emitListStyle(values) {
 }
 
 /** @type {PairFamily} */
-export const listStyleFamily = family(
+export const listStyleFamily = unorderedFamily(
   'list-style',
   ['list-style-type', 'list-style-position', 'list-style-image'],
   {
     parseValue: [listStyleType, listStylePosition, listStyleImage],
+    initials: listStyleInitials,
     emit: emitListStyle,
   }
 );
