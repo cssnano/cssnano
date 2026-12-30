@@ -278,53 +278,69 @@ describe('font-variant-alternates order', () => {
   );
 });
 
-describe('font-variant order', () => {
-  test(
-    'orders font-variant keywords and alternate functions in grammar order',
-    processCSS(
-      'p{font-variant:emoji sub ruby full-width jis78 slashed-zero ordinal stacked-fractions tabular-nums oldstyle-nums annotation(a) historical-forms stylistic(b) small-caps no-contextual common-ligatures}',
-      'p{font-variant:common-ligatures no-contextual small-caps stylistic(b) historical-forms annotation(a) oldstyle-nums tabular-nums stacked-fractions ordinal slashed-zero jis78 full-width ruby sub emoji}'
-    )
-  );
-
-  test(
-    'keeps normal, none, duplicate slots, and var() in place',
-    passthroughCSS(
-      'p{font-variant:normal small-caps;font-variant:none small-caps;font-variant:small-caps unicase;font-variant:emoji unicode;font-variant:swash(a) swash(b);font-variant:small-caps var(--fv)}'
-    )
-  );
-});
-
 describe('contain order', () => {
   test(
     'orders size, layout, style, and paint in grammar order',
     processCSS(
-      'a{contain:paint style layout inline-size;CONTAIN:PAINT \\73ize}',
-      'a{contain:inline-size layout style paint;CONTAIN:\\73ize PAINT}'
+      'a{contain:paint style layout inline-size}',
+      'a{contain:inline-size layout style paint}'
     )
   );
 
   test(
-    'keeps standalone, conflicting, duplicate, and substituted values in place',
-    passthroughCSS(
-      'a{contain:none layout;contain:strict paint;contain:content size;contain:size inline-size;contain:paint paint;contain:paint var(--contain)}'
-    )
+    'matches uppercase and escaped keywords and keeps their spelling',
+    processCSS('a{CONTAIN:PAINT \\73ize}', 'a{CONTAIN:\\73ize PAINT}')
+  );
+
+  test(
+    'keeps none after a keyword because none must stand alone',
+    passthroughCSS('a{contain:layout none}')
+  );
+
+  test(
+    'keeps strict after a keyword because strict must stand alone',
+    passthroughCSS('a{contain:paint strict}')
+  );
+
+  test(
+    'keeps content after a keyword because content must stand alone',
+    passthroughCSS('a{contain:size content}')
+  );
+
+  test(
+    'keeps both size keywords because they exclude each other',
+    passthroughCSS('a{contain:paint size inline-size}')
+  );
+
+  test(
+    'keeps a repeated keyword because it makes the value invalid',
+    passthroughCSS('a{contain:paint layout paint}')
+  );
+
+  test(
+    'keeps a keyword before a variable because its value is unknown',
+    passthroughCSS('a{contain:paint var(--contain)}')
   );
 });
 
 describe('text-wrap order', () => {
   test(
     'places the wrap mode before the wrap style',
-    processCSS(
-      'p{text-wrap:balance wrap;text-wrap:stable nowrap}',
-      'p{text-wrap:wrap balance;text-wrap:nowrap stable}'
-    )
+    processCSS('p{text-wrap:balance wrap}', 'p{text-wrap:wrap balance}')
   );
 
   test(
-    'keeps conflicting modes, conflicting styles, and var() in place',
-    passthroughCSS(
-      'p{text-wrap:nowrap wrap;text-wrap:balance pretty;text-wrap:balance var(--tw)}'
-    )
+    'keeps two wrap modes because they exclude each other',
+    passthroughCSS('p{text-wrap:balance nowrap wrap}')
+  );
+
+  test(
+    'keeps two wrap styles because they exclude each other',
+    passthroughCSS('p{text-wrap:pretty balance wrap}')
+  );
+
+  test(
+    'keeps a wrap style before a variable because its value is unknown',
+    passthroughCSS('p{text-wrap:balance var(--mode)}')
   );
 });

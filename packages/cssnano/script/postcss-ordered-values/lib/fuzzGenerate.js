@@ -69,7 +69,15 @@ const properties = [
     'flex-flow',
     ['wrap column', 'row-reverse wrap-reverse', 'nowrap row', 'column'],
   ],
-  ['font-variant', ['emoji sub jis78 ordinal small-caps', 'unicode none']],
+  [
+    'font-variant',
+    [
+      'emoji sub jis78 ordinal small-caps',
+      'unicode none',
+      'tabular-nums small-caps slashed-zero',
+      'swash(a) sub historical-forms',
+    ],
+  ],
   [
     'text-decoration',
     [
