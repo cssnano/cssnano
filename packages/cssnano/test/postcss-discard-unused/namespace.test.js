@@ -192,6 +192,42 @@ test(
 );
 
 test(
+  `shouldn't remove a namespace used by attr()`,
+  passthroughCSS(
+    '@namespace xlink url(http://www.w3.org/1999/xlink);a:after{content:attr(xlink|href)}'
+  )
+);
+
+test(
+  `shouldn't remove a namespace used by attr() in a custom property`,
+  passthroughCSS(
+    '@namespace xlink url(http://www.w3.org/1999/xlink);a{--href:attr(xlink|href)}'
+  )
+);
+
+test(
+  `shouldn't mistake a pipe in a string value for a namespace`,
+  processCSS(
+    '@namespace xlink url(http://www.w3.org/1999/xlink);a:after{content:"xlink|href"}',
+    'a:after{content:"xlink|href"}'
+  )
+);
+
+test(
+  `shouldn't remove namespaces used by the limits of @scope`,
+  passthroughCSS(
+    '@namespace svg url(http://www.w3.org/2000/svg);@namespace html url(http://www.w3.org/1999/xhtml);@scope (svg|a) to (html|p){b{color:blue}}'
+  )
+);
+
+test(
+  `shouldn't remove a namespace used by @supports selector()`,
+  passthroughCSS(
+    '@namespace svg url(http://www.w3.org/2000/svg);@supports selector(svg|a){b{color:blue}}'
+  )
+);
+
+test(
   "shouldn't remove unused prefixed namespace",
   passthroughCSS('@namespace svg url(http://www.w3.org/2000/svg)', {
     namespace: false,

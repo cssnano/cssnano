@@ -12,7 +12,7 @@ import {
   usedCounterStyleNames,
 } from './lib/counterStyleUses.js';
 import { filterFont } from './lib/fontFaceUses.js';
-import { preludeListOf } from '../../ir/declaredText.js';
+import { atRuleAt, preludeListOf } from '../../ir/declaredText.js';
 import { commentFreeText } from '../../values/tokensText.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
@@ -140,13 +140,14 @@ function namespacePrefixToken(token) {
 }
 
 /**
- * Find namespace prefixes in each selector-list item. A comma resets the
- * candidate prefix so a type selector in an earlier item cannot be mistaken
- * for the prefix of a later qualified selector. Whitespace also resets it,
- * since qualified names cannot contain whitespace. Comments are removed before
- * parsing, so they do not reset it.
+ * Find namespace prefixes in each selector-list item, and in a prelude or a
+ * value that can name one. A comma resets the candidate prefix so a type
+ * selector in an earlier item cannot be mistaken for the prefix of a later
+ * qualified selector. Whitespace also resets it, since qualified names cannot
+ * contain whitespace. Comments are removed before parsing, so they do not reset
+ * it.
  *
- * @param {readonly CSSToken[]} tokens the tokens of the selector as written
+ * @param {readonly CSSToken[]} tokens the tokens as written
  * @return {(string | true)[]}
  */
 function namespacePrefixes(tokens) {
@@ -186,6 +187,42 @@ function namespacePrefixes(tokens) {
     previous = token;
   }
 
+  return prefixes;
+}
+
+/**
+ * The namespace prefixes that the stylesheet uses: in the selectors of its
+ * rules, in the selectors that `@scope` and `@supports selector()` hold, and in
+ * values, where `attr(xlink|href)` names one.
+ *
+ * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
+ * @param {RecordSymbolLists} lists
+ * @return {Set<string | true>}
+ */
+function usedNamespacePrefixes(records, tokenLists, lists) {
+  /** @type {Set<string | true>} */
+  const prefixes = new Set();
+  /** @param {readonly CSSToken[]} tokens */
+  const addPrefixes = (tokens) => {
+    for (const prefix of namespacePrefixes(tokens)) prefixes.add(prefix);
+  };
+  for (const index of lists.namespaceRules) {
+    const entry = /** @type {import('../../ir/ruleRecord.js').RuleRecord} */ (
+      records.entry(index)
+    );
+    for (const id of entry.selectorIds) addPrefixes(tokenLists.get(id));
+  }
+  for (const index of lists.selectorAtRules) {
+    addPrefixes(preludeListOf(tokenLists, atRuleAt(records, index)));
+  }
+  for (const index of lists.decls) {
+    const entry =
+      /** @type {import('../../ir/declarationRecord.js').DeclarationRecord} */ (
+        records.entry(index)
+      );
+    addPrefixes(tokenLists.get(entry.valueList));
+  }
   return prefixes;
 }
 
@@ -251,20 +288,10 @@ export function discardUnusedSymbols(lists, options, remove, records, context) {
   const keyframesNames = keyframes
     ? referencedNames(records, tokenLists, lists.animationDecls)
     : undefined;
-  /** @type {Set<string | true>} */
-  const prefixes = new Set();
-  if (namespace) {
-    for (const index of lists.namespaceRules) {
-      const entry = /** @type {import('../../ir/ruleRecord.js').RuleRecord} */ (
-        records.entry(index)
-      );
-      for (const id of entry.selectorIds) {
-        for (const prefix of namespacePrefixes(tokenLists.get(id))) {
-          prefixes.add(prefix);
-        }
-      }
-    }
-  }
+  const prefixes =
+    namespace && lists.namespaces.length > 0
+      ? usedNamespacePrefixes(records, tokenLists, lists)
+      : undefined;
 
   if (counterStyleNames) {
     filterAtRule(
@@ -289,7 +316,7 @@ export function discardUnusedSymbols(lists, options, remove, records, context) {
       remove
     );
   }
-  if (namespace) {
+  if (prefixes) {
     filterNamespace(records, tokenLists, lists.namespaces, prefixes, remove);
   }
 }

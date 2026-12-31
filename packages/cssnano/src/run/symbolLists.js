@@ -32,7 +32,8 @@ const zIndexRegex = /^[zZ]-[iI][nN][dD][eE][xX]$/v;
 /**
  * The records that the advanced transforms read, by kind, as the arena indices
  * of the records: `@font-face` blocks, counter styles, keyframes, namespaces,
- * rules with a namespace bar, font and list-style and animation declarations,
+ * rules with a namespace bar, at-rules whose prelude can hold a selector,
+ * font and list-style and animation declarations,
  * declarations whose functions can name a counter style,
  * z-index declarations, layers, functions, parameter rules, condition rules,
  * and every declaration.
@@ -43,6 +44,7 @@ const zIndexRegex = /^[zZ]-[iI][nN][dD][eE][xX]$/v;
  *   keyframes: ArenaIndex[],
  *   namespaces: ArenaIndex[],
  *   namespaceRules: ArenaIndex[],
+ *   selectorAtRules: ArenaIndex[],
  *   fontDecls: ArenaIndex[],
  *   listStyleDecls: ArenaIndex[],
  *   counterStyleFunctionDecls: ArenaIndex[],
@@ -66,6 +68,7 @@ export function createRecordSymbolLists() {
     keyframes: [],
     namespaces: [],
     namespaceRules: [],
+    selectorAtRules: [],
     fontDecls: [],
     listStyleDecls: [],
     counterStyleFunctionDecls: [],
@@ -151,6 +154,9 @@ function visitRecordAtRule(lists, index, entry) {
   }
   if (entry.atRuleKind === KEYFRAMES) lists.keyframes.push(index);
   if (name === 'namespace') lists.namespaces.push(index);
+  if (name === 'scope' || name === 'supports') {
+    lists.selectorAtRules.push(index);
+  }
   if (isLayer(entry)) lists.layers.push(index);
   if (name === 'function') lists.functions.push(index);
   if (name === 'mixin' || name === 'apply') lists.parameterRules.push(index);
