@@ -103,6 +103,16 @@ for (const [form, collect] of forms) {
       assert.deepEqual(lists.namespaceRules, ['svg|a{color:red}']);
     });
 
+    test('collects at-rules whose prelude can hold a selector', () => {
+      const { lists } = collect(
+        '@scope (a){b{color:red}}@supports selector(a){b{color:red}}@media print{b{color:red}}'
+      );
+      assert.deepEqual(lists.selectorAtRules, [
+        '@scope (a){b{color:red}}',
+        '@supports selector(a){b{color:red}}',
+      ]);
+    });
+
     test('collects font decls of rules, not those of a @font-face', () => {
       const { lists } = collect('a{font-family:x}@font-face{font-family:y}');
       assert.deepEqual(lists.fontDecls, ['font-family:x']);
