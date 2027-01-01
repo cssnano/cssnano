@@ -35,7 +35,10 @@ function changesDepth(type) {
 /**
  * Splits the tokens into comma-separated layers at the top nesting depth. Each
  * layer lists the indexes of its repeat keywords, and whether a variable
- * function or a size separator stops the layer from being rewritten.
+ * function stops the layer from being rewritten. A size separator does not:
+ * the repeat keywords of a `background` layer may stand before or
+ * after the position and size, and the gap check keeps a pair that straddles
+ * the separator from being rewritten.
  * @param {readonly CSSToken[]} input
  * @return {{candidates: number[], stopped: boolean}[]}
  */
@@ -60,9 +63,7 @@ function repeatLayers(input) {
       layers.push({ candidates, stopped });
       candidates = [];
       stopped = false;
-    } else if (depth === 0 && type === TokenType.Delim && token[1] === '/')
-      stopped = true;
-    else if (
+    } else if (
       !stopped &&
       depth === 0 &&
       type === TokenType.Ident &&
@@ -102,6 +103,15 @@ function repeatReplacement(input, terms) {
   if (terms.length !== 2) return undefined;
   const [first, second] = terms;
   if (!isInsignificantGap(input, first, second)) return undefined;
+  // A size separator right after the pair, as in `repeat no-repeat/cover`,
+  // has no position before it, so the declaration is invalid as written and
+  // stays that way.
+  for (let index = second + 1; index < input.length; index++) {
+    const type = input[index][0];
+    if (type === TokenType.Whitespace || type === TokenType.Comment) continue;
+    if (type === TokenType.Delim && input[index][1] === '/') return undefined;
+    break;
+  }
   const keyword = mappings.get(
     [decoded(input[first]), decoded(input[second])]
       .map(asciiLowerCase)

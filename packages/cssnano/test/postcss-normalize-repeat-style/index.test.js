@@ -257,3 +257,20 @@ test(
 );
 
 test('should use the postcss plugin api', usePostCSSPlugin(plugin()));
+
+test(
+  'should normalize repeat keywords after a background size',
+  processCSS(
+    'background:url(cat.jpg) center/cover repeat no-repeat',
+    'background:url(cat.jpg) center/cover repeat-x'
+  )
+);
+
+test(
+  'should normalize repeat keywords before a background position and size',
+  processCSS(
+    'background:url(cat.jpg) repeat no-repeat center/cover',
+    'background:url(cat.jpg) repeat-x center/cover'
+  )
+);
+
