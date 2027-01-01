@@ -31,15 +31,12 @@ const circleBase64 = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40" fill="yellow"/></svg>'
 ).toString('base64');
 
-test('should optimize filter effects with URL fragment without warning', async () => {
+test('should keep a filter referenced by the URL fragment without warning', async () => {
   const css =
     'h1{filter:url(\'data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg"><filter id="filter"><feGaussianBlur stdDeviation="5" /></filter></svg>#filter\');filter:blur(5px)}';
   const result = await postcss(plugin()).process(css, { from: undefined });
   assert.strictEqual(result.messages.length, 0);
-  assert.strictEqual(
-    result.css,
-    'h1{filter:url(\'data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg"/>#filter\');filter:blur(5px)}'
-  );
+  assert.strictEqual(result.css, css);
 });
 
 test(
