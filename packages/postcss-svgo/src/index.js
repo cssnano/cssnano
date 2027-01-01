@@ -39,6 +39,7 @@ const escapeDoubleQuotePattern = /\r\n|["\\\r\n\f]/gv;
 const escapeSingleQuotePattern = /\r\n|['\\\r\n\f]/gv;
 
 const nonHashEscapePattern = /%(?!23)[0-9a-fA-F]{2}/iv;
+const idAttributePattern = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/gv;
 
 /**
  * Splits a data URI payload into document and URL fragment per WHATWG URL standards.
@@ -55,6 +56,22 @@ function extractFragment(rawPayload) {
     svgPayload: rawPayload.slice(0, hash),
     hashString: rawPayload.slice(hash),
   };
+}
+
+/**
+ * SVGO only sees references inside the SVG, so it treats an element that only
+ * the URL fragment references, such as a filter, as unused.
+ * @param {string} svg
+ * @param {string} hashString
+ * @return {boolean}
+ */
+function hasFragmentTarget(svg, hashString) {
+  if (hashString.length < 2) return false;
+  const target = decode(hashString.slice(1));
+  for (const match of svg.matchAll(idAttributePattern)) {
+    if ((match[1] ?? match[2]) === target) return true;
+  }
+  return false;
 }
 
 /**
@@ -80,6 +97,7 @@ function optimizeDataUri(value, opts) {
 
   if (loweredPrefix.includes('base64')) {
     const svg = Buffer.from(svgPayload, 'base64').toString('utf8');
+    if (hasFragmentTarget(svg, hashString)) return undefined;
     const result = minifySVG(svg, opts);
     if (rawPayload !== '' && !result) {
       throw new Error('Empty SVG output');
@@ -92,6 +110,7 @@ function optimizeDataUri(value, opts) {
   }
 
   const decodedUri = decode(svgPayload);
+  if (hasFragmentTarget(decodedUri, hashString)) return undefined;
   let isUriEncoded =
     decodedUri !== svgPayload && nonHashEscapePattern.test(svgPayload);
 
